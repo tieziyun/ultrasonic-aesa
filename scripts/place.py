@@ -23,7 +23,9 @@ The channel block is a hand-made template (CHANNEL); the other blocks are placed
 part as close as possible to the parts it connects to. No part comes within EDGE of the board edge
 (except the jack, flush with it) or within SOLDER_KEEPOUT of a hand-soldered transducer pad.
 
-  C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\place.py
+  python3 scripts/place.py [--keep | --fresh] [--out=PATH]
+      a board with hand work (moved parts, tracks, vias, zones) is only overwritten with --keep (keep it; new
+      parts get the script's placement) or --fresh (discard it)
 """
 
 import json
@@ -37,7 +39,7 @@ import pcbnew
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import DATE, KICAD_CLI, KICAD_FOOTPRINTS, REV  # noqa: E402
 from netlist_to_pcb import build_board  # noqa: E402
-from power_sections import D_SPLIT_Y, SECTIONS, SHEET_FILES, section_of  # noqa: E402
+from power_sections import D_SPLIT_Y, GROUPS as POWER_GROUPS, SECTIONS, SHEET_FILES, section_of  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 NET = REPO / "build" / "aesa.net"
@@ -339,6 +341,125 @@ def group(board, name, fps):
     board.Add(g)
 
 
+# group of each repeated block instance, by sheet id (sid_of): the names main() gives them
+BLOCK_NAMES = {**{n: f"CH{n:02d}" for n in range(1, 65)}, **{70 + k: f"ADC{k:02d}" for k in range(1, 17)},
+               **{100 + k: f"TXG{k:02d}" for k in range(1, 17)}, **{120 + j: f"TXEN{j}" for j in range(1, 5)},
+               **{130 + j: f"CLKB{j}" for j in range(1, 11)}, **{140 + m: f"MIC{m}" for m in range(1, 9)},
+               99: "Headers"}
+
+
+def regroup(board):
+    """Replace every group on the board by the block groups (BLOCK_NAMES) and one per power section
+    (PWR1..PWR8, PWR_GND). Moves, adds and deletes nothing else, so hand placement and routing stay."""
+    for g in list(board.Groups()):
+        g.RemoveAll()
+        board.Remove(g)
+    by = {}
+    for fp in board.GetFootprints():
+        by.setdefault(sid_of(fp.GetReference()), []).append(fp)
+    for sid, fps in by.items():
+        if sid in BLOCK_NAMES:
+            group(board, BLOCK_NAMES[sid], fps)
+    for k, fps in power_sections_of(by.get(95, [])).items():
+        if fps:
+            group(board, POWER_GROUPS[k], fps)
+    return len(list(board.Groups()))
+
+
+# ---- keeping hand work over a rebuild (main(--keep)) ----------------------------------------------------
+def part_key(f):
+    """A part's identity across rebuilds: its schematic path (survives re-annotation), or for the parts this script
+    adds itself (holes, fiducials) its reference."""
+    return f.GetPath().AsString() or "ref:" + f.GetReference()
+
+
+def placement_of(board):
+    """{part_key: (reference, x, y, rotation, back, locked, {field: (x, y, angle, visible)})}: where every part of
+    a board sits, as plain data."""
+    out = {}
+    for f in board.GetFootprints():
+        fields = {}
+        for fd in (f.Reference(), f.Value()):
+            fields[fd.GetName()] = (*xy_mm(fd.GetPosition()), fd.GetTextAngleDegrees(), fd.IsVisible())
+        out[part_key(f)] = (f.GetReference(), *xy_mm(f.GetPosition()), f.GetOrientationDegrees() % 360,
+                                       f.IsFlipped(), f.IsLocked(), fields)
+    return out
+
+
+def xy_mm(p):
+    return round(pcbnew.ToMM(p.x), 4), round(pcbnew.ToMM(p.y), 4)
+
+
+def moved_parts(old, board):
+    """References of the parts whose place in `old` (placement_of) differs from the new placement."""
+    new = placement_of(board)
+    return sorted(o[0] for k, o in old.items() if k in new and
+                  (abs(o[1] - new[k][1]) > 1e-3 or abs(o[2] - new[k][2]) > 1e-3 or abs(o[3] - new[k][3]) > 0.01
+                   or o[4] != new[k][4]))
+
+
+def restore_placement(old, board):
+    """Put every part that is in `old` (placement_of) back where it was, fields included; parts new to the
+    schematic keep the place main() gave them. Returns (kept, new) counts."""
+    kept = 0
+    for f in board.GetFootprints():
+        o = old.get(part_key(f))
+        if o is None:
+            continue
+        _, x, y, rot, back, locked, fields = o
+        if f.IsFlipped() != back:
+            f.Flip(f.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+        f.SetOrientationDegrees(rot)
+        f.SetPosition(v(x, y))
+        f.SetLocked(locked)
+        for fd in (f.Reference(), f.Value()):
+            if fd.GetName() in fields:
+                fx, fy, ang, vis = fields[fd.GetName()]
+                fd.SetPosition(v(fx, fy))
+                fd.SetTextAngleDegrees(ang)
+                fd.SetVisible(vis)
+        kept += 1
+    return kept, len(list(board.GetFootprints())) - kept
+
+
+COPPER_ITEMS = ("\t(segment", "\t(arc", "\t(via", "\t(zone")
+OWN_ZONES = ('(name "GND In1.Cu")', '(name "GND In2.Cu")')   # gnd_planes() makes these on every run
+
+
+def copper_blocks(text):
+    """Top-level tracks, arcs, vias and zones of a board file as text blocks (KiCad 10 names their nets), except
+    the inner planes main() always makes."""
+    from common import block_end
+    lines = text.split("\n")
+    out, i = [], 0
+    while i < len(lines):
+        if lines[i].startswith(COPPER_ITEMS) and lines[i].rstrip() in COPPER_ITEMS:
+            j = block_end(lines, i)
+            blk = "\n".join(lines[i:j + 1])
+            if not (lines[i].startswith("\t(zone") and any(z in blk for z in OWN_ZONES)):
+                out.append(blk)
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+def keep_copper(blocks, path, nets):
+    """Append the copper blocks (copper_blocks) to the saved board at `path`; a block on a net the new board no
+    longer has is dropped. Returns (kept, [dropped nets])."""
+    keep, dropped = [], set()
+    for blk in blocks:
+        m = re.search(r'^\t\t\(net "((?:[^"\\]|\\.)*)"\)', blk, re.M)
+        if m and m.group(1) not in nets:
+            dropped.add(m.group(1))
+            continue
+        keep.append(blk)
+    t = path.read_text(encoding="utf-8").rstrip()
+    assert t.endswith(")")
+    path.write_text(t[:-1] + "\n".join(keep) + "\n)\n", encoding="utf-8")
+    return len(keep), sorted(dropped)
+
+
 def place_template(fps, cx, cy, template):
     left = []
     for f in fps:
@@ -455,11 +576,17 @@ def power_positions():
 
 
 def power_by_section(fps):
-    """Power parts by the section box they sit in on the power sheets (scripts/power_sections.py)."""
+    """Power parts, all moved to the back, by the section box they sit in on the power sheets."""
+    for fp in fps:
+        to_back(fp)
+    return power_sections_of(fps)
+
+
+def power_sections_of(fps):
+    """Power parts by the section box they sit in on the power sheets (scripts/power_sections.py); moves nothing."""
     pos = power_positions()
     by = {k: [] for k in SECTIONS}
     for fp in fps:
-        to_back(fp)
         k = section_of(*pos.get(local_ref(fp.GetReference()), ("", 0, 0)))
         if k is None:
             raise SystemExit(f"{fp.GetReference()} is outside every power-sheet section")
@@ -610,12 +737,15 @@ def text(board, s, x, y, size=1.0, layer=pcbnew.B_SilkS, bold=False):
 
 def silkscreen(board):
     """Readable silkscreen: references only where a person needs them (connectors, test points, jumpers,
-    LEDs, holes); test points show their rail name; every block gets a label; the rest moves to Fab."""
+    LEDs, holes); test points show their rail name; every block gets a label; the rest moves to Fab. Values are
+    hidden on every layer (user, 2026-10-27: they live in the schematic and the BOM), except the test points'."""
     keep = ("J", "TP", "JP", "H", "FID")     # transducers are named by the CH labels on the front
     for fp in board.GetFootprints():
         ref = fp.Reference()
         r = fp.GetReference()
         is_led = fp.GetValue() == "green"
+        if not r.startswith("TP"):
+            fp.Value().SetVisible(False)
         if r.startswith("TP"):
             ref.SetVisible(False)
             val = fp.Value()
@@ -779,7 +909,24 @@ def fix_models(board):
         fp.Models()[0].m_Filename = "${KICAD10_3DMODEL_DIR}/" + sub
 
 
-def main():
+def main(args=()):
+    """Build and place the board. If kicad/aesa.kicad_pcb already has hand work (parts placed differently from
+    this script, or any tracks, vias or zones), nothing is written unless --keep (keep that work; only parts new
+    to the schematic are placed) or --fresh (discard it). --out=PATH writes somewhere else."""
+    from common import board_open
+    keep, fresh = "--keep" in args, "--fresh" in args
+    out = Path(next((a.split("=", 1)[1] for a in args if a.startswith("--out=")), PCB)).resolve()
+    if keep and fresh:
+        raise SystemExit("--keep or --fresh, not both")
+    if board_open(out):
+        raise SystemExit(f"{out.name} is open in KiCad: close it first (this script rewrites the file)")
+    old = old_text = None
+    if PCB.exists() and not fresh:
+        old_text = PCB.read_text(encoding="utf-8")
+        ob = pcbnew.LoadBoard(str(PCB))
+        old = placement_of(ob)
+        del ob
+    NET.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([KICAD_CLI, "sch", "export", "netlist", "-o", str(NET), str(REPO / "kicad" / "aesa.kicad_sch")],
                    check=True, capture_output=True)
     board, info, missing = build_board(NET)
@@ -897,7 +1044,8 @@ def main():
         else:
             place_near(sec[k], (x, yp, w, H - EDGE - yp), f"power {k}")
         x += w + gap
-    group(board, "Power", pwr)
+    for k, fps in power_sections_of(pwr).items():
+        group(board, POWER_GROUPS[k], fps)
 
     # ---- mic blocks: 4 down each side of the array (bottom-port: the port hole goes through the board)
     place_block(board, [(f"MIC{m}", groups.get(140 + m, []),
@@ -931,12 +1079,27 @@ def main():
     labels(board, groups)
     gnd_planes(board)
     fix_models(board)
-    board.Save(str(PCB))
-    write_stackup(PCB)
+    blocks = []
+    if old is not None and not fresh:
+        moved, blocks = moved_parts(old, board), copper_blocks(old_text)
+        if (moved or blocks) and not keep:
+            raise SystemExit(f"{PCB.relative_to(REPO)} has hand work: {len(moved)} parts placed differently from "
+                             f"this script ({', '.join(moved[:8])}{' ...' if len(moved) > 8 else ''}) and "
+                             f"{len(blocks)} tracks, vias and zones. Nothing written. Run again with --keep to "
+                             "keep them (only new parts get the script's placement) or --fresh to discard them.")
+        if keep:
+            kept, new = restore_placement(old, board)
+            print(f"  kept the placement of {kept} parts; {new} new parts placed by the script")
+    board.Save(str(out))
+    write_stackup(out)
+    if blocks and keep:
+        n, dropped = keep_copper(blocks, out, {str(k) for k in board.GetNetsByName().keys()})
+        print(f"  kept {n} tracks, vias and zones" + (f"; dropped those on nets that are gone: {dropped}"
+                                                      if dropped else ""))
     netclasses()
-    print(f"{PCB.relative_to(REPO)}: {len(board.GetFootprints())} footprints, board {W:.0f} x {H:.0f} mm, "
-          f"pitch {P} mm")
+    print(f"{out.relative_to(REPO) if out.is_relative_to(REPO) else out}: {len(board.GetFootprints())} footprints, "
+          f"board {W:.0f} x {H:.0f} mm, pitch {P} mm")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

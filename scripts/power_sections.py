@@ -25,6 +25,10 @@ BOXES = {
 }
 SECTIONS = [k for k in BOXES if k != "N"]  # the boxes that hold parts
 SHEET_FILES = ("power", "power_analog")
+# board group of each section: PWRn after the number in its sheet heading (1 12 V input ... 8 +3V3A), so a
+# click on one part in KiCad selects just its section
+GROUPS = {"A": "PWR1", "B": "PWR2", "F": "PWR3", "E": "PWR4", "H": "PWR5", "C": "PWR6", "D": "PWR7", "I": "PWR8",
+          "G": "PWR_GND"}
 
 
 def origin(key):

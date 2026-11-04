@@ -6,14 +6,25 @@
 import os
 from pathlib import Path
 
-KICAD_BIN = Path(os.environ.get("LOCALAPPDATA", r"C:\Users\Tiezi\AppData\Local")) / "Programs" / "KiCad" / "10.0"
-KICAD_CLI = str(KICAD_BIN / "bin" / "kicad-cli.exe")
-KICAD_FOOTPRINTS = KICAD_BIN / "share" / "kicad" / "footprints"
-KICAD_SYMBOLS = KICAD_BIN / "share" / "kicad" / "symbols"
-KICAD_3DMODELS = KICAD_BIN / "share" / "kicad" / "3dmodels"
+if os.name == "nt":      # KiCad 10 per-user install on Windows
+    KICAD_BIN = Path(os.environ.get("LOCALAPPDATA", r"C:\Users\Tiezi\AppData\Local")) / "Programs" / "KiCad" / "10.0"
+    KICAD_CLI = str(KICAD_BIN / "bin" / "kicad-cli.exe")
+    KICAD_SHARE = KICAD_BIN / "share" / "kicad"
+else:                    # Linux / WSL: the distribution's KiCad 10 (Arch: pacman -S kicad kicad-library)
+    KICAD_CLI = "kicad-cli"
+    KICAD_SHARE = Path("/usr/share/kicad")
+KICAD_FOOTPRINTS = KICAD_SHARE / "footprints"
+KICAD_SYMBOLS = KICAD_SHARE / "symbols"
+KICAD_3DMODELS = KICAD_SHARE / "3dmodels"
 
 # Title-block date and revision of every generated sheet
 DATE, REV = "2026-10-24", "1"  # every title block and the board silkscreen
+
+
+def board_open(path):
+    """True while KiCad has the file open (it keeps a lock file beside it)."""
+    p = Path(path)
+    return any((p.parent / n).exists() for n in (f"~{p.name}.lck", f"{p.name}.lck"))
 
 
 def block_end(lines, start):

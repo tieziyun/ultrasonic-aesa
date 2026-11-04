@@ -18,7 +18,11 @@ Front copper of every array column (x from the cell centre; docs/routing_and_emi
   guard      GND on every column boundary (x = +-10), a via at each cell corner
   cell vias  |x| <= 6.3
 
-  python scripts/route.py [stage ...]
+  python3 scripts/route.py [stage ...] [--discard]
+
+Not part of the hand-routing workflow (CLAUDE.md, 2026-10-27): the blocks are routed by hand in KiCad, checked with
+block_check.py and copied with copy_block.py. A run that includes the channel stage deletes every track and via on
+the board, so it refuses to start on a board that has any unless --discard is given.
 """
 
 import math
@@ -812,22 +816,15 @@ def stage_power(board):
 
 # ---- stage: one-off blocks -------------------------------------------------------------------------------
 def internal_nets(board, group_names):
-    """Nets whose pads all belong to one of the named groups (GND excepted: vias to the planes). The Power group
-    counts each of its sections (scripts/power_sections.py) as a block of its own: the rails between sections
-    (VIN, +6V5, -6V5, ...) are inter-block nets, laid out with the other block connections, not here."""
-    import place
-    from power_sections import section_of
-    pos = place.power_positions()
+    """Nets whose pads all belong to one of the named groups (GND excepted: vias to the planes). Each power
+    section is a group of its own (PWR1 ..), so the rails between sections (VIN, +6V5, -6V5, ...) are inter-block
+    nets, laid out with the other block connections, not here."""
     own = {}
     for g in board.Groups():
         if g.GetName() in group_names:
             for it in g.GetItems():
                 if it.GetClass() == "FOOTPRINT":
-                    ref = it.Cast().GetReference()
-                    home = g.GetName()
-                    if home == "Power":
-                        home += ":" + str(section_of(*pos.get(local_ref(ref), ("", 0, 0))))
-                    own[ref] = home
+                    own[it.Cast().GetReference()] = g.GetName()
     nets = {}
     for f in board.GetFootprints():
         for p in f.Pads():
@@ -845,7 +842,8 @@ def stage_oneoff(board):
     import place
     keep = [(place.MARGIN - 0.5, place.TOP - 0.3, place.W - place.MARGIN + 0.5, place.ARRAY_END + 0.3)]
     r = maze.Router(board, keep, src=None)
-    nets = maze.order(internal_nets(board, {"Power", "Headers"}))
+    nets = maze.order(internal_nets(board, {g.GetName() for g in board.Groups()
+                                            if g.GetName().startswith("PWR") or g.GetName() == "Headers"}))
     out = [f"{len(nets)} internal nets; escape stubs {maze.escape_stubs(r, set(nets))}"]
     made = failed = 0
     for i, net in enumerate(nets):
@@ -1037,8 +1035,13 @@ def main(names):
     removed); otherwise the stages add to what is there."""
     order = ["channel", "columns", "blocks", "txbus", "power", "fanout", "oneoff", "chamfer", "trunks", "supplies",
              "global", "pours"]
+    discard = "--discard" in names
+    names = [n for n in names if n != "--discard"]
     names = [n for n in order if n in (names or order)]
     board = pcbnew.LoadBoard(str(PCB))
+    if "channel" in names and len(list(board.GetTracks())) and not discard:
+        raise SystemExit(f"{PCB.name} has {len(list(board.GetTracks()))} tracks and vias; a run with the channel "
+                         "stage deletes them all. Nothing done. Add --discard if that is what you want.")
     if "channel" in names:
         for t in [i.Cast() for i in board.GetTracks()]:
             board.Remove(t)

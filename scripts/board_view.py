@@ -15,7 +15,7 @@ import pcbnew  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 KIND = [(r"^CH\d", "tab:green"), (r"^ADC", "tab:purple"), (r"^TXG", "tab:orange"), (r"^CLKB", "tab:cyan"),
-        (r"^TXEN", "tab:brown"), (r"^MIC", "tab:pink"), (r"^Power", "tab:red"), (r"^Headers", "tab:olive")]
+        (r"^TXEN", "tab:brown"), (r"^MIC", "tab:pink"), (r"^PWR", "tab:red"), (r"^Headers", "tab:olive")]
 
 
 def colour(name):
