@@ -13,6 +13,7 @@ __pycache__/
 
 # LTspice outputs (regenerate with LTspice -b sim/<file>.cir)
 sim/*.raw
+sim/lt/
 sim/models/dl/
 
 # KiCad local history and script backups

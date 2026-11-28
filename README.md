@@ -4,7 +4,7 @@ A 40 kHz in-air phased array, an acoustic "AESA". It has 64 transducers in an 8 
 
 Uses: 3-D sonar imaging, gesture and hand tracking, Doppler motion sensing, and continuous-wave split mode, where some elements transmit while the rest listen.
 
-**Status (2026-10-24):** the schematic is complete and passes ERC (0 violations). All parts are placed on the 4-layer board (DRC clean, every part with a 3D model); routing is next. Full requirements, decisions and part choices are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
+**Status (2026-11-28):** the schematic is complete and passes ERC (0 violations) and all design checks. The board is being routed block by block; its power sections are to be placed again after the 2026-11-28 power-IC changes. The signal-path simulations pass; the power-sheet simulations are still to run. Full requirements, decisions and part choices are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md), the power design in [docs/power_budget.md](docs/power_budget.md).
 
 ## Read the schematic
 
@@ -28,7 +28,7 @@ Uses: 3-D sonar imaging, gesture and hand tracking, Doppler motion sensing, and 
 | 14 | `power` | Power 1: 12 V jack → eFuse → VIN, +5 V buck, VDRV 15 V boost (switchable), +3V3, 3V3_MIC, ground test points |
 | 15 | `power_analog` | Power 2 (analog): ±6.5 V → low-noise ±5VA for the receivers, +3V3A for the ADCs; the power tree and a bring-up checklist with the expected voltage at every test point |
 
-Each block that repeats is drawn once and reused, so a change to `channel` applies to all 64 channels. KiCad's own export of every instance (126 pages) is left in `build/aesa_schematic_full.pdf`.
+Each block that repeats is drawn once and reused, so a change to `channel` applies to all 64 channels. KiCad's own export of every instance (127 pages) is left in `build/aesa_schematic_full.pdf`.
 
 ## Key numbers
 
@@ -52,6 +52,7 @@ Each block that repeats is drawn once and reused, so a change to `channel` appli
 | `skidl/` | Reference spec of each block in SKiDL (values, nets, LCSC numbers) |
 | `sim/` | LTspice testbenches and models. `sim/run.py` exports the channel circuit from the KiCad schematic, runs every testbench and writes [sim/reports/](sim/reports/README.md) |
 | `docs/schematics/` | The schematic PDF (one page per sheet, linked) |
+| `docs/*.md` | [power_budget.md](docs/power_budget.md) (power tree, budget, temperatures; numbers from `scripts/power_budget.py`), [power_ics.md](docs/power_ics.md) (power ICs: model, price, stock), [routing_and_emi.md](docs/routing_and_emi.md), [design-check.md](docs/design-check.md) (`scripts/check_design.py`), [bom.md](docs/bom.md) |
 | `docs/assembly/` | Assembly drawing (front and back with every reference), for building and repair |
 | `docs/datasheets/` | A datasheet PDF for every part on the board, with an [index](docs/datasheets/README.md); kept in step with the BOM by `scripts/datasheets.py` |
 | [CLAUDE.md](CLAUDE.md) | Working rules for the AI assistant on this project |
@@ -66,6 +67,7 @@ set KCLI=%LOCALAPPDATA%\Programs\KiCad\10.0\bin\kicad-cli.exe
 %KPY% scripts\build_cells.py
 %KPY% scripts\sch_annotate.py
 %KPY% scripts\sch_lcsc.py kicad\adc.kicad_sch kicad\tx_group.kicad_sch kicad\en_buf.kicad_sch kicad\clk_buf.kicad_sch kicad\mic.kicad_sch kicad\headers.kicad_sch kicad\power.kicad_sch kicad\power_analog.kicad_sch
+%KPY% scripts\sch_sim.py kicad\power.kicad_sch kicad\power_analog.kicad_sch
 %KPY% scripts\gen_top.py
 %KCLI% sch erc kicad\aesa.kicad_sch
 %KPY% sim\run.py
@@ -77,10 +79,10 @@ Board (placement, 3D models, assembly drawing):
 
 ```
 %KPY% scripts\make_3d.py
-%KPY% scripts\place.py
+%KPY% scripts\place.py --keep
 %KPY% scripts\placement_check.py
-%KCLI% pcb drc kicadesa.kicad_pcb
-%KPY% scriptsssembly_pdf.py
+%KCLI% pcb drc kicad\aesa.kicad_pcb
+%KPY% scripts\assembly_pdf.py
 ```
 
 BOM (needs internet: it queries JLCPCB for parts, stock and prices, and takes a few minutes):
@@ -95,5 +97,6 @@ BOM (needs internet: it queries JLCPCB for parts, stock and prices, and takes a 
 
 ## Next
 
-1. Routing (power by hand first, then Freerouting), then fabrication outputs for JLCPCB.
-2. Waveguide design and FPGA firmware (XDC constraints, ADC register setup, TX bit streaming).
+1. Board: place the power parts changed on 2026-11-28 (`place.py --keep`), route the power sections, then the connections between blocks (block-by-block workflow in CLAUDE.md), then fabrication outputs for JLCPCB.
+2. Simulate both power sheets in TI's PSpice framework (PSpice for TI).
+3. Waveguide design and FPGA firmware (XDC constraints, ADC register setup, TX bit streaming).

@@ -42,9 +42,13 @@ PICKS = {
     "TLV320ADC5140": ("C2876368", "TI 4-channel 768 kHz audio ADC, 16 per board (replaces 8 x AD7606C-16 at $58.81)"),
     "SPH0641LU4H-1": ("C2879853", "Knowles PDM mic, stocked by JLCPCB, so it is assembled, not consigned"),
     "TPS54302DDCR": ("C311983", "TI 3 A buck, +5V: pin-compatible with the TPS54202, 3 A for the ADC rail"),
-    "TPS65131RGER": ("C87663", "TI dual +/- boost, +/-6V5"),
-    "TPS7A4700RGWT": ("C28286", "TI low-noise LDO, +5VA. Replaces TPS7A4701RGWR (C90084: stock 1, $13.16); "
-                                "same VQFN-20 pinout, ANY-OUT works the same"),
+    "TPS61085DGKR": ("C113659", "TI 2 A-switch boost, +6V5 from +5V at 650 kHz; unencrypted TI model SLIM133"),
+    "LMR33630BDDAR": ("C544370", "TI 3 A synchronous buck at 1.4 MHz, wired as the -6V5 inverting buck-boost "
+                                 "(TI SNVA856); unencrypted TI inverting/buck model SNVMBH1"),
+    "LP38798SD-ADJ/NOPB": ("C477935", "TI 800 mA low-noise LDO (5 uVrms, 3-20 V in), +5VA from +6V5; "
+                                      "unencrypted TI model SNOM559"),
+    "TPS7A8400ARGRR": ("C524802", "TI 3 A low-noise LDO (4.4 uVrms, ANY-OUT), +3V3A from +5V; "
+                                  "unencrypted TI model SBVM574"),
     "TPS7A3301RGWR": ("C90082", "TI low-noise negative LDO, -5VA"),
     "LM2731XMF": ("C485804", "TI boost for VDRV; the LM2731XMFX/NOPB reel (2,830 in stock) of the same part"),
     "TLV75733PDBVR": ("C485517", "TI 1 A LDO, +3V3"),
@@ -62,7 +66,8 @@ PICKS = {
     "600R@100MHz 0603": ("C1002", "Sunlord GZ1608D601TF, JLCPCB Basic; filters the 3V3_MIC rail (mics draw ~10 mA)"),
     "10u Isat>=5A": ("C2044906", "Bourns SRN8040TA-100M, 10 uH (TI reference value), Isat 5 A = the TPS54302's "
                                  "typical current limit; same footprint as before"),
-    "4.7u Isat>=2A": ("C78804", "Sunlord SWPA6045S4R7MT, 4.7 uH, Isat 5.5 A"),
+    "4.7u Isat>=5A": ("C78804", "Sunlord SWPA6045S4R7MT, 4.7 uH, 3.3 A rated, Isat 5.5 A: -6V5 inverter (above the "
+                               "LMR33630's 5.05 A maximum peak limit) and its post filter"),
     "10u Isat>=2A": ("C79272", "Sunlord SWPA6045S100MT, 10 uH, Isat 3.5 A"),
     "1u Isat>=4A": ("C42193", "Sunlord SWPA4030S1R0NT, 1 uH, Isat 4.15 A: 12 V input filter (EMI, 2026-10-24)"),
     "12 V in (5.5x2.1)": ("C22434582", "CUI PJ-063AH (8 A); kept for the documented footprint"),
@@ -85,10 +90,8 @@ CHANGES = [
     "not sealed, 105 dB vs 100 dB SPL, 0.2-15 m, 1.6 ms ring-down, $1.65): about $122 less per board.",
     "ADC: 8 x AD7606C-16 ($58.81 each, $470 per board) → 16 x TI TLV320ADC5140 4-channel audio ADC ($4.01 each, "
     "about $64 per board). Same simultaneous sampling of all 64 channels, 192 kSPS, more dynamic range; needs a "
-    "+3V3A LDO (second TPS7A4700) and the 3 A TPS54302 buck.",
+    "+3V3A LDO and the 3 A TPS54302 buck.",
     "SPH0641LU4H-1 is stocked by JLCPCB (C2879853), so it is assembled instead of consigned.",
-    "+5VA LDO TPS7A4701RGWR (JLCPCB stock 1, $13.16) → TPS7A4700RGWT (646 in stock, $6.11): same chip "
-    "family, pinout and ANY-OUT network.",
     "BAV99 → Nexperia BAV99,215 C2500, a Basic part (no $3 fee).",
     "Input protection: TPS26600 eFuse (60 V / -60 V, off above 13.8 V, 1.6 A, auto-retry) replaces the SS54 "
     "diode (0.5 W less heat); the polyfuse stays after it as a back-up.",

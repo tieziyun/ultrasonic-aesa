@@ -17,6 +17,8 @@ The transceiver channel is exported from the KiCad schematic before every run, s
 | Clocks | [The clocks come from the FPGA over a 15 cm ribbon cable. Which FPGA output strength gives clean edges at our end?](clock_si_drive.md) | DRIVE 4. At that setting the FPGA's output roughly matches the ribbon, so clocks arrive clean (3.32 V / -0.02 V). | **PASS** |
 | Clocks | [The mic clock runs 200-300 mm down the sides of the array. Does every mic see an edge within its 3 ns limit, with no false clocks?](mic_clock_si.md) | Only with one clock output per mic pair. | **PASS** |
 | Clocks | [If the FPGA had to stay at the stronger DRIVE 8, which resistor/capacitor at our end would clean up the edges?](clock_si_in.md) | If the FPGA ever has to stay at DRIVE 8, the unfitted 100 Ω + 47 pF parts on the header sheet clean the clock up (3.28 V / +0.02 V). | **PASS** |
+| Power | Built exactly as drawn, do the +5V buck (TPS54302), the VDRV boost (LM2731), the +3V3 LDO (TLV75733P) and every part around them hold their voltages and stay within their ratings at the worst-case load, with 20 % headroom? | not run yet | — |
+| Power | Built exactly as drawn, do the TPS61085 boost, the LMR33630B inverting buck-boost, the LP38798, TPS7A3301 and TPS7A8400A and every part around them make clean rails and stay within their ratings at the worst-case load, with 20 % headroom? | not run yet | — |
 
 ## Run them
 

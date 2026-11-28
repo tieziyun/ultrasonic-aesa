@@ -1,0 +1,80 @@
+***
+*$
+*  LP38798-ADJ Model
+*****************************************************************************
+*  (C) Copyright 2014 Texas Instruments Incorporated. All rights reserved.
+*****************************************************************************
+** This model is designed as an aid for customers of Texas Instruments.
+** TI and its licensors and suppliers make no warrenties, either expressed
+** or implied, with respect to this model, including the warranties of 
+** merchantability or fitness for a particular purpose.  The model is
+** provided solely on an "as is" basis.  The entire risk as to its quality
+** and performance is with the customer
+*****************************************************************************
+*
+** Released by: WEBENCH(R) Design Center, Texas Instruments Inc.
+* Part: LP38798-ADJ
+* Date: 01/13/2014
+* Model Type: TRANSIENT
+* Simulator: PSPICE
+* Simulator Version: 16.2
+* EVM Order Number: LP38798EVM
+* EVM Users Guide: SNOA914 - March 2013
+* Datasheet: SNOSCT6A - MARCH 2013 - REVISED MAY 2013
+*
+* Model Version: Final 1.00
+*
+*****************************************************************************
+*
+* Updates:
+*
+* Final 1.00
+* Release to Web.
+*
+*****************************************************************************
+*
+* Model Usage Notes:
+* 
+* 1. Input and quiescent current of the part have not been modeled.
+* 2. Temperature effects have not been modeled.
+* 3. Noise has not been modeled.
+* 4. The charge pump has not been modeled.
+*
+*****************************************************************************
+* source LDO_Create.php - LP38798-ADJ
+
+.SUBCKT LP38798-ADJ VIN EN CP GND FB SET OUT IN_CP GND_CP OUT_FB
+X1  OUT GND VIN VIN EN FB  LDO_BASIC PARAMS: rinp = 1.000e+7 rout = 1.000e-2 psrr = 1.000e-5 pole = 1.000e+4 zero = 1.000e+7 venb = 1.240e+0 ehys = 1.100e-1 uvlo = 2.650e+0 uhys = 1.800e-1 vref = 1.200e+0 drop = 2.500e-1 ilim = 1.200e+0 ttrn = 1.550e-4
+R6  CP GND 10MEG
+* Custom Pinout support
+RIN VIN IN_CP 1m
+RGND GND GND_CP 1m
+ROUT OUT OUT_FB 1m
+RSET SET OUT 1m
+.ENDS LP38798-ADJ 
+
+*$
+.SUBCKT ldo_basic out vgnd vin bias enb fbk PARAMS: rinp = 1e07 rout = 0.1 psrr = 5e-4 pole = 100 zero = 10e3 venb = 1.0 ehys = 0.1 uvlo = 2.0 uhys = 0.1 vref = 1.20 drop = 0.25 ilim = 0.10 ttrn = 1e-4
+R00 vin vxx  { rinp } 
+C00 vin vxx  { 1/(6.28*rinp*pole) } 
+EX1 vx1   0 VALUE {IF(V(enb, vgnd) + V(egd)*ehys > venb, 1, 0)}
+RX1 vx1 egd 10
+CX1 egd   0 1n
+EX2 vx2   0 VALUE {IF(V(bias, vgnd) + V(vgd)*uhys > uvlo, 1, 0)}
+RX2 vx2 vgd 10
+CX2 vgd   0 1n
+E01 v01 vgnd VALUE { IF(V(egd)>0.51&V(vgd)>0.51, ( vref ), 0) }
+R01 v01 ref {3.333e5*SQRT(ttrn)}
+C01 ref vgnd {1e-6*SQRT(ttrn)}
+E02 v02   0  VALUE { V(ref)*(ABS(V(out)) + 1E-6)/(ABS(V(fbk)) + 1E-6) }
+R02 v02 des 10
+C02 des   0 1n
+E03 drv   0 VALUE { MIN(V(des), MAX(V(vin)-drop, 0))}
+R03 drv vxx { psrr*rinp } 
+C03 drv vxx { 1/(6.28*psrr*rinp*zero) } 
+E04 vyy   0  VALUE { MIN(V(vxx), V(vzz) + ilim*rout) }
+R04 vyy vzz { rout }
+F04 vin vyy V04 1
+V04 vzz out 0V
+.ENDS ldo_basic
+

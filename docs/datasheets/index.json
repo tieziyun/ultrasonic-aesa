@@ -10,6 +10,28 @@
    "600R@100MHz 0603"
   ]
  },
+ "C106027": {
+  "date": "2026-11-28",
+  "file": "C1206X106K025T_C106027.pdf",
+  "maker": "IHHEC",
+  "mpn": "C1206X106K025T",
+  "sha1": "c22695adf9bb63c18ffd1473b41538e6c341cd05",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/afe9bde81f2ad6b0c3ca293b5a59fecd.pdf?productCode=C106027",
+  "used_as": [
+   "10u 25V X7R 1206"
+  ]
+ },
+ "C113659": {
+  "date": "2026-11-28",
+  "file": "tps61085.pdf",
+  "maker": "TI",
+  "mpn": "TPS61085",
+  "sha1": "2aee90425d01015b5ce629798222f9d9eec06ead",
+  "url": "https://www.ti.com/lit/ds/symlink/tps61085.pdf",
+  "used_as": [
+   "TPS61085DGKR"
+  ]
+ },
  "C12624": {
   "date": "2026-10-23",
   "file": "KT-0603G_C12624.pdf",
@@ -66,6 +88,17 @@
    "10u 16V X5R"
   ]
  },
+ "C1604": {
+  "date": "2026-11-28",
+  "file": "0603CG6R8C500NT_C1679.pdf",
+  "maker": "FH",
+  "mpn": "0603B222K500NT",
+  "sha1": "16856efa2035bd99f3c99f7697936dc4d4fd2a9a",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/09fe2daf22580a99fa7fea93ccb20fb7.pdf?productCode=C1604",
+  "used_as": [
+   "2.2n 50V X7R"
+  ]
+ },
  "C1663": {
   "date": "2026-10-24",
   "file": "CL31A226KAHNNNE_C12891.pdf",
@@ -77,15 +110,26 @@
    "33p 50V C0G"
   ]
  },
- "C1679": {
-  "date": "2026-10-23",
-  "file": "0603CG6R8C500NT_C1679.pdf",
-  "maker": "FH",
-  "mpn": "0603CG6R8C500NT",
-  "sha1": "16856efa2035bd99f3c99f7697936dc4d4fd2a9a",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/09fe2daf22580a99fa7fea93ccb20fb7.pdf?productCode=C1679",
+ "C1671": {
+  "date": "2026-11-28",
+  "file": "CL31A226KAHNNNE_C12891.pdf",
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL10C470JB8NNNC",
+  "sha1": "687e5b5995bbbba1f02fb99211c49be9637cd297",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C1671",
   "used_as": [
-   "6.8p 50V C0G"
+   "47p 50V C0G DNP"
+  ]
+ },
+ "C168326": {
+  "date": "2026-11-28",
+  "file": "WR06X4752FTL_C168326.pdf",
+  "maker": "Walsin",
+  "mpn": "WR06X4752FTL",
+  "sha1": "fd6ad5824fb75f6d8c3fb838ec49c3935337ec5e",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/b7fd8449de4a882cd112db0d86c915bb.pdf?productCode=C168326",
+  "used_as": [
+   "47.5k 1%"
   ]
  },
  "C170182": {
@@ -144,17 +188,6 @@
    "SMD1812P200TF16"
   ]
  },
- "C21120": {
-  "date": "2026-10-23",
-  "file": "CL31A226KAHNNNE_C12891.pdf",
-  "maker": "Samsung Electro-Mechanics",
-  "mpn": "CL10B224KA8NNNC",
-  "sha1": "687e5b5995bbbba1f02fb99211c49be9637cd297",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C21120",
-  "used_as": [
-   "220n 16V X7R"
-  ]
- },
  "C21122": {
   "date": "2026-10-23",
   "file": "CL31A226KAHNNNE_C12891.pdf",
@@ -199,17 +232,6 @@
    "100 1%"
   ]
  },
- "C22795": {
-  "date": "2026-10-23",
-  "file": "0603WAF1001T5E_C21190.pdf",
-  "maker": "UNI-ROYAL",
-  "mpn": "0603WAF1303T5E",
-  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C22795",
-  "used_as": [
-   "130k 1%"
-  ]
- },
  "C22797": {
   "date": "2026-10-23",
   "file": "0603WAF1001T5E_C21190.pdf",
@@ -241,6 +263,17 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C22809",
   "used_as": [
    "15k 1%"
+  ]
+ },
+ "C22936": {
+  "date": "2026-11-28",
+  "file": "0603WAF1001T5E_C21190.pdf",
+  "maker": "UNI-ROYAL",
+  "mpn": "0603WAF100KT5E",
+  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C22936",
+  "used_as": [
+   "1 1%"
   ]
  },
  "C22961": {
@@ -375,6 +408,17 @@
    "75k 1%"
   ]
  },
+ "C23254": {
+  "date": "2026-11-28",
+  "file": "0603WAF1001T5E_C21190.pdf",
+  "maker": "UNI-ROYAL",
+  "mpn": "0603WAF8202T5E",
+  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C23254",
+  "used_as": [
+   "82k 1%"
+  ]
+ },
  "C2480": {
   "date": "2026-10-23",
   "file": "SS14_C2480.pdf",
@@ -419,15 +463,15 @@
    "10k 1%"
   ]
  },
- "C25821": {
-  "date": "2026-10-23",
+ "C25810": {
+  "date": "2026-11-28",
   "file": "0603WAF1001T5E_C21190.pdf",
   "maker": "UNI-ROYAL",
-  "mpn": "0603WAF6493T5E",
+  "mpn": "0603WAF1802T5E",
   "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25821",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25810",
   "used_as": [
-   "649k 1%"
+   "18k 1%"
   ]
  },
  "C282339": {
@@ -439,17 +483,6 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/a010531f03b3cd52f281e9270a37554f.pdf?productCode=C282339",
   "used_as": [
    "74HCT595D"
-  ]
- },
- "C28286": {
-  "date": "2026-10-23",
-  "file": "tps7a47.pdf",
-  "maker": "TI",
-  "mpn": "TPS7A47",
-  "sha1": "e29b675d1f0c25d5c2fa0106433276863bb9bd02",
-  "url": "https://www.ti.com/lit/ds/symlink/tps7a47.pdf",
-  "used_as": [
-   "TPS7A4700RGWT"
   ]
  },
  "C28323": {
@@ -496,6 +529,17 @@
    "100u 25V"
   ]
  },
+ "C304775": {
+  "date": "2026-11-28",
+  "file": "RS-03K5623FT_C321950.pdf",
+  "maker": "FH",
+  "mpn": "RS-03K6342FT",
+  "sha1": "953e50bf9da8a42cf228e949ee76b968232b512d",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/1fdbe8489cfdbe4917930f5e1bb150ed.pdf?productCode=C304775",
+  "used_as": [
+   "63.4k 1%"
+  ]
+ },
  "C309468": {
   "date": "2026-10-24",
   "file": "CC0603FRNPO9BN102_C309468.pdf",
@@ -518,15 +562,15 @@
    "TPS54302DDCR"
   ]
  },
- "C321950": {
-  "date": "2026-10-23",
-  "file": "RS-03K5623FT_C321950.pdf",
-  "maker": "FH",
-  "mpn": "RS-03K5623FT",
-  "sha1": "953e50bf9da8a42cf228e949ee76b968232b512d",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/1fdbe8489cfdbe4917930f5e1bb150ed.pdf?productCode=C321950",
+ "C319199": {
+  "date": "2026-11-28",
+  "file": "EMK316AB7106KL-T_C319199.pdf",
+  "maker": "Taiyo Yuden",
+  "mpn": "EMK316AB7106KL-T",
+  "sha1": "2164c0c3c2db03865aeb767969eec13267709e6c",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/5394d578cc1605ac202c8ea2cce2cd67.pdf?productCode=C319199",
   "used_as": [
-   "562k 1%"
+   "10u 16V X7R 1206"
   ]
  },
  "C321989": {
@@ -562,28 +606,6 @@
    "470p 50V C0G DNP"
   ]
  },
- "C380363": {
-  "date": "2026-10-23",
-  "file": "TCC0603COG181J500CT_C376771.pdf",
-  "maker": "CCTC",
-  "mpn": "TCC1206X7R106K160HT",
-  "sha1": "fa1fe6bfa7556eba0879b3005ae279e34fbe5b7e",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/71a9f8eccc4da164324d4a716182c5e3.pdf?productCode=C380363",
-  "used_as": [
-   "10u 16V X7R 1206"
-  ]
- },
- "C380364": {
-  "date": "2026-10-23",
-  "file": "TCC0603COG181J500CT_C376771.pdf",
-  "maker": "CCTC",
-  "mpn": "TCC1206X7R106K250HT",
-  "sha1": "fa1fe6bfa7556eba0879b3005ae279e34fbe5b7e",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/71a9f8eccc4da164324d4a716182c5e3.pdf?productCode=C380364",
-  "used_as": [
-   "10u 25V X7R 1206"
-  ]
- },
  "C388002": {
   "date": "2026-10-23",
   "file": "0603B105K250CT_C388002.pdf",
@@ -593,17 +615,6 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/075a7e54e3698b3e27011665ed540992.pdf?productCode=C388002",
   "used_as": [
    "1u 16V X7R"
-  ]
- },
- "C3904926": {
-  "date": "2026-10-26",
-  "file": "C0603C472J5GACAUTO_C3904926.pdf",
-  "maker": "KEMET",
-  "mpn": "C0603C472J5GACAUTO",
-  "sha1": "4f10a2af89918ceb0c610d2924c511800e2db5d3",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/de4d5e7e94da060d9cf9c07f76ed79a4.pdf?productCode=C3904926",
-  "used_as": [
-   "4.7n 50V C0G"
   ]
  },
  "C412624": {
@@ -672,6 +683,17 @@
    "UCC27524DR"
   ]
  },
+ "C477935": {
+  "date": "2026-11-28",
+  "file": "lp38798.pdf",
+  "maker": "TI",
+  "mpn": "LP38798",
+  "sha1": "53dde29f820d6e48652acbe0638e47e79de7bba0",
+  "url": "https://www.ti.com/lit/ds/symlink/lp38798.pdf",
+  "used_as": [
+   "LP38798SD-ADJ/NOPB"
+  ]
+ },
  "C485517": {
   "date": "2026-10-23",
   "file": "tlv757p.pdf",
@@ -692,17 +714,6 @@
   "url": "https://www.ti.com/lit/ds/symlink/lm2731.pdf",
   "used_as": [
    "LM2731XMF"
-  ]
- },
- "C48996814": {
-  "date": "2026-10-23",
-  "file": "CL0603FN121KP_C48996814.pdf",
-  "maker": "CHANGLONG",
-  "mpn": "CL0603FN121KP",
-  "sha1": "6c5c960d3b21efca24464f5646cc8f70d5a82d8e",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/b82d0fda19f226111e3c739fe2a92274.pdf?productCode=C48996814",
-  "used_as": [
-   "121k 1%"
   ]
  },
  "C492401": {
@@ -727,6 +738,17 @@
    "74LVC2G34"
   ]
  },
+ "C524802": {
+  "date": "2026-11-28",
+  "file": "tps7a84a.pdf",
+  "maker": "TI",
+  "mpn": "TPS7A84A",
+  "sha1": "6e8c9a7aacc35c2e69ebd616239980a7d7fc0f92",
+  "url": "https://www.ti.com/lit/ds/symlink/tps7a84a.pdf",
+  "used_as": [
+   "TPS7A8400ARGRR"
+  ]
+ },
  "C525507": {
   "date": "2026-10-23",
   "file": "0603B105K250CT_C388002.pdf",
@@ -738,15 +760,15 @@
    "10u 50V X7R 1210"
   ]
  },
- "C53424": {
-  "date": "2026-10-23",
-  "file": "0603CG6R8C500NT_C1679.pdf",
-  "maker": "FH",
-  "mpn": "0603CG7R5C500NT",
-  "sha1": "16856efa2035bd99f3c99f7697936dc4d4fd2a9a",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/09fe2daf22580a99fa7fea93ccb20fb7.pdf?productCode=C53424",
+ "C544370": {
+  "date": "2026-11-28",
+  "file": "lmr33630.pdf",
+  "maker": "TI",
+  "mpn": "LMR33630",
+  "sha1": "b4a777165f13dab0df9f12a214f6fdd13192dc04",
+  "url": "https://www.ti.com/lit/ds/symlink/lmr33630.pdf",
   "used_as": [
-   "7.5p 50V C0G"
+   "LMR33630BDDAR"
   ]
  },
  "C544399": {
@@ -768,7 +790,7 @@
   "sha1": "16856efa2035bd99f3c99f7697936dc4d4fd2a9a",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/09fe2daf22580a99fa7fea93ccb20fb7.pdf?productCode=C57112",
   "used_as": [
-   "10n 16V X7R"
+   "10n 50V X7R"
   ]
  },
  "C7484": {
@@ -794,14 +816,14 @@
   ]
  },
  "C78804": {
-  "date": "2026-10-23",
+  "date": "2026-11-28",
   "file": "SWPA6045-Series.pdf",
   "maker": "Sunlord",
   "mpn": "SWPA6045-SERIES",
   "sha1": "9d72ea19321f158809b6c26ef3bdd13e29fcd57d",
   "url": "https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/196/SWPA6045-Series.pdf",
   "used_as": [
-   "4.7u Isat>=2A"
+   "4.7u Isat>=5A"
   ]
  },
  "C79272": {
@@ -815,17 +837,6 @@
    "10u Isat>=2A"
   ]
  },
- "C87663": {
-  "date": "2026-10-23",
-  "file": "tps65131.pdf",
-  "maker": "TI",
-  "mpn": "TPS65131",
-  "sha1": "07a1987af77ca3c2e54f7862342efe26859c2308",
-  "url": "https://www.ti.com/lit/ds/symlink/tps65131.pdf",
-  "used_as": [
-   "TPS65131RGER"
-  ]
- },
  "C90082": {
   "date": "2026-10-23",
   "file": "tps7a33.pdf",
@@ -835,6 +846,17 @@
   "url": "https://www.ti.com/lit/ds/symlink/tps7a33.pdf",
   "used_as": [
    "TPS7A3301RGWR"
+  ]
+ },
+ "C96123": {
+  "date": "2026-11-28",
+  "file": "CL31A226KAHNNNE_C12891.pdf",
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL31A476MPHNNNE",
+  "sha1": "687e5b5995bbbba1f02fb99211c49be9637cd297",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C96123",
+  "used_as": [
+   "47u 10V X5R 1206"
   ]
  },
  "C970679": {

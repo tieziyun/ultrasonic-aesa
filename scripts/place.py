@@ -507,30 +507,8 @@ def place_block(board, instances, size, label, pulls=None, ic_angle=None):
 # Switcher cores (offsets from the section's top-left corner). E = LM2731 VDRV boost: inductor L4 left of
 # the IC with its SW pad 3.6 mm from SW (pin 1), the SS14 (D8) anode 2.5 mm below SW, the output caps
 # C33/C34 beside the cathode with their GND pads towards the IC's GND pin, input cap C31 at VIN (pin 5).
-# C = TPS65131 +-6V5 (datasheet 9.1: inductors, rectifiers, input and output caps close to the IC, dividers at
-# the FB pins): the positive boost on the left (L2 SW pad 2.1 mm from INP pin 1, D4 below it, outputs C15/C16 at
-# the cathode, the +6V5 rail leaves left towards its LDO), the inverter on the right (L3 SW pad 2.1 mm from OUTN
-# pins 13/14, D6 above it, outputs C21/C22 at the anode, -6V5 leaves right), the inverter's input cap C12 at the
-# INN pins 5/6, C11 at L2's input. Each inductor's 5.7 mm pad lines up with its own switch pins only (L2 below
-# VIN65 pin 4, L3 above VNEG pin 15), so the other pins on those sides keep a way out. The small parts (FBP/FBN
-# dividers, VREF, CP/CN) go in the space right at their pins, placed first (POWER_WEIGHTS).
 POWER_CORES = {"E": {"U5": (12.0, 8.0, 0), "L4": (5.0, 8.95, 0), "D8": (11.0, 13.4, 90), "C31": (16.5, 8.0, 90),
                      "C33": (14.6, 13.6, 90), "C34": (18.6, 13.6, 90)},
-               "C": {"U2": (26.0, 10.9, 0), "L2": (17.6, 13.8, 0), "C11": (12.5, 12.5, 90), "D4": (20.7, 19.55, 0),
-                     "C15": (12.6, 18.5, 90), "C16": (10.0, 18.5, 90), "C12": (19.56, 5.9, 90),
-                     "L3": (32.4, 7.45, 0), "D6": (31.0, 2.2, 0), "C21": (37.4, 3.5, 270), "C22": (40.2, 3.5, 270),
-                     # VIN65 filter in the column between L2 and the IC (C13's GND pad on the IC's GND pins 2-3)
-                     "R7": (22.26, 7.5, 270), "C13": (22.26, 10.6, 270),
-                     # CP and the FBP divider under their pins; CN, VREF and the FBN divider in a row below L3
-                     "C19": (26.56, 15.3, 270), "R8": (27.46, 18.8, 0), "C14": (27.46, 20.4, 0), "R9": (30.06, 19.6, 270),
-                     "C20": (29.66, 14.6, 270), "C18": (31.46, 14.6, 270), "R12": (33.26, 14.3, 270),
-                     "R11": (33.26, 17.4, 270), "C17": (35.06, 17.4, 270),
-                     # outputs: +6V5 jumper, test point and LED left of C16; -6V5 ones right of C22
-                     "JP5": (5.76, 19.7, 180), "TP3": (2.16, 19.7, 0), "R10": (2.66, 15.2, 270), "D5": (2.66, 12.2, 90),
-                     "JP6": (43.76, 2.0, 0), "TP4": (47.26, 2.0, 0), "R13": (46.16, 5.7, 270), "D7": (46.16, 8.9, 270),
-                     # snubbers (DNP): SW_P one between L2's switch pad and the IC, SW_N one beside D6's cathode
-                     "R29": (22.33, 15.0, 270), "C47": (24.03, 16.1, 270),
-                     "R30": (25.76, 2.0, 180), "C48": (22.66, 2.0, 180)},
                # B = TPS54302 +5V buck (datasheet 7.4.1: input and output caps close, SW short, VFB node small and
                # away from SW): L1's SW pad 3 mm from SW (pin 2), the output caps C6/C7 at L1's output end with
                # the isolation jumper JP1 above them, C3 at VIN (pin 3); the FB divider, boot cap and enable
@@ -559,7 +537,6 @@ POWER_A = {"U8": (10.0, 30.6, 180), "C44": (11.0, 25.2, 180), "R27": (10.6, 26.9
            "F1": (5.0, 41.2, 270), "C45": (5.0, 46.8, 270), "L5": (9.4, 45.0, 270), "C1": (8.0, 54.6, 270),
            "C2": (4.3, 63.0, 270), "R1": (6.8, 63.0, 270), "D2": (6.8, 66.2, 90), "TP1": (10.0, 63.5, 0)}
 POWER_WEIGHTS = {"A": {r"U9508-(ILIM|IMON|dVdT|OVP|UVLO|~\{FLT\})": 4, r"VIN_JACK": 2},
-                 "C": {r"FBP|FBN|VREF65|U9502-CP|U9502-CN": 6, r"VIN65": 3},
                  "B": {r"FB_5V": 6, r"BOOT_5V": 3, r"EN_5V": 1}}
 BOTTOM_ORDER = ["D1", "C", "H", "D2", "E", "G", "B"]  # left to right: hot parts alternate with cool ones
 
@@ -873,7 +850,7 @@ def netclasses():
         # the other rails, regulator outputs and switch nodes; feedback, enable and NR nodes stay thin (Default)
         {"netclass": "Power", "pattern": p} for p in
         ("+5VA", "-5VA", "+6V5", "-6V5", "+3V3", "+3V3A", "3V3_MIC", "VDRV", "/Power*/*_REG", "/Power*/SW_*",
-         "/Power*/VIN65")] + [
+         "/Power*/-6V5_F")] + [
         {"netclass": "Drive", "pattern": "DRV*"},
         {"netclass": "Drive", "pattern": "/Transceivers/CH*/XD"},
         {"netclass": "Analog", "pattern": "RX*"},

@@ -29,8 +29,9 @@ NET = REPO / "build" / "aesa.net"
 ERC = REPO / "build" / "erc.rpt"
 OUT = REPO / "docs" / "design-check.md"
 
-RAIL_V = {"VIN": 12.0, "VIN_JACK": 12.0, "VIN_PROT": 12.0, "VIN65": 5.0, "+5V": 5.0, "5V_REG": 5.07,
-          "+6V5": 6.46, "6V5_REG": 6.46, "-6V5": -6.51, "-6V5_REG": -6.51, "+5VA": 5.0, "5VA_REG": 5.0,
+RAIL_V = {"VIN": 12.0, "VIN_JACK": 12.0, "VIN_PROT": 12.0, "+5V": 5.0, "5V_REG": 5.07,
+          "+6V5": 6.47, "6V5_REG": 6.47, "FB_6V5": 1.24, "-6V5": -6.47, "-6V5_REG": -6.47, "-6V5_F": -6.47,
+          "FB_M6V5": -5.47, "+5VA": 5.0, "5VA_REG": 5.0,
           "-5VA": -5.0, "-5VA_REG": -5.0, "VDRV": 15.4, "VDRV_REG": 15.4, "+3V3": 3.3, "3V3_REG": 3.3,
           "3V3_MIC": 3.3, "+3V3A": 3.3, "3V3A_REG": 3.3, "SW_5V": 12.0, "SW_P": 7.0, "SW_N": -7.0, "SW_VDRV": 15.9, "BOOT_5V": 17.0}
 
@@ -126,7 +127,7 @@ def check_erc(R):
 def check_counts(R, d):
     expect = {"OPA1678IDR": 64, "CUSP-TR80-15-2500-TH": 64, "BAV99": 128, "UCC27524DR": 32, "74HCT595D": 16,
               "74AHCT1G125": 4, "74LVC2G34": 10, "TLV320ADC5140": 16, "SPH0641LU4H-1": 8, "TPS54302DDCR": 1,
-              "TPS65131RGER": 1, "TPS7A4700RGWT": 2, "TPS7A3301RGWR": 1, "LM2731XMF": 1, "TLV75733PDBVR": 1}
+              "TPS61085DGKR": 1, "LMR33630BDDAR": 1, "LP38798SD-ADJ/NOPB": 1, "TPS7A8400ARGRR": 1, "TPS7A3301RGWR": 1, "LM2731XMF": 1, "TLV75733PDBVR": 1}
     vals = Counter(c["value"] for c in d.comps.values())
     bad = [f"- {v}: {vals.get(v, 0)} (expected {n})" for v, n in expect.items() if vals.get(v, 0) != n]
     lines = [f"{len(d.comps)} parts, {len(vals)} distinct values."]
@@ -483,7 +484,7 @@ def check_polarity(R, d):
         if c["part"] in ("D_Schottky", "LED"):
             k, a = d.base(d.net(r, "1")), d.base(d.net(r, "2"))
             lines.append(f"- {r} {c['value']}: anode {a}, cathode {k}")
-    expect = {"D9504": ("SW_P", "6V5_REG"), "D9506": ("-6V5_REG", "SW_N"), "D9508": ("SW_VDRV", "VDRV_REG")}
+    expect = {"D9504": ("SW_P", "6V5_REG"), "D9506": ("-6V5_REG", "GND"), "D9508": ("SW_VDRV", "VDRV_REG")}
     for r, (a, k) in expect.items():
         if (d.base(d.net(r, "2")), d.base(d.net(r, "1"))) != (a, k):
             errs.append(f"{r}: anode {d.net(r, '2')}, cathode {d.net(r, '1')}; expected {a} -> {k}")
@@ -525,22 +526,31 @@ def parse_r(v):
 
 def check_regulators(R, d):
     rows, errs = [], []
-    fb = {k: n for n in d.nets for k in ("FB_5V", "FBP", "FBN", "FB_VDRV", "FB_M5VA") if d.base(n) == k}
+    fb = {k: n for n in d.nets for k in ("FB_5V", "FB_VDRV", "FB_M5VA") if d.base(n) == k}
     t, (b, _) = divider(d, fb["FB_5V"], "5V_REG")
     rows.append(("+5V TPS54302", 0.596 * (1 + t / b), 5.0))
-    t, (b, _) = divider(d, fb["FBP"], "6V5_REG")
-    rows.append(("+6V5 TPS65131 boost", 1.213 * (1 + t / b), 6.5))
-    t, (b, o) = divider(d, fb["FBN"], "-6V5_REG")
-    rows.append(("-6V5 TPS65131 inverter (to VREF)", -1.213 * t / b, -6.5))
+    for u in d.refs_by_value("TPS61085DGKR"):  # VFB 1.238 V: 6V5_REG -> R1 -> FB -> R2 -> GND
+        t, (b, _) = divider(d, d.net(u, "2"), "6V5_REG")
+        rows.append(("+6V5 TPS61085 boost", 1.238 * (1 + t / b), 6.5))
+    for u in d.refs_by_value("LMR33630BDDAR"):  # inverting buck-boost, VFB 1.0 V above the IC ground (-6V5_REG):
+        t, (b, o) = divider(d, d.net(u, "5"), "GND")  # GND -> R1 -> FB -> R2 -> IC ground
+        ok = d.base(o) == "-6V5_REG" and d.base(d.net(u, "1")) == "-6V5_REG" == d.base(d.net(u, "9"))
+        rows.append(("-6V5 LMR33630B inverting buck-boost" + ("" if ok else " (divider or IC ground not on -6V5_REG!)"),
+                     -1.0 * (1 + t / b), -6.5))
     t, (b, _) = divider(d, fb["FB_VDRV"], "VDRV_REG")
     rows.append(("VDRV LM2731X", 1.23 * (1 + t / b), 15.0))
     t, (b, _) = divider(d, fb["FB_M5VA"], "-5VA_REG")
     rows.append(("-5VA TPS7A3301", -1.176 * (1 + t / b), -5.0))
-    anyout = {"4": 6.4, "5": 6.4, "6": 3.2, "8": 1.6, "9": 0.8, "10": 0.4, "11": 0.2, "12": 0.1}
-    for u in d.refs_by_value("TPS7A4700RGWT"):  # ANY-OUT: 1.4 V + the grounded pins
+    targets = {"5VA_REG": 5.0, "3V3A_REG": 3.3}
+    for u in d.refs_by_value("LP38798SD-ADJ/NOPB"):  # VOUT = 1.2 V x (1 + R1/R2), R1 SET->FB, R2 FB->GND
+        out = d.base(d.net(u, "11"))
+        t, (b, _) = divider(d, d.net(u, "8"), d.base(d.net(u, "9")))
+        rows.append((f"{out.replace('_REG', '')} LP38798", 1.2 * (1 + t / b), targets.get(out, 0.0)))
+    anyout = {"5": 0.05, "6": 0.1, "7": 0.2, "9": 0.4, "10": 0.8, "11": 1.6}
+    for u in d.refs_by_value("TPS7A8400ARGRR"):  # ANY-OUT: 0.8 V + the grounded program pins
         out = d.base(d.net(u, "1"))
-        v = 1.4 + sum(x for p, x in anyout.items() if d.base(d.net(u, p)) == "GND")
-        rows.append((f"{out.replace('_REG', '')} TPS7A4700 ANY-OUT", v, {"5VA_REG": 5.0, "3V3A_REG": 3.3}.get(out, 0.0)))
+        v = 0.8 + sum(x for p, x in anyout.items() if d.base(d.net(u, p)) == "GND")
+        rows.append((f"{out.replace('_REG', '')} TPS7A8400A ANY-OUT", v, targets.get(out, 0.0)))
     # EN UVLO of the TPS54302: 1.23 V rising threshold (datasheet typ), divider R2/R3
     en = next(n for n in d.nets if d.base(n) == "EN_5V")
     t, (b, _) = divider(d, en, "VIN")
@@ -599,8 +609,9 @@ def check_power_budget(R, d):
             ("-5VA", "OPA1678", 64, 4.0, 5.0),
             ("+3V3", "ADC IOVDD + 74LVC2G34 + mics + LEDs + I2C pull-ups", 1, 60.0, 100.0),
             ("+5V", "74HCT595 (static ~0.1 mA, dynamic at 10 MHz ~2 mA)", 16, 2.0, 4.0),
-            ("+5V", "TPS65131 input for +-6V5 (2 x 0.26 A typ / 0.32 A max at 6.5 V, 85 %)", 1, 800.0, 980.0),
-            ("+5V", "TPS7A4700 input for +3V3A (= its load)", 1, 450.0, 560.0),
+            ("+5V", "TPS61085 input for +6V5 (0.26 A typ / 0.32 A max at 6.47 V, 85 %)", 1, 390.0, 480.0),
+            ("+5V", "LMR33630B input for -6V5 (0.26 A typ / 0.32 A max at 6.47 V, 85 %)", 1, 390.0, 480.0),
+            ("+5V", "TPS7A8400A input for +3V3A (= its load)", 1, 450.0, 560.0),
             ("+5V", "TLV75733P input (+3V3 load)", 1, 60.0, 100.0),
             ("VDRV", "64 elements CW at 40 kHz, 3.73 mA each (sim/reports/tx_cw.md: C V^2 f, 47 R, 4.7 k limiter, element)", 64, 3.73, 4.0),
             ("VDRV", "UCC27524 quiescent", 32, 1.0, 1.5)]

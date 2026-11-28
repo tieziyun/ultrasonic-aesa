@@ -519,4 +519,764 @@
 			)
 		)
 	)
+	(symbol "TPS7A8400A"
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "U"
+			(at -10.16 12.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TPS7A8400A"
+			(at -10.16 -20.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_DFN_QFN:QFN-20-1EP_3.5x3.5mm_P0.5mm_EP2x2mm_ThermalVias"
+			(at 0 -22.86 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps7a84a.pdf"
+			(at 0 -25.4 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "3 A low-noise LDO, ANY-OUT 0.8 V + grounded pins, VQFN-20 3.5x3.5 mm"
+			(at 0 -27.94 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(symbol "TPS7A8400A_0_1"
+			(rectangle
+				(start -10.16 10.16)
+				(end 10.16 -10.16)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "TPS7A8400A_1_1"
+			(pin power_in line
+				(at -15.24 7.62 0)
+				(length 5.08)
+				(name "IN"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "15"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -15.24 7.62 0)
+				(length 5.08)
+				(hide yes)
+				(name "IN"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "16"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -15.24 7.62 0)
+				(length 5.08)
+				(hide yes)
+				(name "IN"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "17"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin input line
+				(at -15.24 5.08 0)
+				(length 5.08)
+				(name "EN"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "14"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -15.24 2.54 0)
+				(length 5.08)
+				(name "BIAS"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "12"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -15.24 -2.54 0)
+				(length 5.08)
+				(name "NR/SS"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "13"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin power_out line
+				(at 15.24 7.62 180)
+				(length 5.08)
+				(name "OUT"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "1"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 15.24 7.62 180)
+				(length 5.08)
+				(hide yes)
+				(name "OUT"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "19"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 15.24 7.62 180)
+				(length 5.08)
+				(hide yes)
+				(name "OUT"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "20"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 15.24 5.08 180)
+				(length 5.08)
+				(name "SNS"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "2"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin input line
+				(at 15.24 2.54 180)
+				(length 5.08)
+				(name "FB"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "3"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin open_collector line
+				(at 15.24 -2.54 180)
+				(length 5.08)
+				(name "PG"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "4"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -7.62 -15.24 90)
+				(length 5.08)
+				(name "1.6V"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "11"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -5.08 -15.24 90)
+				(length 5.08)
+				(name "800mV"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "10"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -2.54 -15.24 90)
+				(length 5.08)
+				(name "400mV"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "9"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 0.0 -15.24 90)
+				(length 5.08)
+				(name "200mV"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "7"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 2.54 -15.24 90)
+				(length 5.08)
+				(name "100mV"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "6"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 5.08 -15.24 90)
+				(length 5.08)
+				(name "50mV"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "5"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin power_in line
+				(at 7.62 -15.24 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "8"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 7.62 -15.24 90)
+				(length 5.08)
+				(hide yes)
+				(name "GND"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "18"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 7.62 -15.24 90)
+				(length 5.08)
+				(hide yes)
+				(name "PAD"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "21"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+		)
+	)
+	(symbol "LP38798"
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "U"
+			(at -10.16 10.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "LP38798"
+			(at -10.16 -17.78 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_SON:WSON-12-1EP_4x4mm_P0.5mm_EP2.6x3mm_ThermalVias"
+			(at 0 -20.32 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/lp38798.pdf"
+			(at 0 -22.86 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "800 mA low-noise LDO, 3-20 V in, VOUT = 1.2 V x (1 + R1/R2), WSON-12 4x4 mm"
+			(at 0 -25.400000000000002 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(symbol "LP38798_0_1"
+			(rectangle
+				(start -10.16 7.62)
+				(end 10.16 -7.62)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "LP38798_1_1"
+			(pin power_in line
+				(at -15.24 5.08 0)
+				(length 5.08)
+				(name "IN"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "1"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -15.24 5.08 0)
+				(length 5.08)
+				(hide yes)
+				(name "IN"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "2"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -15.24 5.08 0)
+				(length 5.08)
+				(hide yes)
+				(name "IN(CP)"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "3"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin input line
+				(at -15.24 0.0 0)
+				(length 5.08)
+				(name "EN"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "5"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin power_out line
+				(at 15.24 5.08 180)
+				(length 5.08)
+				(name "OUT"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "11"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 15.24 5.08 180)
+				(length 5.08)
+				(hide yes)
+				(name "OUT"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "12"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 15.24 5.08 180)
+				(length 5.08)
+				(hide yes)
+				(name "OUT(FB)"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "10"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 15.24 0.0 180)
+				(length 5.08)
+				(name "SET"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "9"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin input line
+				(at 15.24 -2.54 180)
+				(length 5.08)
+				(name "FB"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "8"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at -5.08 -12.7 90)
+				(length 5.08)
+				(name "CP"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "4"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin power_in line
+				(at 2.54 -12.7 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "7"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 2.54 -12.7 90)
+				(length 5.08)
+				(hide yes)
+				(name "GND(CP)"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "6"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+			(pin passive line
+				(at 2.54 -12.7 90)
+				(length 5.08)
+				(hide yes)
+				(name "DAP"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+				(number "13"
+					(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+				)
+			)
+		)
+	)
 )

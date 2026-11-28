@@ -938,115 +938,157 @@ def power():
     s.sym("GND", *(tp(f"TP{n}", ox + 7.62 + 15.24 * (k % 4), oy + 38.1 + 17.78 * (k // 4), "GND")
                    for k, n in enumerate((9, 10, 16, 17, 18, 19))), flag(ox + 53.34, oy + 55.88))
 
-    # ---- C. +-6V5: TPS65131 ----------------------------------------------------------------------
-    ox, oy = box("C", "6. +-6V5: TPS65131RGER U9502, boost + inverter from +5V (feeds the analog LDOs only)",
-                 "Drawn with the pin-identical TPS65130 symbol: order TPS65131RGER (2 A switches). "
-                 "PSP/PSN low: fixed-frequency PWM. R9529 + C9547 and R9530 + C9548: switch-node snubbers, DNP "
-                 "(fit only if a switch node rings).",
-                 "+6V5 = 1.213 V x (1 + 562k/130k) = 6.46 V (R9508 / R9509).   "
-                 "-6V5 = -1.213 V x 649k/121k = -6.51 V (R9511 / R9512).")
-    cx, cy = ox + 76.2, oy + 50.8
-    yi = cy - 27.94
-    s.part("Regulator_Switching:TPS65130RGE", "U2", cx, cy, "TPS65131RGER",
-           "Package_DFN_QFN:VQFN-24-1EP_4x4mm_P0.5mm_EP2.45x2.45mm_ThermalVias")
-    s.field_ov.append("U2=-22.86,17.78,-22.86,20.32")
-    caps_to_gnd(("C", "C11", ox + 12.7, yi, "10u 16V X7R 1206", C1206), ("C", "C12", ox + 22.86, yi, "10u 16V X7R 1206", C1206))
+    # ---- C. +-6V5: TPS61085 boost + LMR33630B inverting buck-boost ---------------------------------------
+    ox, oy = box("C", "6. +-6V5: TPS61085 boost U9502 (+6V5) and LMR33630B inverting buck-boost U9509 (-6V5), "
+                 "from +5V (feed the analog LDOs only)",
+                 "+6V5: TPS61085 (SLVS859B) at 650 kHz (FREQ = GND): 1.238 V x (1 + 63.4k/15k) = 6.47 V; COMP 18k + "
+                 "2.2 nF (eq. 9); L9502 10 uH, Isat 5 A > 3.2 A max switch limit. -6V5: LMR33630B (SNVSAN3F, 1.4 MHz) "
+                 "as an inverting buck-boost (TI SNVA856): -1.0 V x (1 + 82k/15k) = -6.47 V; L9503 4.7 uH, Isat 5.5 A > "
+                 "5.05 A max limit; inductor peak about 1.0 A.",
+                 "U9509's GND, pad, VCC cap C9509 and input cap C9520 are on -6V5_REG (on the board too: its copper is "
+                 "not GND). D9506 clamps -6V5_REG at power-up (SNVA856 7.4). L9506 + C9555, damped by R9534 + C9556: "
+                 "post filter after the feedback point. Snubbers and C9510 (CFF): DNP.")
+    # +6V5 boost (top row): +5V -> L2 -> SW -> D4 -> 6V5_REG
+    cx, cy = ox + 55.88, oy + 40.64
+    yi, ysw = oy + 27.94, oy + 35.56                                             # +5V rail, switch row
+    s.part("Regulator_Switching:TPS61085DGK", "U2", cx, cy, "TPS61085DGKR", "Package_SO:VSSOP-8_3x3mm_P0.65mm")
+    s.field_ov.append("U2=-12.7,15.24,-12.7,17.78")                              # below the IC
+    caps_to_gnd(("C", "C11", ox + 12.7, yi, "10u 16V X7R 1206", C1206), ("C", "C12", ox + 22.86, yi, "1u 16V X7R", C0603))
     s.sym("+5V", (ox + 5.08, yi))
-    r7t, r7b = v("R", "R7", cx - 33.02, cy - 17.78, "100 1%", R0603)
-    c13t, c13b = v("C", "C13", cx - 33.02, cy + 2.54, "100n 16V X7R", C0603)
-    s.sym("GND", c13b)
-    l2a, l2b = h("L", "L2", cx - 22.86, cy - 15.24, "4.7u Isat>=2A", L6045)
-    s.poly((ox + 5.08, yi), "C11.1", "C12.1", (cx - 33.02, yi), (cx - 22.86, yi), l2a)
-    s.poly((cx - 33.02, yi), r7t)
-    s.poly(r7b, (None, cy - 2.54), c13t)
-    s.poly(flag(cx - 43.18, cy - 2.54), (cx - 33.02, cy - 2.54), "U2.4")
-    s.netname("VIN65", (cx - 33.02, cy - 2.54))                             # VIN65 filter
-    s.poly(l2b, (cx - 12.7, cy - 15.24), "U2.1")                                  # SW_P
-    d4a, d4k = h("D", "D4", cx + 15.24, cy - 20.32, "SS14", SMA)
-    s.poly((cx - 12.7, cy - 15.24), (None, cy - 20.32), d4a)
-    s.netname("SW_P", (cx - 12.7, cy - 20.32))
-    snubber("R29", "C47", (cx + 2.54, cy - 20.32), cx + 2.54, cy - 30.48)            # SW_P
-    s.pwr("+5V", "U2.5", "U2.8", "U2.10")                                         # INN, ENP, ENN
-    s.pwr("GND", "U2.9", "U2.11")                                                 # PSP, PSN low
-    s.nc("U2.7", "U2.12", "U2.20")
-    s.tie("GND", "U2.19", "U2.25", "U2.2")
-    # positive output, row cy-20.32
-    r8t, r8b = v("R", "R8", cx + 96.52 + 15.24, cy - 20.32, "562k 1%", R0603)
-    c14t, c14b = v("C", "C14", cx + 111.76 + 15.24, cy - 20.32, "6.8p 50V C0G", C0603)
-    r9t, r9b = v("R", "R9", cx + 96.52 + 15.24, cy - 12.7, "130k 1%", R0603)
-    s.field_ov += ["R8=2.54,-1.27,2.54,1.27", "R9=2.54,-1.27,2.54,1.27"]
+    s.field_ov.append("L2=-17.78,-5.08,-17.78,-2.54")                            # text left, above the IC
+    l2t, l2b = v("L", "L2", cx + 10.16, yi, "10u Isat>=5A", L8040)              # bottom pin = SW pin end
+    s.poly((ox + 5.08, yi), "C11.1", "C12.1", (ox + 38.1, yi), l2t)
+    s.poly((ox + 38.1, yi), (None, ysw), "U2.6")                                 # IN
+    s.poly("U2.3", (ox + 38.1, None), (None, ysw))                              # EN: on with +5V
+    s.pwr("GND", "U2.7")                                                         # FREQ low = 650 kHz
+    s.pwr("GND", "U2.4")
+    s.netname("SW_P", "U2.5")
+    d4a, d4k = h("D", "D4", ox + 76.2, ysw, "SS14", SMA)
+    s.poly("U2.5", d4a)
+    r8t, r8b = v("R", "R8", ox + 93.98, ysw, "63.4k 1%", R0603)
+    r9t, r9b = v("R", "R9", ox + 93.98, ysw + 10.16, "15k 1%", R0603)
+    s.poly(r8b, r9t)
     s.sym("GND", r9b)
-    caps_to_gnd(("C", "C15", cx + 124.46 + 15.24, cy - 20.32, "10u 25V X7R 1206", C1206),
-                ("C", "C16", cx + 134.62 + 15.24, cy - 20.32, "10u 25V X7R 1206", C1206))
-    j5a, j5b = jp("JP5", cx + 144.78 + 15.24, cy - 20.32, "+6V5")
-    s.poly(d4k, (cx + 25.4, cy - 20.32), r8t, c14t, "C15.1", "C16.1", j5a)
-    s.poly("U2.23", (cx + 25.4, None), (None, cy - 20.32))                        # VPOS sense
-    s.netname("6V5_REG", (cx + 25.4, cy - 20.32))
-    s.netname("FBP", (cx + 45.72, cy - 12.7))                                   # on its wire, off R8
-    s.poly("U2.22", r8b)                                                          # FBP
-    s.poly(c14b, r8b)
-    r10 = led("R10", "D5", cx + 157.48 + 15.24, cy - 20.32, "3.3k 1%", "+6V5")
-    s.poly(j5b, r10, tp("TP3", cx + 170.18 + 15.24, cy - 20.32, "+6V5"), flag(cx + 180.34 + 15.24, cy - 20.32), (cx + 187.96 + 15.24, cy - 20.32))
-    s.sym("+6V5", (cx + 187.96 + 15.24, cy - 20.32))
-    # VREF, FBN divider (-6V5 -> FBN -> VREF), VNEG sense
-    r12t, r12b = v("R", "R12", cx + 58.42, cy - 10.16, "121k 1%", R0603)
-    c18t, c18b = v("C", "C18", cx + 91.44, cy - 10.16, "220n 16V X7R", C0603)
-    s.field_ov += ["R12=2.54,-1.27,2.54,1.27", "R11=2.54,-1.27,2.54,1.27",   # text right of the part, clear
-                   "C17=2.54,-1.27,2.54,1.27", "C18=2.54,-1.27,2.54,1.27"]   # of the divider beside it
+    s.poly("U2.2", (ox + 78.74, None), (None, ysw + 7.62), r8b)                 # FB
+    s.netname("FB_6V5", (ox + 78.74, ysw + 7.62))
+    r7t, r7b = v("R", "R7", ox + 71.12, cy + 5.08, "18k 1%", R0603)              # COMP: R then C to GND
+    s.poly("U2.1", r7t)
+    c13a, c13b = h("C", "C13", ox + 71.12, cy + 12.7, "2.2n 50V X7R", C0603)
+    s.poly(c13b, (ox + 81.28, None))
+    s.sym("GND", (ox + 81.28, cy + 12.7))
+    c18t, c18b = v("C", "C18", ox + 35.56, cy + 7.62, "100n 16V X7R", C0603)     # soft start
+    s.poly("U2.8", (ox + 35.56, None), c18t)
     s.sym("GND", c18b)
-    s.poly("U2.17", r12t, c18t)                                                   # VREF
-    s.netname("VREF65", r12t, 180)
-    r11t, r11b = v("R", "R11", cx + 58.42, cy - 2.54, "649k 1%", R0603)
-    c17t, c17b = v("C", "C17", cx + 76.2, cy - 2.54, "7.5p 50V C0G", C0603)
-    s.poly("U2.16", (cx + 55.88, None), (None, cy - 2.54), r12b, c17t)
-    s.netname("FBN", (cx + 55.88, cy - 5.08), 180)          # FBN
-    s.poly("U2.15", (cx + 50.8, None), (None, cy + 5.08))                        # VNEG sense
-    # inverter: OUTN -> L3 to GND, D6 to -6V5
-    l3t, l3b = v("L", "L3", cx + 33.02, cy + 5.08, "4.7u Isat>=2A", L6045)
-    s.sym("GND", l3b)
-    d6k, d6a = h("D", "D6", cx + 39.37, cy + 5.08, "SS14", SMA, k_left=True)
-    s.poly("U2.13", l3t, d6k)
-    s.netname("SW_N", l3t)
-    snubber("R30", "C48", (cx + 38.1, cy + 5.08), cx + 38.1, cy + 22.86)             # SW_N
-    caps_to_gnd(("C", "C21", cx + 124.46 + 15.24, cy + 5.08, "10u 25V X7R 1206", C1206),
-                ("C", "C22", cx + 134.62 + 15.24, cy + 5.08, "10u 25V X7R 1206", C1206))
-    j6a, j6b = jp("JP6", cx + 144.78 + 15.24, cy + 5.08, "-6V5")
-    s.poly(d6a, (cx + 50.8, cy + 5.08), r11b, c17b, "C21.1", "C22.1", j6a)
-    s.netname("-6V5_REG", "C22.1")
-    c20t, c20b = v("C", "C20", cx + 25.4, cy + 7.62, "4.7n 50V C0G", C0603)     # CN
-    c19t, c19b = v("C", "C19", cx + 17.78, cy + 12.7, "10n 16V X7R", C0603)     # CP
-    s.sym("GND", c20b, c19b)
-    s.poly("U2.18", c20t)
-    s.poly("U2.21", c19t)
-    r13 = led("R13", "D7", cx + 157.48 + 15.24, cy + 5.08, "3.3k 1%", "-6V5", negative=True)
-    s.poly(j6b, r13, tp("TP4", cx + 170.18 + 15.24, cy + 5.08, "-6V5"), flag(cx + 180.34 + 15.24, cy + 5.08), (cx + 187.96 + 15.24, cy + 5.08))
-    s.sym("-6V5", (cx + 187.96 + 15.24, cy + 5.08))
+    caps_to_gnd(("C", "C15", ox + 106.68, ysw, "10u 25V X7R 1206", C1206),
+                ("C", "C16", ox + 116.84, ysw, "10u 25V X7R 1206", C1206))
+    j5a, j5b = jp("JP5", ox + 124.46, ysw, "+6V5")
+    s.poly(d4k, r8t, "C15.1", "C16.1", j5a)
+    s.netname("6V5_REG", d4k)
+    r10 = led("R10", "D5", ox + 139.7, ysw, "3.3k 1%", "+6V5")
+    s.poly(j5b, r10, tp("TP3", ox + 152.4, ysw, "+6V5"), flag(ox + 162.56, ysw), (ox + 170.18, ysw))
+    s.sym("+6V5", (ox + 170.18, ysw))
+
+    # -6V5 inverting buck-boost (bottom row): IC ground = -6V5_REG; SW -> L3 -> GND
+    cx, cy = ox + 55.88, oy + 78.74
+    yi = cy - 5.08                                                               # +5V rail at the VIN pin
+    s.part("Regulator_Switching:LMR33640ADDA", "U9", cx, cy, "LMR33630BDDAR",
+           "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias")
+    s.field_ov.append("U9=-35.56,-12.7,-35.56,-10.16")                           # above the input caps
+    caps_to_gnd(("C", "C19", ox + 12.7, yi, "10u 25V X7R 1206", C1206))         # input to GND
+    c20t, c20b = v("C", "C20", ox + 22.86, yi, "10u 50V X7R 1210", C1210)       # input to the IC ground (11.5 V)
+    c14t, c14b = v("C", "C14", ox + 33.02, yi, "100n 50V X7R", C0603)           # HF bypass at the pins
+    s.lbl("-6V5_REG", c20b, c14b)
+    s.sym("+5V", (ox + 5.08, yi))
+    s.poly((ox + 5.08, yi), "C19.1", c20t, c14t, "U9.2")                         # VIN
+    s.poly("U9.3", (ox + 43.18, None), (None, yi))                              # EN: on with +5V
+    c9t, c9b = v("C", "C9", ox + 40.64, cy + 7.62, "1u 16V X7R", C0603)          # VCC to the IC ground
+    s.poly("U9.6", (ox + 40.64, None), c9t)
+    s.lbl("-6V5_REG", c9b, "U9.1")                                               # GND, pad (pin 9 stacked)
+    s.nc("U9.4")                                                                 # PG unused
+    c17t, c17b = v("C", "C17", ox + 73.66, cy - 12.7, "100n 16V X7R", C0603)     # BOOT
+    s.poly("U9.7", (ox + 68.58, None), (None, cy - 12.7), c17t)
+    l3a, l3b = h("L", "L3", ox + 81.28, cy - 2.54, "4.7u Isat>=5A", L6045)
+    s.poly("U9.8", l3a)                                                          # SW
+    s.poly(c17b, (None, cy - 2.54))
+    s.netname("SW_N", "U9.8")
+    s.poly(l3b, (ox + 91.44, None))
+    s.sym("GND", (ox + 91.44, cy - 2.54))
+    # divider: GND -> R11 -> FB -> R12 -> -6V5_REG; CFF C10 across R11 (DNP)
+    yo = cy + 7.62                                                               # -6V5_REG output row
+    r11t, r11b = v("R", "R11", ox + 99.06, cy - 10.16, "82k 1%", R0603)
+    r12t, r12b = v("R", "R12", ox + 99.06, cy, "15k 1%", R0603)
+    c10t, c10b = v("C", "C10", ox + 109.22, cy - 10.16, "47p 50V C0G DNP", C0603)
+    s.dnp.append("C10")
+    s.poly(r11t, (None, cy - 12.7), (ox + 104.14, None))
+    s.poly((ox + 104.14, cy - 12.7), (ox + 109.22, None), c10t)
+    s.sym("GND", (ox + 104.14, cy - 12.7))
+    s.poly(c10b, r11b, r12t)
+    s.poly("U9.5", (ox + 96.52, None), (None, cy), r12t)          # FB
+    s.netname("FB_M6V5", (ox + 96.52, cy + 2.54), 180)
+    caps_to_gnd(*[("C", ref, ox + x, yo, "10u 25V X7R 1206", C1206)
+                  for ref, x in (("C21", 116.84), ("C22", 127.0), ("C53", 137.16), ("C54", 147.32))])
+    d6a, d6k = v("D", "D6", ox + 157.48, yo, "SS14", SMA)                       # clamp: anode -6V5_REG, K GND
+    s.sym("GND", d6k)
+    l6a, l6b = h("L", "L6", ox + 172.72, yo, "4.7u Isat>=5A", L6045)            # post filter
+    s.poly(r12b, "C21.1", "C22.1", "C53.1", "C54.1", flag(ox + 152.4, yo), d6a, l6a)  # flag: U9509's GND is this
+    s.netname("-6V5_REG", "C21.1")
+    caps_to_gnd(("C", "C55", ox + 187.96, yo, "10u 25V X7R 1206", C1206))
+    yd = yo + 10.16                                                              # damping: R34 + C56 to GND
+    r34a, r34b = h("R", "R34", ox + 195.58, yd, "1 1%", R0603)
+    c56a, c56b = h("C", "C56", ox + 213.36, yd, "22u 16V X5R 1206", C1206)
+    s.poly((ox + 195.58, yo), r34a)
+    s.poly(r34b, c56a)
+    s.poly(c56b, (ox + 226.06, None))
+    s.sym("GND", (ox + 226.06, yd))
+    j6a, j6b = jp("JP6", ox + 231.14, yo, "-6V5")
+    s.poly(l6b, "C55.1", (ox + 195.58, yo), j6a)
+    s.netname("-6V5_F", "C55.1")
+    r13 = led("R13", "D7", ox + 246.38, yo, "3.3k 1%", "-6V5", negative=True)
+    s.poly(j6b, r13, tp("TP4", ox + 259.08, yo, "-6V5"), flag(ox + 269.24, yo), (ox + 276.86, yo))
+    s.sym("-6V5", (ox + 276.86, yo))
+    # snubbers (DNP) on the switch nodes, joined by their labels
+    for rref, cref, net, ysn in (("R29", "C47", "SW_P", oy + 30.48), ("R30", "C48", "SW_N", oy + 66.04)):
+        s.poly((ox + 190.5, ysn), (ox + 195.58, ysn))
+        s.netname(net, (ox + 190.5, ysn))
+        snubber(rref, cref, (ox + 195.58, ysn), ox + 195.58, ysn)
 
     # ---- D. analog LDOs ------------------------------------------------------------------------
-    ox, oy = box("D", "7. +-5VA: low-noise LDOs TPS7A4700 U9503 / TPS7A3301 U9504",
-                 "+5VA: ANY-OUT 1.4 + 3.2 + 0.4 = 5.0 V.  -5VA = -1.176 V x (1 + 715k/220k) = -5.00 V.",
+    ox, oy = box("D", "7. +-5VA: low-noise LDOs LP38798 U9503 / TPS7A3301 U9504",
+                 "+5VA = 1.2 V x (1 + 47.5k/15k) = 5.00 V (LP38798 typical application). CP 10 nF X7R: charge-pump "
+                 "storage. EN = 100k/100k from IN = 3.2 V (must stay below VIN - VDO, so not tied to IN). "
+                 "-5VA = -1.176 V x (1 + 715k/220k) = -5.00 V.",
                  "Load: 64 x OPA1678 (4 mA per channel), about 0.3 A on each rail. Analog rails: no LEDs.")
     cx, cy = ox + 40.64, oy + 40.64
     ry = cy - 15.24
-    s.field_ov.append("U3=-7.62,-22.86,-7.62,-20.32")
-    s.part("Regulator_Linear:TPS7A4701xRGW", "U3", cx, cy, "TPS7A4700RGWT",
-           "Package_DFN_QFN:Texas_RGW0020A_VQFN-20-1EP_5x5mm_P0.65mm_EP3.15x3.15mm_ThermalVias")
+    # LP38798 (datasheet SNOSCT6F, Figure 40): IN 1-3 and OUT 10-12 stacked in the symbol
+    s.field_ov.append("U3=-7.62,-12.7,-7.62,-10.16")
+    s.part("aesa:LP38798", "U3", cx, cy, "LP38798SD-ADJ/NOPB",
+           "Package_SON:WSON-12-1EP_4x4mm_P0.5mm_EP2.6x3mm_ThermalVias")
     caps_to_gnd(("C", "C23", ox + 12.7, ry, "10u 25V X7R 1206", C1206))
     s.sym("+6V5", (ox + 5.08, ry))
-    s.poly((ox + 5.08, ry), "C23.1", (cx - 15.24, ry), "U3.15")
-    s.poly("U3.13", (cx - 15.24, None), (None, ry))                              # EN to IN
-    s.pwr("GND", "U3.10", "U3.6")                                                # ANY-OUT 0.4 V + 3.2 V
-    s.nc(*(f"U3.{n}" for n in ("4", "5", "8", "9", "11", "12")))
-    s.tie("GND", "U3.21", "U3.7")
-    caps_to_gnd(("C", "C24", cx + 22.86, ry, "10u 16V X7R 1206", C1206), ("C", "C25", cx + 33.02, ry, "10u 16V X7R 1206", C1206))
-    j2a, j2b = jp("JP2", cx + 45.72, ry, "+5VA")
-    s.poly("U3.1", (cx + 15.24, ry), "C24.1", "C25.1", j2a)
-    s.poly("U3.3", (cx + 15.24, None), (None, ry))                               # SENSE to OUT
-    s.netname("5VA_REG", "C25.1")
-    c26t, c26b = v("C", "C26", cx + 17.78, cy + 10.16, "1u 16V X7R", C0603)      # NR
+    s.poly((ox + 5.08, ry), "C23.1", (cx - 22.86, ry), (cx - 15.24, ry), "U3.1")
+    # EN: 100k/100k from IN = 3.2 V, inside 1.2 V ... VIN - VDO (datasheet); a defined level instead of the
+    # internal pull-up alone, so switching noise from the +-6V5 converters beside it cannot toggle the LDO
+    r37t, r37b = v("R", "R37", cx - 22.86, ry, "100k 1%", R0603)
+    r38t, r38b = v("R", "R38", cx - 22.86, cy, "100k 1%", R0603)
+    s.poly(r37b, r38t)
+    s.poly("U3.5", r38t)
+    s.sym("GND", r38b)
+    s.pwr("GND", "U3.7")                                                         # GND, GND(CP), exposed pad
+    c26t, c26b = v("C", "C26", cx - 12.7, cy + 15.24, "10n 50V X7R", C0603)      # CP storage (low leakage)
+    s.poly("U3.4", (None, cy + 15.24), c26t)
     s.sym("GND", c26b)
-    s.poly("U3.14", c26t)
-    s.netname("NR_5VA", c26t)
+    caps_to_gnd(("C", "C24", cx + 30.48, ry, "10u 16V X7R 1206", C1206), ("C", "C25", cx + 40.64, ry, "10u 16V X7R 1206", C1206))
+    j2a, j2b = jp("JP2", cx + 50.8, ry, "+5VA")
+    s.poly("U3.11", (cx + 15.24, ry), "C24.1", "C25.1", j2a)
+    s.netname("5VA_REG", "C25.1")
+    # R1/R2 below the output caps' value text: R1 SET -> FB, R2 FB -> GND
+    r32t, r32b = v("R", "R32", cx + 22.86, cy + 2.54, "47.5k 1%", R0603)
+    r33t, r33b = v("R", "R33", cx + 22.86, cy + 12.7, "15k 1%", R0603)
+    s.poly("U3.9", (cx + 22.86, None), r32t)
+    s.poly(r32b, r33t)                                                           # FB node between R1 and R2
+    s.poly("U3.8", (cx + 17.78, None), (None, cy + 10.16), r32b)
+    s.sym("GND", r33b)
     s.poly(j2b, tp("TP5", cx + 71.12, ry, "+5VA"), flag(cx + 83.82, ry), (cx + 96.52, ry))
     s.sym("+5VA", (cx + 96.52, ry))
     cx, cy = ox + 40.64, oy + 81.28
@@ -1162,30 +1204,33 @@ def power():
     s.sym("+3V3", (cx + 91.44, ry))
 
     # ---- I. +3V3A ----------------------------------------------------------------------------------
-    ox, oy = box("I", "8. +3V3A: TPS7A4700 low-noise LDO U9507 from +5V",
-                 "AVDD of the 16 ADCs (analog rail: no LED). ANY-OUT 1.4 + 1.6 + 0.2 + 0.1 = 3.3 V. Load about "
-                 "0.45 A; 0.8 W in the LDO, thermal vias under the pad.")
-    cx, cy = ox + 40.64, oy + 40.64
-    ry = cy - 15.24
-    s.field_ov.append("U7=-7.62,-22.86,-7.62,-20.32")
-    s.part("Regulator_Linear:TPS7A4701xRGW", "U7", cx, cy, "TPS7A4700RGWT",
-           "Package_DFN_QFN:Texas_RGW0020A_VQFN-20-1EP_5x5mm_P0.65mm_EP3.15x3.15mm_ThermalVias")
+    ox, oy = box("I", "8. +3V3A: TPS7A8400A low-noise LDO U9507 from +5V",
+                 "AVDD of the 16 ADCs (analog rail: no LED). ANY-OUT 0.8 + 1.6 + 0.8 + 0.1 = 3.3 V (datasheet "
+                 "Figure 8-2), SNS to OUT, C_FF 10 nF FB-OUT, BIAS open (VIN > 2.2 V). Output needs >= 47 uF. "
+                 "Load about 0.45 A (0.8 A design worst case); 0.8 W in the LDO, thermal vias under the pad.")
+    cx, cy = ox + 40.64, oy + 43.18
+    ry = cy - 17.78                                                              # room for U7's fields above it
+    # TPS7A8400A (datasheet SBVS291C): IN 15-17, OUT 1/19/20, GND 8/18/pad stacked in the symbol
+    s.field_ov.append("U7=-7.62,-15.24,-7.62,-12.7")
+    s.part("aesa:TPS7A8400A", "U7", cx, cy, "TPS7A8400ARGRR",
+           "Package_DFN_QFN:QFN-20-1EP_3.5x3.5mm_P0.5mm_EP2x2mm_ThermalVias")
     caps_to_gnd(("C", "C39", ox + 12.7, ry, "10u 25V X7R 1206", C1206))
     s.sym("+5V", (ox + 5.08, ry))
     s.poly((ox + 5.08, ry), "C39.1", (cx - 15.24, ry), "U7.15")
-    s.poly("U7.13", (cx - 15.24, None), (None, ry))                              # EN to IN
-    s.pwr("GND", "U7.8", "U7.11", "U7.12")                                       # ANY-OUT 1.6 + 0.2 + 0.1 V
-    s.nc(*(f"U7.{n}" for n in ("4", "5", "6", "9", "10")))
-    s.tie("GND", "U7.21", "U7.7")
-    caps_to_gnd(("C", "C40", cx + 22.86, ry, "10u 16V X7R 1206", C1206), ("C", "C41", cx + 33.02, ry, "10u 16V X7R 1206", C1206))
-    j7a, j7b = jp("JP7", cx + 45.72, ry, "+3V3A")
-    s.poly("U7.1", (cx + 15.24, ry), "C40.1", "C41.1", j7a)
-    s.poly("U7.3", (cx + 15.24, None), (None, ry))                               # SENSE to OUT
-    s.netname("3V3A_REG", "C41.1")
-    c42t, c42b = v("C", "C42", cx + 17.78, cy + 10.16, "1u 16V X7R", C0603)      # NR
+    s.poly("U7.15", "U7.14")                                                     # EN to IN
+    s.nc("U7.12", "U7.4")                                                        # BIAS, PG
+    c42t, c42b = v("C", "C42", cx - 22.86, cy + 7.62, "1u 16V X7R", C0603)       # NR/SS: noise, soft start
+    s.poly("U7.13", (cx - 22.86, None), c42t)
     s.sym("GND", c42b)
-    s.poly("U7.14", c42t)
-    s.netname("NR_3V3A", c42t)
+    s.nc("U7.9", "U7.7", "U7.5")                                                 # 400 mV, 200 mV, 50 mV open
+    s.tie("GND", "U7.11", "U7.10", "U7.6", "U7.8")                               # 1.6 V + 0.8 V + 0.1 V, GND
+    c52t, c52b = v("C", "C52", cx + 17.78, ry, "10n 50V C0G", C0603)             # C_FF: FB to OUT
+    caps_to_gnd(("C", "C40", cx + 33.02, ry, "47u 10V X5R 1206", C1206), ("C", "C41", cx + 43.18, ry, "10u 16V X7R 1206", C1206))
+    j7a, j7b = jp("JP7", cx + 50.8, ry, "+3V3A")
+    s.poly("U7.1", (cx + 15.24, ry), c52t, "C40.1", "C41.1", j7a)
+    s.poly("U7.2", "U7.1")                                                       # SNS to OUT (Kelvin on the board)
+    s.poly("U7.3", (cx + 17.78, None), c52b)                                     # FB to C_FF
+    s.netname("3V3A_REG", "C41.1")
     s.poly(j7b, tp("TP12", cx + 71.12, ry, "+3V3A"), flag(cx + 83.82, ry), (cx + 96.52, ry))
     s.sym("+3V3A", (cx + 96.52, ry))
 
@@ -1196,11 +1241,11 @@ def power():
         "1. 12 V jack J9501 -> eFuse U9508 -> F9501 -> VIN.",
         "2. VIN -> buck U9501 -> +5V.   4. VIN -> boost U9505 -> VDRV.",
         "3. +5V -> LDO U9506 -> +3V3 -> 5. FB9501 -> 3V3_MIC.",
-        "6. +5V -> U9502 -> +-6V5 -> 7. LDOs U9503 / U9504 -> +-5VA (receivers).",
+        "6. +5V -> U9502 -> +6V5, +5V -> U9509 -> -6V5 -> 7. LDOs U9503 / U9504 -> +-5VA (receivers).",
         "8. +5V -> LDO U9507 -> +3V3A (ADC AVDD).",
         "First power-up: J9502 shunt off, bench supply 12 V limited to 0.3 A. Expect at the test points:",
         "VIN 12 V, +5V 5.07 V, +3V3 3.30 V, 3V3_MIC 3.3 V,",
-        "+6V5 6.46 V, -6V5 -6.51 V, +5VA 5.00 V,",
+        "+6V5 6.47 V, -6V5 -6.47 V, +5VA 5.00 V,",
         "-5VA -5.00 V, +3V3A 3.30 V.",
         "IMON (TP9514) 1.08 V per A in. FLT (TP9515) high (low = eFuse fault).",
         "Then fit the J9502 shunt: VDRV 15.4 V.",

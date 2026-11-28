@@ -66,7 +66,7 @@ In order of impact for this board:
 
 1. **Solid return planes.** Both inner layers are unbroken GND (already set, and typed as planes so the autorouter cannot cut them). Every signal on F.Cu returns in In1, every signal on B.Cu in In2.
 2. **Return vias at layer changes.** A signal that changes from F.Cu to B.Cu switches its reference from In1 to In2. Both are GND, so one GND via within about 1 mm of the signal via carries the return current between the planes; without it the return current detours and the loop radiates. Rule for routing: **a GND via next to every signal via** on clock and fast data nets, and as close as practical on everything else.
-3. **Switching regulators** (TPS54302 at 400 kHz, TPS65131 at about 1.25 MHz, LM2731X at 1.6 MHz). The hot loop sets the radiated EMI, and the placement already keeps it small (checked: input caps ≤ 4 mm, SW to inductor ≤ 3.6 mm). For routing:
+3. **Switching regulators** (TPS54302 at 400 kHz, TPS61085 at 650 kHz, LMR33630B at 1.4 MHz, LM2731X at 1.6 MHz). The hot loop sets the radiated EMI. The TPS54302 and LM2731X placement keeps it small (checked: input caps ≤ 4 mm, SW to inductor ≤ 3.6 mm); the ±6V5 section (TPS61085 boost, LMR33630B inverting buck-boost with its post filter) is still to be placed. The inverter draws pulsed current at its input and output: its input capacitors C9519/C9520/C9514 sit right at its pins, and its ground, pad and VCC capacitor are on a −6V5_REG copper island, not GND. For routing:
    - Keep each SW node to a short, wide stub.
    - Give each input-capacitor GND pad its own vias straight into the planes.
    - Route nothing under or beside the inductors.

@@ -57,7 +57,7 @@ NO_STUBS = False
 WIDTHS = [(r"^VIN$", (1.5, 1.0, 0.5)), (r"^\+5V$", (1.0, 0.6, 0.4)),
           (r"^(/Power[^/]*/)?(VIN_JACK|VIN_PROT|VIN_F|5V_REG|SW_5V)$", (1.0, 0.6, 0.4)),
           (r"^(\+3V3|\+3V3A|3V3_MIC|VDRV|[+-]6V5|[+-]5VA)$", (0.5, 0.3)),
-          (r"^/Power[^/]*/(.*_REG|SW_.*|VIN65)$", (0.6, 0.4, 0.3)),
+          (r"^/Power[^/]*/(.*_REG|SW_.*|-6V5_F)$", (0.6, 0.4, 0.3)),
           (r"(BCLK|FSYNC|_SCK|LATCH|MIC_CLK)", (0.25, 0.2)),
           (r".", (0.2,))]
 

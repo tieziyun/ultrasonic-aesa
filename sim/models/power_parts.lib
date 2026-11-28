@@ -1,0 +1,17 @@
+* Models for the power sheets that are not the vendors' own IC models (used by scripts/sch_sim.py and sim/run.py).
+* Each entry says what it stands for. The ICs use the vendors' models: sim/models/vendor/ (TI, converted for
+* LTspice by pspice2ltspice.py, braces only) and LTspice's own library (ADI).
+
+* SS14 Schottky, 40 V 1 A: no SS14 model from its maker is to hand. Stand-in: onsemi MBRS140 parameters from
+* LTspice's standard.dio (same 40 V / 1 A class, 0.55 V at 1 A on the SS14 datasheet).
+.model SS14 D(Is=235n Rs=.109 N=.776 Cjo=160p M=.6 Eg=.69 Xti=2 Iave=1 Vpk=40 type=Schottky)
+
+* Green 0603 rail LED (KT-0603G): generic diode, about 2.0 V at 2 mA. It only loads its rail with the LED current.
+.model LED_GREEN D(Is=1e-19 N=2.1 Rs=10 Cjo=10p)
+
+* TPS26600 eFuse: its TI model (SLVMBR3) is Cadence-encrypted and runs only in TI's PSpice framework, where it is
+* simulated separately. In LTspice it is replaced by its on-state: IN -> 150 mOhm -> OUT (datasheet RON 150 mOhm
+* typical at 25 C). No current limit, over-voltage or under-voltage cut-off is modelled here.
+.subckt EFUSE_STANDIN IN OUT
+R1 IN OUT 0.15
+.ends EFUSE_STANDIN

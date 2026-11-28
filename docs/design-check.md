@@ -1,6 +1,6 @@
 # Design check
 
-Run 2026-10-26 09:40 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
+Run 2026-11-28 23:10 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
 
 | # | Check | Result |
 |---|---|---|
@@ -32,7 +32,7 @@ kicad-cli ERC on the full hierarchy: 0 violations.
 <a id="2"></a>
 ## 2. Part counts and references: PASS
 
-2130 parts, 96 distinct values.
+2144 parts, 98 distinct values.
 | Part | Count |
 |---|---|
 | OPA1678IDR | 64 |
@@ -45,8 +45,10 @@ kicad-cli ERC on the full hierarchy: 0 violations.
 | TLV320ADC5140 | 16 |
 | SPH0641LU4H-1 | 8 |
 | TPS54302DDCR | 1 |
-| TPS65131RGER | 1 |
-| TPS7A4700RGWT | 2 |
+| TPS61085DGKR | 1 |
+| LMR33630BDDAR | 1 |
+| LP38798SD-ADJ/NOPB | 1 |
+| TPS7A8400ARGRR | 1 |
 | TPS7A3301RGWR | 1 |
 | LM2731XMF | 1 |
 | TLV75733PDBVR | 1 |
@@ -56,24 +58,24 @@ Duplicate references: 0.
 <a id="3"></a>
 ## 3. Footprints exist and match the symbol pins: PASS
 
-32 distinct footprints, all checked for existence and pad numbers.
+35 distinct footprints, all checked for existence and pad numbers.
 
 <a id="4"></a>
 ## 4. LCSC numbers: PASS
 
-Parts with an LCSC number: 1976; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
+Parts with an LCSC number: 1990; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
 
 TBD values (count): 
 
 <a id="5"></a>
 ## 5. Datasheets in docs/datasheets/ for every part: PASS
 
-78 distinct parts, 78 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
+80 distinct parts, 80 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
 
 <a id="6"></a>
 ## 6. 3D model for every part: PASS
 
-2038 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
+2040 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
 
 <a id="7"></a>
 ## 7. TX chain, all 64 elements (header -> 595 -> UCC27524 -> DRVn -> channel): PASS
@@ -176,7 +178,7 @@ Every OPA1678, TLV320ADC5140, 74HCT595, UCC27524, 74AHCT1G125, 74LVC2G34 and SPH
 <a id="13"></a>
 ## 13. Decoupling on every IC supply pin: PASS
 
-229 IC supply pins checked. Errors: 0.
+231 IC supply pins checked. Errors: 0.
 
 <a id="14"></a>
 ## 14. Capacitor voltage ratings vs rail voltage: PASS
@@ -200,7 +202,7 @@ Errors: 0.
 - D9511 green: anode Net-(D9511-A), cathode GND
 - D9504 SS14: anode SW_P, cathode 6V5_REG
 - D9505 green: anode Net-(D9505-A), cathode GND
-- D9506 SS14: anode -6V5_REG, cathode SW_N
+- D9506 SS14: anode -6V5_REG, cathode GND
 - D9507 green: anode GND, cathode Net-(D9507-K)
 
 <a id="16"></a>
@@ -209,12 +211,12 @@ Errors: 0.
 | Rail | From the netlist | Target | Error |
 |---|---|---|---|
 | +5V TPS54302 | 5.066 V | 5.0 V | +1.3 % |
-| +6V5 TPS65131 boost | 6.457 V | 6.5 V | -0.7 % |
-| -6V5 TPS65131 inverter (to VREF) | -6.506 V | -6.5 V | -0.1 % |
+| +6V5 TPS61085 boost | 6.471 V | 6.5 V | -0.5 % |
+| -6V5 LMR33630B inverting buck-boost | -6.467 V | -6.5 V | +0.5 % |
 | VDRV LM2731X | 15.422 V | 15.0 V | +2.8 % |
 | -5VA TPS7A3301 | -4.998 V | -5.0 V | +0.0 % |
-| 5VA TPS7A4700 ANY-OUT | 5.000 V | 5.0 V | +0.0 % |
-| 3V3A TPS7A4700 ANY-OUT | 3.300 V | 3.3 V | +0.0 % |
+| 5VA LP38798 | 5.000 V | 5.0 V | -0.0 % |
+| 3V3A TPS7A8400A ANY-OUT | 3.300 V | 3.3 V | +0.0 % |
 
 TPS54302 EN UVLO start-up threshold: 7.50 V (needs < 11.5 V at the jack after the diode: ok).
 
@@ -239,7 +241,7 @@ TPS54302 EN UVLO start-up threshold: 7.50 V (needs < 11.5 V at the jack after th
 ## 18. Single-pin and unconnected nets: PASS
 
 Single-pin nets: 0. Unexpected: []
-Intentionally unconnected pins (no-connect flags): 137: GPIO1 x16, MICBIAS x16, QE x16, QF x16, QG x16, QH' x16, QH x16, NC x5, 6.4V x4, Pin_2 x2, Pin_39 x2, Pin_40 x2, 0.8V x2, BSW x1, 0.1V x1
+Intentionally unconnected pins (no-connect flags): 129: GPIO1 x16, MICBIAS x16, QE x16, QF x16, QG x16, QH' x16, QH x16, NC x3, Pin_2 x2, Pin_39 x2, Pin_40 x2, PG x2, 50mV x1, 200mV x1, 400mV x1
 
 <a id="19"></a>
 ## 19. Power budget (estimates from datasheet currents): PASS
@@ -251,8 +253,9 @@ Intentionally unconnected pins (no-connect flags): 137: GPIO1 x16, MICBIAS x16, 
 | -5VA | OPA1678 | 64 | 256 | 320 |
 | +3V3 | ADC IOVDD + 74LVC2G34 + mics + LEDs + I2C pull-ups | 1 | 60 | 100 |
 | +5V | 74HCT595 (static ~0.1 mA, dynamic at 10 MHz ~2 mA) | 16 | 32 | 64 |
-| +5V | TPS65131 input for +-6V5 (2 x 0.26 A typ / 0.32 A max at 6.5 V, 85 %) | 1 | 800 | 980 |
-| +5V | TPS7A4700 input for +3V3A (= its load) | 1 | 450 | 560 |
+| +5V | TPS61085 input for +6V5 (0.26 A typ / 0.32 A max at 6.47 V, 85 %) | 1 | 390 | 480 |
+| +5V | LMR33630B input for -6V5 (0.26 A typ / 0.32 A max at 6.47 V, 85 %) | 1 | 390 | 480 |
+| +5V | TPS7A8400A input for +3V3A (= its load) | 1 | 450 | 560 |
 | +5V | TLV75733P input (+3V3 load) | 1 | 60 | 100 |
 | VDRV | 64 elements CW at 40 kHz, 3.73 mA each (sim/reports/tx_cw.md: C V^2 f, 47 R, 4.7 k limiter, element) | 64 | 239 | 256 |
 | VDRV | UCC27524 quiescent | 32 | 32 | 48 |
@@ -263,7 +266,7 @@ Intentionally unconnected pins (no-connect flags): 137: GPIO1 x16, MICBIAS x16, 
 | +3V3A | 448 mA | 560 mA | 1000 mA | 44 % |
 | -5VA | 256 mA | 320 mA | 1000 mA | 68 % |
 | +3V3 | 60 mA | 100 mA | 1000 mA | 90 % |
-| +5V | 1342 mA | 1704 mA | 3000 mA | 43 % |
+| +5V | 1322 mA | 1684 mA | 3000 mA | 44 % |
 | VDRV | 271 mA | 304 mA | 900 mA | 66 % |
 
 VIN (12 V): +5V buck input about 5 V x 1.7 A / 0.9 / 12 V = 0.8 A, plus VDRV boost 15 V x 0.12 A / 0.85 / 12 V = 0.35 A (all 64 elements in CW): about 1.15 A of the 1.5 A adapter, under the 2 A polyfuse hold current.

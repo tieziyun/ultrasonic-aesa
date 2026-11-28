@@ -1,0 +1,9 @@
+* LMR33630B in its HSOIC-8 (DDA) package, for the -6V5 inverting buck-boost (power_analog sheet, U9509).
+* TI's model LMR33630B_TRANS (sim/models/vendor/LMR33630B_TRANS.LIB, ti.com/lit/zip/snvmbh1, "Topologies
+* Supported: Buck, Inverting Buck Boost") has the VQFN pin set; this wrapper gives it the HSOIC pins in the
+* order of the KiCad symbol (pin 9 = thermal pad = AGND). The doubled VQFN pins (VIN, PGND) join their one
+* HSOIC pin; the VQFN-only NC pin joins SW, as the datasheet asks for that package (no internal connection).
+* The circuit that includes this file also includes vendor/LMR33630B_TRANS.LIB.
+.SUBCKT LMR33630B_DDA PGND VIN EN PG FB VCC BOOT SW PAD
+X1 PAD BOOT EN FB SW PG PGND PGND SW VCC VIN VIN LMR33630B_TRANS
+.ENDS LMR33630B_DDA
