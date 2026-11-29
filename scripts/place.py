@@ -400,10 +400,15 @@ def moved_parts(old, board):
 
 def restore_placement(old, board):
     """Put every part that is in `old` (placement_of) back where it was, fields included; parts new to the
-    schematic keep the place main() gave them. Returns (kept, new) counts."""
+    schematic keep the place main() gave them. Returns (kept, new) counts.
+    A part whose schematic path is not on the old board is matched by its reference instead, if that reference's
+    old part has no match of its own: build_cells.py gives the generated sheets (power, adc, ...) new symbol
+    UUIDs on every rebuild, while their references stay fixed."""
     kept = 0
+    new_keys = {part_key(f) for f in board.GetFootprints()}
+    by_ref = {o[0]: o for k, o in old.items() if k not in new_keys}
     for f in board.GetFootprints():
-        o = old.get(part_key(f))
+        o = old.get(part_key(f)) or by_ref.get(f.GetReference())
         if o is None:
             continue
         _, x, y, rot, back, locked, fields = o

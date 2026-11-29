@@ -4,7 +4,7 @@ A 40 kHz in-air phased array, an acoustic "AESA". It has 64 transducers in an 8 
 
 Uses: 3-D sonar imaging, gesture and hand tracking, Doppler motion sensing, and continuous-wave split mode, where some elements transmit while the rest listen.
 
-**Status (2026-11-28):** the schematic is complete and passes ERC (0 violations) and all design checks. The board is being routed block by block; its power sections are to be placed again after the 2026-11-28 power-IC changes. The signal-path simulations pass; the power-sheet simulations are still to run. Full requirements, decisions and part choices are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md), the power design in [docs/power_budget.md](docs/power_budget.md).
+**Status (2026-11-28):** the schematic is complete and passes ERC (0 violations) and all design checks. The board is being routed block by block; the new power parts are placed, and the power sections are to be routed. The signal-path simulations pass; the power-sheet simulations are still to run. Full requirements, decisions and part choices are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md), the power design in [docs/power_budget.md](docs/power_budget.md).
 
 ## Read the schematic
 
@@ -97,6 +97,6 @@ BOM (needs internet: it queries JLCPCB for parts, stock and prices, and takes a 
 
 ## Next
 
-1. Board: place the power parts changed on 2026-11-28 (`place.py --keep`), route the power sections, then the connections between blocks (block-by-block workflow in CLAUDE.md), then fabrication outputs for JLCPCB.
+1. Board: route the power sections (their new parts are placed; section 6 has no copper yet, sections 7 and 8 still carry copper from the previous LDOs), then the connections between blocks (block-by-block workflow in CLAUDE.md), then fabrication outputs for JLCPCB.
 2. Simulate both power sheets in TI's PSpice framework (PSpice for TI).
 3. Waveguide design and FPGA firmware (XDC constraints, ADC register setup, TX bit streaming).
