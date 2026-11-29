@@ -62,7 +62,7 @@ Scenario "worst" is the design case: all 64 elements transmit continuously (CW, 
 | adapter current at 12.0 V (A) | 0.64 | 1.29 |
 | adapter current at 11.4 V, 5 % low (A) | 0.68 | 1.36 |
 
-- Adapter rating 1.5 A: the worst case uses **90 %**, margin 0.14 A.
+- Adapter rating 2 A (12 V, 24 W; decided 2026-11-29): the worst case uses **68 %**, margin 0.64 A.
 - eFuse trip: 1.6 A nominal, 1.52 A minimum (±5 %): the worst case leaves **0.16 A (11 %)**. Above the trip the eFuse retries, it does not damage anything, but a nuisance trip would show up as the board resetting.
 
 **Rails** (typ / worst): +5V 1.28 / 1.93 A; +6V5 and −6V5 output 3.31 / 4.14 W; +3V3A 0.45 / 0.80 A; +5VA and −5VA 0.26 / 0.32 A each; +3V3 0.05 / 0.15 A; VDRV quiescent / 0.24 A CW.
@@ -89,7 +89,7 @@ Switch currents: the LM2731 peaks at 0.45 A of 1.4 A min (32 %). The TPS54302 ca
 
 Recommendation (criterion 3, thermal; traded against copper area and the ground plane's noise, criterion 1): put a GND pour of about 1 cm² on the outer layer around the buck's GND pin and the LM2731's GND pin, with 4 or more stitching vias to In1 and In2 (the EVM of the TPS54302 reaches 57 °C/W with its copper; we need ≤ 80 °C/W worst at 40 °C, and ≤ 163 for the LM2731). Keep the pour off the SW node (CLAUDE.md: no heatsink on a switcher's SW node, and the pour must not run under the RX traces). Then measure the case temperature with the worst-case load (all 64 CW, 40 °C ambient) before trusting it. If the LM2731 still runs too hot in CW, options are: limit CW bursts in firmware (a duty cycle), or lower VDRV, which trades transmit amplitude.
 
-**2. The 12 V adapter has 9 % margin in the worst case (should decide).** Worst case 1.36 A at 11.4 V against a 1.5 A adapter. The eFuse trips at 1.52 A minimum, which leaves 11 %. The eFuse protects the cable, so the adapter can be bigger. Recommendation (criterion 2, hard to burn; criterion 4, cheap): a 12 V 2 A (24 W) adapter, with the eFuse still at 1.6 A. Trade-off: a slightly larger adapter; no change to the board.
+**2. The 12 V adapter: 12 V 2 A (24 W), decided 2026-11-29.** The worst case, 1.36 A at 11.4 V, uses 68 % of it (criterion 2, hard to burn: an adapter run near its rating sags and runs hot; criterion 5, cheap: a 2 A adapter costs about the same as 1.5 A). The eFuse still sets the limit, 1.6 A (1.52 A minimum), which leaves 11 % above the worst case; a larger adapter is safe, since the eFuse limits the current. It must be a regulated adapter: the eFuse stays off above 13.8 V. No change to the board.
 
 **3. The ±6V5 converters have wide margins; the −6V5 inverter needs its post filter (done).** Both peak currents are about 30 % of their parts' minimum limits (section 2), and both inductors saturate above the parts' maximum limits (L9502 5 A against the TPS61085's 3.2 A, L9503 5.5 A against the LMR33630B's 5.05 A), so a short circuit on a rail cannot saturate them. An inverting buck-boost draws pulsed current at both input and output, so −6V5 carries more ripple than a boost's output; the post filter L9506 + C9555 (damped by R9534 + C9556) sits after the feedback point and before the −5VA LDO (TI SNVA856 7.5). The warmest of the two is the TPS61085 (no exposed pad, θJA 189 °C/W): 95 °C at 40 °C in the worst case, inside 125 °C. Board: the LMR33630B's ground and pad are −6V5_REG, so its copper is a −6V5_REG island, not GND.
 
@@ -99,7 +99,7 @@ Recommendation (criterion 3, thermal; traded against copper area and the ground 
 
 ## 4. Assumptions and what is not verified
 
-- Efficiencies (buck 88 %, VDRV boost 85 %, TPS61085 85 % from its datasheet curves, LMR33630B as an inverter 85 % from TI SNVA856) are assumed. They set the input current; verify on the bench with the power meter before deciding on the adapter.
+- Efficiencies (buck 88 %, VDRV boost 85 %, TPS61085 85 % from its datasheet curves, LMR33630B as an inverter 85 % from TI SNVA856) are assumed. They set the input current; verify on the bench with the power meter, to confirm the margins to the adapter and the eFuse.
 - The 80 % chip share of a switcher's loss is an estimate.
 - θJA values are the JEDEC board figures from the datasheets. The copper of the real board may do better or worse; the measurement in finding 1 settles it.
 - The TLV75733P is the DBV package in the netlist, and its θJA is not legible in the datasheet text; 180 °C/W is used as a conservative value. Its loss is small.

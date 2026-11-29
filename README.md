@@ -38,7 +38,7 @@ Each block that repeats is drawn once and reused, so a change to `channel` appli
 | TX drive | 0–15 V square wave per element, 16 serial data lines at 10 MHz, per-element per-sample control |
 | RX chain | Gain ×22 (+27 dB) in the amplifier, ×6.7 (+16.5 dB) to the ADC pin after the input divider; 31–51 kHz pass band; 1 m echo 93 dB above the noise ([simulated](sim/reports/README.md)) |
 | ADC | 16 × TI TLV320ADC5140, 24-bit, 192 kSPS per channel, all 64 channels sampled at once, TDM to the FPGA, I²C configuration |
-| Power | One 12 V barrel jack (≥ 1.5 A); every rail has a test point, an isolation jumper and (except the analog LDOs) an LED |
+| Power | One 12 V barrel jack, regulated 12 V 2 A (24 W) adapter; every rail has a test point, an isolation jumper and (except the analog LDOs) an LED |
 | Board | One 4-layer board, 192 × 301 mm (JLC04161H-7628, ENIG): transducers on the front, all SMT parts on the back |
 | FPGA link | Two 40-pin ribbons, 3.3 V LVCMOS, about 15 cm |
 

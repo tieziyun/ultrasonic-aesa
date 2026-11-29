@@ -269,4 +269,4 @@ Intentionally unconnected pins (no-connect flags): 129: GPIO1 x16, MICBIAS x16, 
 | +5V | 1322 mA | 1684 mA | 3000 mA | 44 % |
 | VDRV | 271 mA | 304 mA | 900 mA | 66 % |
 
-VIN (12 V): +5V buck input about 5 V x 1.7 A / 0.9 / 12 V = 0.8 A, plus VDRV boost 15 V x 0.12 A / 0.85 / 12 V = 0.35 A (all 64 elements in CW): about 1.15 A of the 1.5 A adapter, under the 2 A polyfuse hold current.
+VIN (12 V): +5V buck input about 5 V x 1.7 A / 0.9 / 12 V = 0.8 A, plus VDRV boost 15 V x 0.12 A / 0.85 / 12 V = 0.35 A (all 64 elements in CW): about 1.15 A of the 2 A adapter, under the 2 A polyfuse hold current.
