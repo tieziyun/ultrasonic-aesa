@@ -1,0 +1,17 @@
+* p6_short: +6V5 shorted, with the real +5V buck feeding the boost: a boost cannot limit this current (inductor and SS14 diode connect +5V to the output), so the buck's current limit is all that holds it. How muc
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+.MODEL SSHORT VSWITCH(RON=0.02 ROFF=1MEG VON=0.6 VOFF=0.4)
+* ---- kicad/power.kicad_sch, sections B
+* ---- kicad/power_analog.kicad_sch, sections C
+* ---- testbench (sources, loads, fault switch)
+VSUP VIN 0 12
+RLOAD P5V 0 4.6
+RLOAD6 P6V5 0 19.6
+SSHORT P6V5 0 SCTL 0 SSHORT
+VSCTL SCTL 0 PWL(0 0 0.001 0 0.001001 1)
+.IC V(P5V)=5.07 V(5V_REG)=5.07 V(FB_5V)=0.596 V(P6V5)=6.47 V(6V5_REG)=6.47 V(FB_6V5)=1.238 V(Net__U9502_SS_)=1.3
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 4m 0 10u
+.PROBE/CSDF V([P5V]) I(L_L9501) I(L_L9502) I(D_D9504)
+.END

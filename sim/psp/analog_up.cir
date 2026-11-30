@@ -1,0 +1,12 @@
+* analog_up: Power 2, the whole sheet, from +5V rising in 1 ms at the worst-case loads: both converters and the three LDOs starting together. Do the rails keep their polarity (no +5VA below -0.3 V, no -6V5 or -5VA
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+* ---- kicad/power_analog.kicad_sch, sections CDI
+* ---- testbench (sources, loads, fault switch)
+VSUP P5V 0 PWL(0 0 0.001 5.07)
+RRAIL P5VA N5VA 31.2
+RLA P3V3A 0 4.125
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 12m 0 10u
+.PROBE/CSDF V([N6V5]) V([P5VA]) V([N5VA]) V([P3V3A])
+.END

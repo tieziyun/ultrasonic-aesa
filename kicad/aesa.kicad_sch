@@ -629,6 +629,37 @@
 		)
 		(uuid "f9c56f4b-6d15-5cdd-8117-1123eb9d2fed")
 	)
+	(polyline
+		(pts
+			(xy 157.48 142.24) (xy 127.00 142.24)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "89b9f63b-f603-544f-9830-645535737553")
+	)
+	(polyline
+		(pts
+			(xy 129.50 141.04) (xy 127.00 142.24) (xy 129.50 143.44)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "960b0a18-629b-5a2c-8903-5e32ad7380fd")
+	)
+	(text "TEMP_SDA, ALERT"
+		(exclude_from_sim no)
+		(at 129.50 139.70 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "fd8dc495-8418-5a59-bf57-2db125df78d5")
+	)
 	(text "16 x 74HCT595 + 32 x UCC27524"
 		(exclude_from_sim no)
 		(at 238.76 71.12 0)
@@ -706,6 +737,17 @@
 		)
 		(uuid "e2e6690d-4fcd-5e44-bf80-27052f344039")
 	)
+	(text "4 x TMP1075, I2C"
+		(exclude_from_sim no)
+		(at 160.02 143.51 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "4d2ab882-7e5c-542d-a76d-c26b50a11035")
+	)
 	(text "J1 = AXU3EGB J15"
 		(exclude_from_sim no)
 		(at 88.90 96.52 0)
@@ -715,7 +757,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4d2ab882-7e5c-542d-a76d-c26b50a11035")
+		(uuid "67b378b1-a5c2-562f-b082-ce266f396ab5")
 	)
 	(text "(TX, mics)"
 		(exclude_from_sim no)
@@ -726,7 +768,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "67b378b1-a5c2-562f-b082-ce266f396ab5")
+		(uuid "3416d1c9-cc11-50af-b26e-cb9a6513ae09")
 	)
 	(text "J2 = AXU3EGB J16"
 		(exclude_from_sim no)
@@ -737,7 +779,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3416d1c9-cc11-50af-b26e-cb9a6513ae09")
+		(uuid "8e569b11-9ef2-5203-88fe-3a828ab98339")
 	)
 	(text "(ADCs)"
 		(exclude_from_sim no)
@@ -748,7 +790,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8e569b11-9ef2-5203-88fe-3a828ab98339")
+		(uuid "2f36e497-41bd-5b4d-b8ad-8e1e9d95657f")
 	)
 	(text "Power 1: 12 V jack -> eFuse -> VIN -> +5V buck, VDRV 15 V boost (TX), +3V3, 3V3_MIC."
 		(exclude_from_sim no)
@@ -783,7 +825,7 @@
 		)
 		(uuid "e421952c-a389-5bca-b6ca-3d8dab07967e")
 	)
-	(text "Click a block to open it. Repeated parts are one sheet each: channel x64, adc x16, tx_group x16, en_buf x4, clk_buf x10, mic x8."
+	(text "Click a block to open it. Repeated parts are one sheet each: channel x64, adc x16, tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4."
 		(exclude_from_sim no)
 		(at 25.40 273.05 0)
 		(effects
@@ -1035,6 +1077,46 @@
 		)
 	)
 	(sheet
+		(at 157.48 134.62)
+		(size 38.10 15.24)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 238 238 238 1.0000)
+		)
+		(uuid "ac1ff18e-fbac-5083-a190-466dcfcb743d")
+		(property "Sheetname" "Temperature sensors"
+			(at 157.48 133.91 0)
+			(effects
+				(font
+					(size 1.8 1.8)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "temps.kicad_sch"
+			(at 157.48 150.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
+					(page "126")
+				)
+			)
+		)
+	)
+	(sheet
 		(at 86.36 223.52)
 		(size 40.64 15.24)
 		(fields_autoplaced yes)
@@ -1069,7 +1151,7 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "126")
+					(page "131")
 				)
 			)
 		)
@@ -1109,7 +1191,7 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "127")
+					(page "132")
 				)
 			)
 		)

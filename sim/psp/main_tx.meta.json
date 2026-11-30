@@ -1,0 +1,26 @@
+{
+ "name": "main_tx",
+ "ok": false,
+ "error": "ERROR(ORPSIM-15141): Less than 2 connections at node VIN_JACK.; ERROR(ORPSIM-15141): Less than 2 connections at node P5V.; ERROR(ORPSIM-15141): Less than 2 connections at node P3V3.; ERROR(ORPSIM-15141): Less than 2 connections at node 3V3_MIC.; ERROR(ORPSIM-15140): Node VIN is undefined",
+ "seconds": 15.8,
+ "digest": "b52fdb2c458845f5d7f4654b48b95fc7e469202292409f90fc2c0fe2ec8cfebd",
+ "proof": {
+  "parts": 0,
+  "left_out": [],
+  "errors": [],
+  "testbench": [
+   "VADP ADP 0 12",
+   "LCABLE ADP CAB 1u",
+   "RCABLE CAB VIN_JACK 0.05",
+   "RLOAD P5V 0 2.76",
+   "RL33 P3V3 0 22",
+   "RMIC 3V3_MIC 0 412",
+   "RIDLE VDRV 0 15.4k",
+   "IBURST1 VDRV 0 PWL(0 0 0.01 0 0.01000024 0.24 0.0105 0.24 0.01050024 0)",
+   "IBURST2 VDRV 0 PWL(0 0 0.012 0 0.01200024 0.24 0.0125 0.24 0.01250024 0)"
+  ],
+  "elements": {}
+ },
+ "models": [],
+ "points": 0
+}

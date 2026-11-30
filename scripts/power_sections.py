@@ -19,10 +19,13 @@ the two, and the power symbols of Power 2 are numbered from 500.
 BOXES = {
     "A": ("power", 17.78, 20.32, 243.84, 78.74), "G": ("power", 266.7, 20.32, 137.16, 78.74),
     "B": ("power", 17.78, 104.14, 228.6, 78.74), "F": ("power", 251.46, 104.14, 152.4, 78.74),
-    "E": ("power", 17.78, 187.96, 203.2, 81.28), "H": ("power", 251.46, 187.96, 152.4, 60.96),
+    "E": ("power", 17.78, 187.96, 203.2, 91.44), "H": ("power", 251.46, 187.96, 152.4, 60.96),
     "C": ("power_analog", 17.78, 20.32, 289.56, 109.22), "N": ("power_analog", 312.42, 20.32, 91.44, 109.22),
-    "D": ("power_analog", 17.78, 134.62, 160.02, 109.22), "I": ("power_analog", 182.88, 134.62, 142.24, 81.28),
+    "D": ("power_analog", 17.78, 134.62, 160.02, 119.38), "I": ("power_analog", 182.88, 134.62, 142.24, 81.28),
 }
+# how far each section's circuit sits below its usual place, to leave room for its notes (mm, multiples of 2.54);
+# scripts/sch_note_check.py checks that no note overlaps the drawing
+CIRCUIT_SHIFT = {"B": 15.24, "D": 10.16, "E": 10.16, "I": 5.08}
 SECTIONS = [k for k in BOXES if k != "N"]  # the boxes that hold parts
 SHEET_FILES = ("power", "power_analog")
 # board group of each section: PWRn after the number in its sheet heading (1 12 V input ... 8 +3V3A), so a
@@ -38,7 +41,7 @@ def origin(key):
 
 
 # Section D holds both analog LDOs: +5VA (U3) above this line, -5VA (U4) below it
-D_SPLIT_Y = origin("D")[1] + 66.04
+D_SPLIT_Y = origin("D")[1] + 66.04 + CIRCUIT_SHIFT["D"]
 
 
 def section_of(sheet, x, y):

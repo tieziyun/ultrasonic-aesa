@@ -1,0 +1,27 @@
+* l33_start: Start-up from +5V rising in 1 ms, full load (0.15 A, mics 8 mA).
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+.LIB "C:/cds_spb_home/cdssetup/pspTILibDir/TLV75733P_TRANS.lib"
+.MODEL DLEDG D(IS=1E-20 N=1.8 RS=10 BV=5 IBV=10U CJO=10P)  ; green LED, 2.0 V at 1 mA
+* ---- kicad/power.kicad_sch, sections FH
+C_C9536 P5V 0 10u
+C_C9537 3V3_REG 0 10u
+C_C9538 3V3_MIC 0 10u
+C_C9551 P5V C9551_esr 100u
+RESR_C9551 C9551_esr 0 0.34
+D_D9510 Net__D9510_A_ 0 DLEDG
+D_D9511 Net__D9511_A_ 0 DLEDG
+R_FB9501 P3V3 3V3_MIC 0.45
+R_JP9504 3V3_REG P3V3 1m
+R_R9520 P3V3 Net__D9510_A_ 1k
+R_R9521 3V3_MIC Net__D9511_A_ 1k
+X_U9506 P5V 0 P5V 3V3_REG U9506_NC TLV75733P_TRANS
+RNC_U9506_NC U9506_NC 0 100MEG
+* ---- testbench (sources, loads, fault switch)
+VSUP P5V 0 PWL(0 0 0.001 5.07)
+RLOAD P3V3 0 22
+RMIC 3V3_MIC 0 412
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 3m 0 10u
+.PROBE/CSDF V([P3V3]) V([3V3_MIC]) I(VSUP)
+.END

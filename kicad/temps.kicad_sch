@@ -1,0 +1,812 @@
+(kicad_sch
+	(version 20260101)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "07d64c00-1882-5a80-8692-d600096a56cc")
+	(paper "A3")
+	(title_block
+		(title "Temperature sensors: 4 x TMP1075")
+		(date "2026-10-24")
+		(rev "1")
+		(company "Hybrid 8x8 ultrasonic AESA")
+	)
+	(lib_symbols)
+	(text "Temperature sensors. TEMP1 beside the +5V buck, TEMP2 beside the VDRV boost, TEMP3 beside the +3V3A LDO, TEMP4 in the array area. All on TEMP_SDA (J2 pin 28) with ADC_SCL; A1/A0 give addresses 0x48-0x4B; ALERT (open drain) shared on TEMP_ALERT (J2 pin 29)."
+		(exclude_from_sim no)
+		(at 38.10 30.48 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "b1fce616-f9e7-55ec-ac3e-4c827fda2be4")
+	)
+	(wire
+		(pts
+			(xy 50.80 53.34) (xy 48.26 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ea837107-d498-57e6-8553-7b480e38fc5e")
+	)
+	(global_label "ADC_SCL"
+		(shape passive)
+		(at 48.26 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "5dbc9e46-7bee-5880-b9f6-604c73072f54")
+	)
+	(wire
+		(pts
+			(xy 50.80 55.88) (xy 48.26 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b970c52e-7fd4-5a35-924a-e875e4fa6828")
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 48.26 55.88 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "7adc580f-3159-5c17-b1e1-40d749c8c158")
+	)
+	(wire
+		(pts
+			(xy 50.80 58.42) (xy 48.26 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ca162c1d-4856-5c75-96c1-5ad7e6b30dd2")
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 48.26 58.42 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "4dfb90c5-2ce7-5da9-b75e-023290e3f03f")
+	)
+	(wire
+		(pts
+			(xy 76.20 53.34) (xy 78.74 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "052d2c64-3b61-51e0-8c9e-0f319b057cb7")
+	)
+	(global_label "TEMP_SDA"
+		(shape passive)
+		(at 78.74 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "edef09ff-70dd-5196-92c9-45a2cdf5ddc3")
+	)
+	(wire
+		(pts
+			(xy 76.20 55.88) (xy 78.74 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "347b510f-5cc9-51b3-bcbe-5b75050fcf16")
+	)
+	(global_label "TEMP_ALERT"
+		(shape passive)
+		(at 78.74 55.88 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "203f91aa-9467-538f-be62-b8cbdac4583a")
+	)
+	(sheet
+		(at 50.80 50.80)
+		(size 25.40 12.70)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "9a0ff1fd-56df-553c-bc01-68733f1ba617")
+		(property "Sheetname" "TEMP1"
+			(at 50.80 50.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(bold no)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "temp.kicad_sch"
+			(at 50.80 64.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(pin "SCL" input
+			(at 50.80 53.34 180)
+			(uuid "82cb5664-0ac0-5e87-a06b-2ea1c6838094")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "A0" input
+			(at 50.80 55.88 180)
+			(uuid "38152780-4d1e-5b19-bba3-9e77287c846f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "A1" input
+			(at 50.80 58.42 180)
+			(uuid "e6ce0353-28b8-554d-a1fe-efa5d9b0a02d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "SDA" bidirectional
+			(at 76.20 53.34 0)
+			(uuid "c53dc9ac-caba-59a2-a72f-c1d1f8e09f4c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ALERT" output
+			(at 76.20 55.88 0)
+			(uuid "123e32a8-a074-589f-9ec0-4e7ce1014627")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d"
+					(page "127")
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 142.24 53.34) (xy 139.70 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f197b418-d2c0-5360-8713-70085d522e2a")
+	)
+	(global_label "ADC_SCL"
+		(shape passive)
+		(at 139.70 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8dbfaf3a-86b9-532b-99cb-f307fc99ae50")
+	)
+	(wire
+		(pts
+			(xy 142.24 55.88) (xy 139.70 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "37b93bd6-53f0-5679-bb6b-ac125d69804f")
+	)
+	(global_label "+3V3"
+		(shape passive)
+		(at 139.70 55.88 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "0c968114-9691-5133-952e-ae5aac755cd8")
+	)
+	(wire
+		(pts
+			(xy 142.24 58.42) (xy 139.70 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "668af6ea-dfcd-50a5-8b68-96b26279cddb")
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 139.70 58.42 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2054c30b-147e-55f3-901e-82c191675445")
+	)
+	(wire
+		(pts
+			(xy 167.64 53.34) (xy 170.18 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "37586cfd-672b-5798-bdda-104722e50e49")
+	)
+	(global_label "TEMP_SDA"
+		(shape passive)
+		(at 170.18 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "6d344597-27d7-512c-9da9-a48122af1876")
+	)
+	(wire
+		(pts
+			(xy 167.64 55.88) (xy 170.18 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6fefb87b-65d5-51b5-b12b-0aed56ab3778")
+	)
+	(global_label "TEMP_ALERT"
+		(shape passive)
+		(at 170.18 55.88 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "afc0ccb4-5f66-5c30-99a8-05c7c8d31fe4")
+	)
+	(sheet
+		(at 142.24 50.80)
+		(size 25.40 12.70)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "4ac590b1-1fdc-5edc-a641-9c494657dc5e")
+		(property "Sheetname" "TEMP2"
+			(at 142.24 50.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(bold no)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "temp.kicad_sch"
+			(at 142.24 64.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(pin "SCL" input
+			(at 142.24 53.34 180)
+			(uuid "743b8d76-61d0-59b9-b781-a53f56a434ed")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "A0" input
+			(at 142.24 55.88 180)
+			(uuid "7ea240b6-cafe-5394-874c-0cc1270ee627")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "A1" input
+			(at 142.24 58.42 180)
+			(uuid "f206e8e6-e5af-5091-9336-60ba9be9b8a1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "SDA" bidirectional
+			(at 167.64 53.34 0)
+			(uuid "4dfbda2b-97d8-5e63-a41e-7be0e8c54eeb")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ALERT" output
+			(at 167.64 55.88 0)
+			(uuid "4e814a68-9954-55b2-bb0f-fb8f91e6f995")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d"
+					(page "128")
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 233.68 53.34) (xy 231.14 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1af01e3f-cde7-55b6-902e-86861e7dae40")
+	)
+	(global_label "ADC_SCL"
+		(shape passive)
+		(at 231.14 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "f2291f78-e298-5a12-9f3b-200bc2e93f6e")
+	)
+	(wire
+		(pts
+			(xy 233.68 55.88) (xy 231.14 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8ae621e8-a77b-5432-b79d-48804d17c691")
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 231.14 55.88 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "0e855077-90ee-53ba-b059-068ceefdd9d9")
+	)
+	(wire
+		(pts
+			(xy 233.68 58.42) (xy 231.14 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0f6a229d-8549-59eb-a5f7-e99486b0f1fe")
+	)
+	(global_label "+3V3"
+		(shape passive)
+		(at 231.14 58.42 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "456b9675-e885-568e-ae69-bb965d36b156")
+	)
+	(wire
+		(pts
+			(xy 259.08 53.34) (xy 261.62 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d66a38ce-210c-5c14-9bcb-406ac3d4b585")
+	)
+	(global_label "TEMP_SDA"
+		(shape passive)
+		(at 261.62 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3681e76c-8fb6-5732-a9bf-834c2b016a1f")
+	)
+	(wire
+		(pts
+			(xy 259.08 55.88) (xy 261.62 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2f1b7e02-3a9b-5b91-a56a-dff98127ee46")
+	)
+	(global_label "TEMP_ALERT"
+		(shape passive)
+		(at 261.62 55.88 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d993814c-b9c2-5677-a9a8-5c85788676db")
+	)
+	(sheet
+		(at 233.68 50.80)
+		(size 25.40 12.70)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "084570ba-a12c-56e6-ace0-a02d0503a22e")
+		(property "Sheetname" "TEMP3"
+			(at 233.68 50.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(bold no)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "temp.kicad_sch"
+			(at 233.68 64.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(pin "SCL" input
+			(at 233.68 53.34 180)
+			(uuid "de9e8b5b-3c9a-5b48-a824-7d6c467ffb97")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "A0" input
+			(at 233.68 55.88 180)
+			(uuid "1cdd59d0-c22e-5e63-aa7a-2e6f2ff35a22")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "A1" input
+			(at 233.68 58.42 180)
+			(uuid "af425184-c29c-5fca-a193-3221aee6c89c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "SDA" bidirectional
+			(at 259.08 53.34 0)
+			(uuid "6ee044bb-9b84-5fe3-948e-9057c0208ee1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ALERT" output
+			(at 259.08 55.88 0)
+			(uuid "9387b47b-1785-5c8f-bb21-f8df583cb278")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d"
+					(page "129")
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 325.12 53.34) (xy 322.58 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c3282652-05c7-5fa3-b8cd-a2ccb6122096")
+	)
+	(global_label "ADC_SCL"
+		(shape passive)
+		(at 322.58 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1c046269-dee4-5fff-a3f4-147339884dfe")
+	)
+	(wire
+		(pts
+			(xy 325.12 55.88) (xy 322.58 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f6c1886b-642c-5753-92fa-5a135ae7e51b")
+	)
+	(global_label "+3V3"
+		(shape passive)
+		(at 322.58 55.88 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "67797df8-aa29-50bd-b715-e8dbdadc67a3")
+	)
+	(wire
+		(pts
+			(xy 325.12 58.42) (xy 322.58 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f2142027-48bf-5359-b20a-43a9df26571f")
+	)
+	(global_label "+3V3"
+		(shape passive)
+		(at 322.58 58.42 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8da64555-049c-5ac7-bb78-ca4f9d3b427b")
+	)
+	(wire
+		(pts
+			(xy 350.52 53.34) (xy 353.06 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b691748c-c02c-529d-b909-111031e70aa0")
+	)
+	(global_label "TEMP_SDA"
+		(shape passive)
+		(at 353.06 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "b8f595a1-178b-5614-8c36-2c49f51e7efb")
+	)
+	(wire
+		(pts
+			(xy 350.52 55.88) (xy 353.06 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e47cf18e-978f-576b-8435-2924644b1417")
+	)
+	(global_label "TEMP_ALERT"
+		(shape passive)
+		(at 353.06 55.88 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c6c194ea-93da-52c9-8983-5c75f72d743e")
+	)
+	(sheet
+		(at 325.12 50.80)
+		(size 25.40 12.70)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "6e023d3e-f06c-56ba-bea6-9ed7d6d39ef9")
+		(property "Sheetname" "TEMP4"
+			(at 325.12 50.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(bold no)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "temp.kicad_sch"
+			(at 325.12 64.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(pin "SCL" input
+			(at 325.12 53.34 180)
+			(uuid "942c9f65-a076-5328-a950-7702dbdfbe25")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "A0" input
+			(at 325.12 55.88 180)
+			(uuid "62fd5972-043e-5c44-af66-d8bdad77b9b3")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "A1" input
+			(at 325.12 58.42 180)
+			(uuid "daa78abb-a0b6-5f9a-a9cc-0394c47a39e4")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "SDA" bidirectional
+			(at 350.52 53.34 0)
+			(uuid "133914d4-8ca7-5ebf-bfa2-bb283da21bf9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ALERT" output
+			(at 350.52 55.88 0)
+			(uuid "4441a717-b54e-520c-84c9-dcec048ebe4b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d"
+					(page "130")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

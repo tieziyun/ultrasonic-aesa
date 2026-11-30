@@ -1,0 +1,20 @@
+{
+ "name": "analog_up",
+ "ok": false,
+ "error": "ERROR(ORPSIM-15141): Less than 2 connections at node P5VA.; ERROR(ORPSIM-15141): Less than 2 connections at node N5VA.; ERROR(ORPSIM-15141): Less than 2 connections at node P3V3A.; ERROR(ORPSIM-15140): Node N6V5 is undefined; ERROR(ORPSIM-15142): Node P5VA is floating",
+ "seconds": 15.5,
+ "digest": "8752f9229fea8bc997bbfdeb36def8e93aa9ea4bf5c611a69f9c2a84a1845bc1",
+ "proof": {
+  "parts": 0,
+  "left_out": [],
+  "errors": [],
+  "testbench": [
+   "VSUP P5V 0 PWL(0 0 0.001 5.07)",
+   "RRAIL P5VA N5VA 31.2",
+   "RLA P3V3A 0 4.125"
+  ],
+  "elements": {}
+ },
+ "models": [],
+ "points": 0
+}

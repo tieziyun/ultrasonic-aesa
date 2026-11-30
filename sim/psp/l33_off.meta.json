@@ -1,0 +1,164 @@
+{
+ "name": "l33_off",
+ "ok": true,
+ "error": "",
+ "seconds": 9.1,
+ "digest": "6c54b9a8234c1e7e922c80d419d1cac920388ab570c11cc324761791aee4dc0a",
+ "proof": {
+  "parts": 11,
+  "left_out": [
+   [
+    "power",
+    "TP9508",
+    "+3V3",
+    "test point"
+   ],
+   [
+    "power",
+    "TP9511",
+    "3V3_MIC",
+    "test point"
+   ]
+  ],
+  "errors": [],
+  "testbench": [
+   "VSUP VSUP_S 0 PWL(0 5.07 0.001 5.07 0.00101 0)",
+   "DVSUP VSUP_S P5V DIDEAL",
+   "RREST_VSUP P5V 0 2.76",
+   "CREST_VSUP P5V 0 44u",
+   "RLOAD P3V3 0 22",
+   "RMIC 3V3_MIC 0 412"
+  ],
+  "elements": {
+   "C9536": [
+    "power",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9537": [
+    "power",
+    "C",
+    [
+     "3V3_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9538": [
+    "power",
+    "C",
+    [
+     "3V3_MIC",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9551": [
+    "power",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "100u"
+   ],
+   "D9510": [
+    "power",
+    "D",
+    [
+     "Net__D9510_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9511": [
+    "power",
+    "D",
+    [
+     "Net__D9511_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "FB9501": [
+    "power",
+    "R",
+    [
+     "P3V3",
+     "3V3_MIC"
+    ],
+    "0.45"
+   ],
+   "JP9504": [
+    "power",
+    "R",
+    [
+     "3V3_REG",
+     "P3V3"
+    ],
+    "1m"
+   ],
+   "R9520": [
+    "power",
+    "R",
+    [
+     "P3V3",
+     "Net__D9510_A_"
+    ],
+    "1k"
+   ],
+   "R9521": [
+    "power",
+    "R",
+    [
+     "3V3_MIC",
+     "Net__D9511_A_"
+    ],
+    "1k"
+   ],
+   "U9506": [
+    "power",
+    "X",
+    [
+     "P5V",
+     "0",
+     "P5V",
+     "3V3_REG",
+     "U9506_NC"
+    ],
+    "TLV75733P_TRANS"
+   ]
+  }
+ },
+ "models": [
+  [
+   "DIDEAL",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "X_U9506.X_U1_U11.dd1",
+   "tlv75733p_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9506.X_U2.d_d1",
+   "tlv75733p_trans.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 569
+}

@@ -1,0 +1,18 @@
+{
+ "name": "b5_start_nl",
+ "ok": false,
+ "error": "ERROR(ORPSIM-15090): PROBE device L_L9501 is undefined; ERROR(ORPSIM-15140): Node P5V is undefined; ERROR(ORPSIM-15142): Node P5V is floating",
+ "seconds": 15.5,
+ "digest": "356c2c803bf584e45ff5abe281d74ad99655f450db00eca05d5efe401972a5f0",
+ "proof": {
+  "parts": 0,
+  "left_out": [],
+  "errors": [],
+  "testbench": [
+   "VSUP VIN 0 PWL(0 0 0.001 12.6)"
+  ],
+  "elements": {}
+ },
+ "models": [],
+ "points": 0
+}

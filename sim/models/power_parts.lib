@@ -6,6 +6,11 @@
 * LTspice's standard.dio (same 40 V / 1 A class, 0.55 V at 1 A on the SS14 datasheet).
 .model SS14 D(Is=235n Rs=.109 N=.776 Cjo=160p M=.6 Eg=.69 Xti=2 Iave=1 Vpk=40 type=Schottky)
 
+* SS54 5 A / 40 V Schottky (MDD SS54, LCSC C22452), fitted to its datasheet: typical curve 0.17 V at 0.1 A and 0.30 V at 1 A, maximum 0.55 V at 5 A;
+* reverse leakage overstated (1.4 mA).
+* Used for the rail clamps D9506, D9512, D9513, where 10-300 mA matters; above 5 A it reads high.
+.model SS54 D(IS=1.41E-3 RS=0.0466 N=1.5 CJO=500P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)
+
 * Green 0603 rail LED (KT-0603G): generic diode, about 2.0 V at 2 mA. It only loads its rail with the LED current.
 .model LED_GREEN D(Is=1e-19 N=2.1 Rs=10 Cjo=10p)
 

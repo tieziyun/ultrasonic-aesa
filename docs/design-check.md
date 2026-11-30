@@ -1,6 +1,6 @@
 # Design check
 
-Run 2026-11-28 23:10 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
+Run 2026-11-30 16:45 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **18 pass, 0 warn, 1 fail.**
 
 | # | Check | Result |
 |---|---|---|
@@ -9,7 +9,7 @@ Run 2026-11-28 23:10 by `scripts/check_design.py` on a fresh netlist of `kicad/a
 | 3 | [Footprints exist and match the symbol pins](#3) | **PASS** |
 | 4 | [LCSC numbers](#4) | **PASS** |
 | 5 | [Datasheets in docs/datasheets/ for every part](#5) | **PASS** |
-| 6 | [3D model for every part](#6) | **PASS** |
+| 6 | [3D model for every part](#6) | **FAIL** |
 | 7 | [TX chain, all 64 elements (header -> 595 -> UCC27524 -> DRVn -> channel)](#7) | **PASS** |
 | 8 | [RX chain (channel -> RXn -> divider -> ADC input) and ADC wiring to J2](#8) | **PASS** |
 | 9 | [Clocks: buffered, <= 4 loads per output, traced to the right header pin](#9) | **PASS** |
@@ -32,7 +32,7 @@ kicad-cli ERC on the full hierarchy: 0 violations.
 <a id="2"></a>
 ## 2. Part counts and references: PASS
 
-2144 parts, 98 distinct values.
+2159 parts, 102 distinct values.
 | Part | Count |
 |---|---|
 | OPA1678IDR | 64 |
@@ -58,24 +58,27 @@ Duplicate references: 0.
 <a id="3"></a>
 ## 3. Footprints exist and match the symbol pins: PASS
 
-35 distinct footprints, all checked for existence and pad numbers.
+37 distinct footprints, all checked for existence and pad numbers.
 
 <a id="4"></a>
 ## 4. LCSC numbers: PASS
 
-Parts with an LCSC number: 1990; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
+Parts with an LCSC number: 2005; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
 
 TBD values (count): 
 
 <a id="5"></a>
 ## 5. Datasheets in docs/datasheets/ for every part: PASS
 
-80 distinct parts, 80 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
+84 distinct parts, 84 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
 
 <a id="6"></a>
-## 6. 3D model for every part: PASS
+## 6. 3D model for every part: FAIL
 
-2040 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
+2054 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
+- missing: Package_DFN_QFN:QFN-20-1EP_3.5x3.5mm_P0.5mm_EP2x2mm_ThermalVias (${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-20-1EP_3.5x3.5mm_P0.5mm_EP2x2mm.step) x1
+- missing: Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias (${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/HTSOP-8-1EP_3.9x4.9mm_Pitch1.27mm.step) x1
+- missing: Package_SON:WSON-12-1EP_4x4mm_P0.5mm_EP2.6x3mm_ThermalVias (${KICAD10_3DMODEL_DIR}/Package_SON.3dshapes/WSON-12-1EP_4x4mm_P0.5mm_EP2.6x3mm.step) x1
 
 <a id="7"></a>
 ## 7. TX chain, all 64 elements (header -> 595 -> UCC27524 -> DRVn -> channel): PASS
@@ -118,14 +121,14 @@ Errors: 0.
 <a id="10"></a>
 ## 10. FPGA header pin maps (scripts/pinmap.py) and GND around clocks: PASS
 
-50 signal pins, 24 GND pins, 6 open (+5V, +3.3V from the FPGA board). Errors: 0.
+52 signal pins, 22 GND pins, 6 open (+5V, +3.3V from the FPGA board). Errors: 0.
 
 <a id="11"></a>
 ## 11. No signal above 3.3 V reaches an FPGA pin: PASS
 
 Every board-driven header net and its driver's supply (directly or through the 33 R source resistor). Errors: 0.
 
-<details><summary>40 driven header pins</summary>
+<details><summary>44 driven header pins</summary>
 
 - J9901.25 MIC_DATA0 <- MK14101 (SPH0641LU4H-1, 3.3 V)
 - J9901.25 MIC_DATA0 <- MK14201 (SPH0641LU4H-1, 3.3 V)
@@ -162,6 +165,10 @@ Every board-driven header net and its driver's supply (directly or through the 3
 - J9902.27 ADC_SDA4 <- U8401 (TLV320ADC5140, 3.3 V)
 - J9902.27 ADC_SDA4 <- U8501 (TLV320ADC5140, 3.3 V)
 - J9902.27 ADC_SDA4 <- U8601 (TLV320ADC5140, 3.3 V)
+- J9902.28 TEMP_SDA <- U15101 (TMP1075DGKR, 3.3 V)
+- J9902.28 TEMP_SDA <- U15201 (TMP1075DGKR, 3.3 V)
+- J9902.28 TEMP_SDA <- U15301 (TMP1075DGKR, 3.3 V)
+- J9902.28 TEMP_SDA <- U15401 (TMP1075DGKR, 3.3 V)
 - J9902.8 ADC_SDA1 <- U7101 (TLV320ADC5140, 3.3 V)
 - J9902.8 ADC_SDA1 <- U7201 (TLV320ADC5140, 3.3 V)
 - J9902.8 ADC_SDA1 <- U7301 (TLV320ADC5140, 3.3 V)
@@ -178,7 +185,7 @@ Every OPA1678, TLV320ADC5140, 74HCT595, UCC27524, 74AHCT1G125, 74LVC2G34 and SPH
 <a id="13"></a>
 ## 13. Decoupling on every IC supply pin: PASS
 
-231 IC supply pins checked. Errors: 0.
+235 IC supply pins checked. Errors: 0.
 
 <a id="14"></a>
 ## 14. Capacitor voltage ratings vs rail voltage: PASS
@@ -200,10 +207,13 @@ Errors: 0.
 - D9509 green: anode Net-(D9509-A), cathode GND
 - D9510 green: anode Net-(D9510-A), cathode GND
 - D9511 green: anode Net-(D9511-A), cathode GND
+- D9514 SS14: anode GND, cathode VIN_PROT
 - D9504 SS14: anode SW_P, cathode 6V5_REG
 - D9505 green: anode Net-(D9505-A), cathode GND
-- D9506 SS14: anode -6V5_REG, cathode GND
+- D9506 SS54: anode -6V5_REG, cathode GND
 - D9507 green: anode GND, cathode Net-(D9507-K)
+- D9512 SS54: anode GND, cathode +5VA
+- D9513 SS54: anode -5VA, cathode GND
 
 <a id="16"></a>
 ## 16. Regulator outputs computed from the divider values in the netlist: PASS

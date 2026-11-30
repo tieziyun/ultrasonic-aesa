@@ -1,0 +1,18 @@
+* main_tx: Power 1, the whole sheet, as the board starts: plugged in at 12 V with TX off (the FPGA holds the drivers disabled), then two TX bursts with all 64 elements in CW (0.24 A on VDRV, 0.5 ms each, at 10 a
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+* ---- kicad/power.kicad_sch, sections ABEFH
+* ---- testbench (sources, loads, fault switch)
+VADP ADP 0 12
+LCABLE ADP CAB 1u
+RCABLE CAB VIN_JACK 0.05
+RLOAD P5V 0 2.76
+RL33 P3V3 0 22
+RMIC 3V3_MIC 0 412
+RIDLE VDRV 0 15.4k
+IBURST1 VDRV 0 PWL(0 0 0.01 0 0.01000024 0.24 0.0105 0.24 0.01050024 0)
+IBURST2 VDRV 0 PWL(0 0 0.012 0 0.01200024 0.24 0.0125 0.24 0.01250024 0)
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 13.5m 0 10u
+.PROBE/CSDF V([VIN]) V([P5V]) V([VDRV]) V([P3V3])
+.END

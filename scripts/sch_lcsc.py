@@ -25,6 +25,7 @@ KNOWN = {
     "BAV99": "C2500",
     "74HCT595D": "C282339",
     "SPH0641LU4H-1": "C2879853",
+    "TMP1075DGKR": "C2864807",
     "CUSP-TR80-15-2500-TH": "hand-solder",
 }
 

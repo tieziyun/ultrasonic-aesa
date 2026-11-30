@@ -9,6 +9,7 @@ sheet by scripts/gen_top.py, so there is exactly one sheet to change per block:
   en_buf.kicad_sch    x4   one 74AHCT1G125: TX_EN_FPGA -> TX_ENn (one per 8 drivers)
   clk_buf.kicad_sch   x10  one 74LVC2G34, 100 k pull-down on IN, 47 R per output (<= 4 loads)
   mic.kicad_sch       x8   one SPH0641LU4H-1 + bypass cap + 33 R on DATA
+  temp.kicad_sch      x4   one TMP1075 temperature sensor (I2C, open-drain ALERT) + bypass cap
   headers.kicad_sch   x1   AXU3EGB J15/J16 headers, idle pulls (one-off)
 
 Parts are placed with the KiCad MCP server's handlers in-process (no 30 s timeout). Each
@@ -33,7 +34,7 @@ import uuid
 from pathlib import Path
 
 from common import DATE, KICAD_CLI, REV, block_end
-from power_sections import BOXES, origin
+from power_sections import BOXES, CIRCUIT_SHIFT, origin
 
 REPO = Path(__file__).resolve().parent.parent
 KDIR = REPO / "kicad"
@@ -370,6 +371,8 @@ class Sheet:
         upgrade(self.path)
         print(f"{self.name}: {len(self.parts)} parts, {len(self.conns)} pin connections, "
               f"{len(syms)} power symbols, {self.path.stat().st_size} bytes")
+        if self.notes:  # warn about a note that overlaps the drawing or leaves its box
+            subprocess.run([sys.executable, str(REPO / "scripts" / "sch_note_check.py"), str(self.path)])
 
 
 def fix_refs(path, parts, dnp=()):
@@ -661,6 +664,33 @@ def mic():
 
 
 # =====================================================================================
+# Temperature sensor: TMP1075 on I2C (TEMP_SDA + ADC_SCL), A1/A0 from the parent, ALERT shared (open drain)
+# =====================================================================================
+def temp():
+    s = Sheet("temp", "A4", "Temperature sensor (x4): TMP1075")
+    s.note("Board temperature sensor TMP1075 (I2C, +-1 C max, alert output). TEMP1 beside the +5V buck",
+           25.4, 25.4)
+    s.note("(TPS54302), TEMP2 beside the VDRV boost (LM2731), TEMP3 beside the +3V3A LDO (TPS7A8400A), "
+           "TEMP4 in the array area.", 25.4, 30.48)
+    s.note("A1/A0 from the parent set the address (0x48-0x4B, A2 low). ALERT is open drain: the four share "
+           "TEMP_ALERT (10 k pull-up).", 25.4, 35.56)
+    s.note("It reads the board beside the chip; the chip's junction runs P x psiJB hotter (LM2731 37.5, "
+           "TPS54302 34.8 C/W).", 25.4, 40.64)
+    s.part("Sensor_Temperature:TMP1075DGK", "U1", 127.0, 101.6, "TMP1075DGKR", "Package_SO:VSSOP-8_3x3mm_P0.65mm")
+    s.hier("SDA", "U1.1", shape="bidirectional")
+    s.hier("SCL", "U1.2", shape="input")
+    s.hier("ALERT", "U1.3", shape="output")
+    s.hier("A0", "U1.7", shape="input")
+    s.hier("A1", "U1.6", shape="input")
+    s.pwr("GND", "U1.4", "U1.5")
+    s.pwr("+3V3", "U1.8")
+    s.part("Device:C", "C1", 157.48, 101.6, "100n 16V X7R", C0603)
+    s.pwr("+3V3", "C1.1")
+    s.pwr("GND", "C1.2")
+    s.build()
+
+
+# =====================================================================================
 # AXU3EGB headers (one-off). J1 = EX_IO1 (board J15, banks 43/44), J2 = EX_IO2 (J16, 45/46).
 # Board pins: GND 1, 37, 38; +5V 2; +3.3V 39, 40 (left open: we have our own supply).
 # Every clock has GND on both neighbouring ribbon conductors (spare FPGA pins, left as inputs).
@@ -686,7 +716,7 @@ def headers():
             elif net == "GND":
                 s.pwr("GND", p, hide=True)
             else:
-                s.glb(net, p, shape="bidirectional" if net.startswith(("ADC_SDOUT", "ADC_SDA", "MIC_D")) else "input")
+                s.glb(net, p, shape="bidirectional" if net.startswith(("ADC_SDOUT", "ADC_SDA", "MIC_D", "TEMP_")) else "input")
     pulls = [("R1", "TX_EN_FPGA", "GND", "TX drivers off while the FPGA configures"),
              ("R2", "TX_OE_N", "+3V3", "595 outputs off"),
              ("R3", "TX_CLR_N", "GND", "595 cleared"),
@@ -695,7 +725,10 @@ def headers():
              ("R6", "ADC_SDA1", "+3V3", "I2C pull-up, ADC group 1"),
              ("R7", "ADC_SDA2", "+3V3", "I2C pull-up, ADC group 2"),
              ("R8", "ADC_SDA3", "+3V3", "I2C pull-up, ADC group 3"),
-             ("R9", "ADC_SDA4", "+3V3", "I2C pull-up, ADC group 4")]
+             ("R9", "ADC_SDA4", "+3V3", "I2C pull-up, ADC group 4"),
+             ("R10", "TEMP_SDA", "+3V3", "I2C pull-up, temperature sensors"),
+             ("R11", "TEMP_ALERT", "+3V3", "open-drain ALERT of the four TMP1075")]
+    i2c = {"ADC_SCL", "ADC_SDA1", "ADC_SDA2", "ADC_SDA3", "ADC_SDA4", "TEMP_SDA"}
     s.note("Idle pulls (FPGA unconfigured), 10 k; I2C pull-ups 2.2 k (run the bus at 100 kHz). TX_SCK, TX_LATCH, "
            "ADC_BCLK, ADC_FSYNC and MIC_CLK_IN are pulled down in their clk_buf.", 30.48, 236.22)
     # Ribbon end (sim/clock_si_in.cir, clock_si_drive.cir): with the FPGA at DRIVE 4 (~80 ohm, near source match)
@@ -704,8 +737,8 @@ def headers():
     s.note("FPGA ribbon outputs: DRIVE 4, SLEW SLOW (near source-matched to the 100-ohm ribbon, "
            "sim/reports/clock_si_drive.md): no termination parts needed.", 30.48, 176.53)
     for k, (ref, net, rail, _why) in enumerate(pulls):
-        x = 50.8 + 40.64 * k
-        s.part("Device:R", ref, x, 256.54, "2.2k 1%" if "ADC_S" in net and net != "ADC_SHDNZ" else "10k 1%", R0603)
+        x, y = 50.8 + 40.64 * (k % 9), 256.54 + 22.86 * (k // 9)   # 9 per row
+        s.part("Device:R", ref, x, y, "2.2k 1%" if net in i2c else "10k 1%", R0603)
         if rail == "GND":
             s.glb(net, f"{ref}.1", shape="input")
             s.pwr("GND", f"{ref}.2")
@@ -721,12 +754,14 @@ def headers():
 # -> rail with test point, LED (not on the analog LDO outputs) and PWR_FLAG.
 # =====================================================================================
 R1206 = "Resistor_SMD:R_1206_3216Metric"
+R2512 = "Resistor_SMD:R_2512_6332Metric"
 C1210 = "Capacitor_SMD:C_1210_3225Metric"
 LEDFP = "LED_SMD:LED_0603_1608Metric"
 TPFP = "TestPoint:TestPoint_Pad_D1.5mm"
 JPFP = "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
 L6045 = "Inductor_SMD:L_Sunlord_SWPA6045S"
 L8040 = "Inductor_SMD:L_Bourns_SRN8040TA"
+L1040 = "Inductor_SMD:L_Sunlord_MWSA1004S"
 SMA = "Diode_SMD:D_SMA"
 PITCH = 20.32
 
@@ -765,7 +800,7 @@ def power():
             for line in textwrap.wrap(n, int((w - 5.08) / 1.65)):
                 s.note(line, ox, yy)
                 yy += 4.32
-        return ox, oy
+        return ox, oy + CIRCUIT_SHIFT.get(key, 0)   # the circuit starts below the notes
 
     def v(kind, ref, x, ytop, val, fp, k_top=False):
         """Upright part with its top pin at (x, ytop). Returns (top pin, bottom pin).
@@ -825,16 +860,13 @@ def power():
             s.sym("GND", bot)
 
     # ---- A. 12 V input ---------------------------------------------------------------------
-    ox, oy = box("A", "1. 12 V INPUT: jack J9501 -> TPS26600 eFuse U9508 -> polyfuse F9501 -> VIN",
-                 "eFuse U9508 (resettable, auto-retry): rated +-60 V (reverse polarity), on above 8.8 V, off above "
-                 "13.8 V (LM2731 input limit 14 V), current limit 1.6 A. Polyfuse F9501 (2 A) backs it up. "
-                 "C9545 - L9505 - C9501 keep the switchers' ripple off the cable.",
-                 "UVLO/OVP divider R9522 / R9523 / R9524 (100k / 5.6k / 10k). ILIM R9525 7.5k = 1.6 A. dVdT C9543 "
-                 "22 nF: 5 V/ms soft start. IMON R9526 15k = 1.08 V/A (TP9514). FLT low = fault (TP9515). "
-                 "MODE open = auto-retry, SHDN open = on.",
-                 "RTN (pin 8, PowerPad) and the support parts sit on EFUSE_RTN, apart from GND: the chip's reverse-"
-                 "polarity block is between RTN and GND (tying them disables it). Board: an RTN copper island under "
-                 "U9508, clear of the GND planes.")
+    ox, oy = box("A", "1. 12 V INPUT AND PROTECTION: jack J9501 -> eFuse U9508 -> fuse F9501 -> filter -> VIN",
+                 "Makes VIN, the protected 12 V that feeds the +5V buck (2) and the VDRV boost (4). The eFuse U9508 is "
+                 "an electronic switch: it turns on only between 8.8 V and 13.8 V (divider R9522 - R9524), raises VIN "
+                 "gently at 5 V/ms (C9543), limits the current to 1.6 A (R9525) and blocks a reversed adapter. After "
+                 "any fault it stays off until the adapter is re-plugged. F9501 (2 A resettable fuse) backs it up. "
+                 "L9505 with C9545 / C9501 keeps switching noise off the cable. The eFuse's parts go to EFUSE_RTN, its "
+                 "own ground (pin 8), not to GND.")
     ry = oy + 30.48
     ux = ox + 86.36                                                              # eFuse centre
     s.field_ov.append("J1=-7.62,-7.62,-7.62,-5.08")
@@ -873,7 +905,14 @@ def power():
     s.netname("VIN_JACK", r27t)
     s.poly("U8.10", r26t, tp("TP14", ux + 66.04, ry + 15.24, "IMON"))
     f1, f2 = h("F", "F1", ux + 73.66, ry, "SMD1812P200TF16", "Fuse:Fuse_1812_4532Metric")
-    s.poly("U8.15", f1)
+    d14k, d14a = v("D", "D14", ux + 68.58, ry, "SS14", SMA, k_top=True)        # K eFuse OUT, anode GND
+    s.sym("GND", d14a)
+    s.field_ov.append("D14=-11.43,-0.64,-11.43,1.91")                             # text left, clear of F9501
+    s.poly("U8.15", d14k, f1)
+    for i, line in enumerate(textwrap.wrap(
+            "Test: VIN 12 V at TP9501, LED D9502 on. TP9515 (FLT): high = OK, low = eFuse fault. TP9514 (IMON): "
+            "1.08 V per amp. D9514 absorbs the kick when the eFuse switches off.", 46)):
+        s.note(line, ux + 76.2, ry + 25.4 + 4.32 * i)
     s.netname("VIN_PROT", (ux + 60.96, ry))
     # input filter: keeps the switchers' input ripple off the 12 V cable (C45 - L5 - C1, C1's ESR damps it)
     caps_to_gnd(("C", "C45", ux + 91.44, ry, "10u 50V X7R 1210", C1210))
@@ -887,10 +926,13 @@ def power():
     s.sym("VIN", (ux + 152.4, ry))
 
     # ---- B. +5V: TPS54302 buck --------------------------------------------------------------
-    ox, oy = box("B", "2. +5V: TPS54302 buck U9501 (TI reference design), 3 A",
-                 "Vout = 0.596 V x (1 + 75k/10k) = 5.07 V (R9504 / R9505). EN UVLO about 7.3 V (R9502 / R9503). "
-                 "Load about 1.6 A. The switching loop C9503 - U9501 - L9501 is kept tight on the board. "
-                 "R9528 + C9546: switch-node snubber, DNP (fit only if the switch node rings).")
+    ox, oy = box("B", "2. +5V: TPS54302 step-down (buck) converter U9501, VIN -> 5.07 V, 3 A max",
+                 "Makes +5V for everything except the TX drivers: the +3V3, 3V3_MIC and +3V3A regulators, the ±6V5 "
+                 "converters of the receivers, and the logic; about 2 A. U9501 switches VIN at 400 kHz into L9501; "
+                 "C9506 - C9508 and C9557 smooth the output. Output set by R9504 / R9505: 0.596 V x (1 + 75k / 10k) = "
+                 "5.07 V. R9502 / R9503 keep it off until VIN passes 7.3 V; it then ramps up over 5 ms. 5V_REG also "
+                 "switches on the VDRV boost (4).",
+                 "Test: +5V at TP9502, LED D9503 on. Cut JP9501 to disconnect every +5V load and test the buck alone.")
     ry = oy + 30.48
     s.field_ov.append("U1=-10.16,-10.16,-10.16,-7.62")
     s.part("Regulator_Switching:TPS54302", "U1", ox + 58.42, ry + 2.54, "TPS54302DDCR",
@@ -909,7 +951,7 @@ def power():
     c5t, c5b = v("C", "C5", ox + 76.2, ry - 7.62, "100n 16V X7R", C0603)       # BOOT
     s.poly("U1.6", (ox + 71.12, None), (None, ry - 7.62), c5t)
     s.poly(c5b, (None, ry + 2.54))
-    l1a, l1b = h("L", "L1", ox + 81.28, ry + 2.54, "10u Isat>=5A", L8040)
+    l1a, l1b = h("L", "L1", ox + 81.28, ry + 2.54, "10u Isat>=8A", L1040)
     snubber("R28", "C46", (ox + 80.01, ry + 2.54), ox + 80.01, ry - 12.7)            # SW_5V
     s.poly("U1.2", (ox + 76.2, ry + 2.54), l1a)                                 # SW
     s.netname("SW_5V", (ox + 74.93, ry + 2.54), 180)
@@ -920,9 +962,12 @@ def power():
     r5t, r5b = v("R", "R5", ox + 96.52, yo + 12.7, "10k 1%", R0603)
     s.poly(r4b, r5t)
     s.sym("GND", r5b)
-    caps_to_gnd(("C", "C6", ox + 121.92, yo, "22u 16V X5R 1206", C1206), ("C", "C7", ox + 134.62, yo, "22u 16V X5R 1206", C1206))
+    # three 22 uF (TI's table: 44 uF): the third holds a 1.5 A load step within 5 % with the ceramics at 60 % of
+    # their value (DC bias, tolerance); TI's transient sizing 2 x dI / (fsw x dV) asks for 30 uF effective
+    caps_to_gnd(("C", "C6", ox + 119.38, yo, "22u 16V X5R 1206", C1206), ("C", "C7", ox + 127.0, yo, "22u 16V X5R 1206", C1206),
+                ("C", "C57", ox + 134.62, yo, "22u 16V X5R 1206", C1206))
     ja, jb = jp("JP1", ox + 144.78, yo, "+5V")
-    s.poly(l1b, r4t, c8t, "C6.1", "C7.1", ja)
+    s.poly(l1b, r4t, c8t, "C6.1", "C7.1", "C57.1", ja)
     s.poly(c8b, r4b)
     s.poly(r4b, (ox + 73.66, None), (None, ry + 5.08), "U1.4")                  # FB
     s.netname("FB_5V", (ox + 73.66, yo + 7.62))
@@ -932,22 +977,26 @@ def power():
     s.sym("+5V", (ox + 210.82, yo))
 
     # ---- G. ground test points --------------------------------------------------------------------
-    ox, oy = box("G", "GROUND TEST POINTS", "One GND net and plane (inner layers In1, In2). Scope-ground "
-                 "test points: TP9509 / TP9510 at the power supply, TP9516 - TP9519 spread over the board (ADC "
-                 "row, both array sides, TX row). Power tree and bring-up checklist: Power 2.")
+    ox, oy = box("G", "HOW TO READ THESE SHEETS; GROUND TEST POINTS",
+                 "Power 1 (this sheet): sections 1-5. Power 2: sections 6-8, the power tree and the first power-up "
+                 "steps. Buck = switching step-down converter, boost = step-up, LDO = linear regulator (quiet; burns "
+                 "the voltage drop as heat). A rail name ending _REG is the regulator side of a 'cut to isolate' "
+                 "jumper (JP), the plain name is the load side. Crossed-out parts are not fitted (DNP). Every rail has "
+                 "a test point (TP); all but the analog rails have a green LED. Scope ground: TP9509, TP9510 here; "
+                 "TP9516 - TP9519 over the board.")
     s.sym("GND", *(tp(f"TP{n}", ox + 7.62 + 15.24 * (k % 4), oy + 38.1 + 17.78 * (k // 4), "GND")
                    for k, n in enumerate((9, 10, 16, 17, 18, 19))), flag(ox + 53.34, oy + 55.88))
 
     # ---- C. +-6V5: TPS61085 boost + LMR33630B inverting buck-boost ---------------------------------------
-    ox, oy = box("C", "6. +-6V5: TPS61085 boost U9502 (+6V5) and LMR33630B inverting buck-boost U9509 (-6V5), "
-                 "from +5V (feed the analog LDOs only)",
-                 "+6V5: TPS61085 (SLVS859B) at 650 kHz (FREQ = GND): 1.238 V x (1 + 63.4k/15k) = 6.47 V; COMP 18k + "
-                 "2.2 nF (eq. 9); L9502 10 uH, Isat 5 A > 3.2 A max switch limit. -6V5: LMR33630B (SNVSAN3F, 1.4 MHz) "
-                 "as an inverting buck-boost (TI SNVA856): -1.0 V x (1 + 82k/15k) = -6.47 V; L9503 4.7 uH, Isat 5.5 A > "
-                 "5.05 A max limit; inductor peak about 1.0 A.",
-                 "U9509's GND, pad, VCC cap C9509 and input cap C9520 are on -6V5_REG (on the board too: its copper is "
-                 "not GND). D9506 clamps -6V5_REG at power-up (SNVA856 7.4). L9506 + C9555, damped by R9534 + C9556: "
-                 "post filter after the feedback point. Snubbers and C9510 (CFF): DNP.")
+    ox, oy = box("C", "6. ±6V5 PRE-REGULATORS: TPS61085 boost U9502 (+6V5) and LMR33630B inverting converter U9509 (-6V5), "
+                 "from +5V",
+                 "Make +6V5 and -6V5, the raw supplies of the receivers' low-noise regulators (7); nothing else uses "
+                 "them. +6V5: U9502 steps +5V up through L9502 and D9504; output set by R9508 / R9509: 1.238 V x (1 + "
+                 "63.4k / 15k) = 6.47 V; R9507 + C9513 tune its control loop. -6V5: U9509 is a buck converter wired to "
+                 "invert, through L9503; output set by R9511 / R9512: -1.0 V x (1 + 82k / 15k) = -6.47 V. Its ground "
+                 "pins, pad, C9509 and C9520 sit on -6V5_REG, not GND (on the board too). D9506 stops -6V5 swinging "
+                 "positive at power-up. L9506 + C9555 (damped by R9534 + C9556) filter its ripple.",
+                 "Test: TP9503 (+6V5) and TP9504 (-6V5), LEDs D9505 / D9507. Cut JP9505 / JP9506 to isolate a rail.")
     # +6V5 boost (top row): +5V -> L2 -> SW -> D4 -> 6V5_REG
     cx, cy = ox + 55.88, oy + 40.64
     yi, ysw = oy + 27.94, oy + 35.56                                             # +5V rail, switch row
@@ -1027,7 +1076,9 @@ def power():
     s.netname("FB_M6V5", (ox + 96.52, cy + 2.54), 180)
     caps_to_gnd(*[("C", ref, ox + x, yo, "10u 25V X7R 1206", C1206)
                   for ref, x in (("C21", 116.84), ("C22", 127.0), ("C53", 137.16), ("C54", 147.32))])
-    d6a, d6k = v("D", "D6", ox + 157.48, yo, "SS14", SMA)                       # clamp: anode -6V5_REG, K GND
+    # rail clamps D6, D12, D13: SS54 (5 A die, about 0.15 V at 0.1 A) rather than SS14, so they hold a dead rail
+    # well inside the LDOs' 0.3 V reverse rating (sim: SS14 left 14-20 mV of margin)
+    d6a, d6k = v("D", "D6", ox + 157.48, yo, "SS54", SMA)                       # clamp: anode -6V5_REG, K GND
     s.sym("GND", d6k)
     l6a, l6b = h("L", "L6", ox + 172.72, yo, "4.7u Isat>=5A", L6045)            # post filter
     s.poly(r12b, "C21.1", "C22.1", "C53.1", "C54.1", flag(ox + 152.4, yo), d6a, l6a)  # flag: U9509's GND is this
@@ -1053,11 +1104,13 @@ def power():
         snubber(rref, cref, (ox + 195.58, ysn), ox + 195.58, ysn)
 
     # ---- D. analog LDOs ------------------------------------------------------------------------
-    ox, oy = box("D", "7. +-5VA: low-noise LDOs LP38798 U9503 / TPS7A3301 U9504",
-                 "+5VA = 1.2 V x (1 + 47.5k/15k) = 5.00 V (LP38798 typical application). CP 10 nF X7R: charge-pump "
-                 "storage. EN = 100k/100k from IN = 3.2 V (must stay below VIN - VDO, so not tied to IN). "
-                 "-5VA = -1.176 V x (1 + 715k/220k) = -5.00 V.",
-                 "Load: 64 x OPA1678 (4 mA per channel), about 0.3 A on each rail. Analog rails: no LEDs.")
+    ox, oy = box("D", "7. ±5VA: low-noise LDOs LP38798 U9503 (+5VA), TPS7A3301 U9504 (-5VA)",
+                 "Make the clean ±5 V supplies of the 64 receiver op-amps (OPA1678), about 0.3 A on each rail. The "
+                 "linear regulators remove the ±6V5 converters' switching ripple. +5VA = 1.2 V x (1 + 47.5k / 15k) = "
+                 "5.00 V (R9532 / R9533); -5VA = -1.176 V x (1 + 715k / 220k) = -5.00 V (R9514 / R9515). R9537 / R9538 "
+                 "hold U9503's enable at 3.2 V; C9526 is its charge-pump capacitor.",
+                 "No LEDs on these rails (their current would add noise). Test: TP9505 / TP9506; cut JP9502 / JP9503 "
+                 "to isolate.")
     cx, cy = ox + 40.64, oy + 40.64
     ry = cy - 15.24
     # LP38798 (datasheet SNOSCT6F, Figure 40): IN 1-3 and OUT 10-12 stacked in the symbol
@@ -1089,7 +1142,12 @@ def power():
     s.poly(r32b, r33t)                                                           # FB node between R1 and R2
     s.poly("U3.8", (cx + 17.78, None), (None, cy + 10.16), r32b)
     s.sym("GND", r33b)
-    s.poly(j2b, tp("TP5", cx + 71.12, ry, "+5VA"), flag(cx + 83.82, ry), (cx + 96.52, ry))
+    d12k, d12a = v("D", "D12", cx + 88.9, ry, "SS54", SMA, k_top=True)          # clamp: K +5VA, anode GND
+    s.sym("GND", d12a)
+    s.poly(j2b, tp("TP5", cx + 71.12, ry, "+5VA"), flag(cx + 83.82, ry), d12k, (cx + 96.52, ry))
+    for i, line in enumerate(textwrap.wrap(
+            "D9512 / D9513 keep each rail from being pulled past GND while the other is up (start-up, power-down, a cut jumper): the op-amps draw their current from rail to rail.", 34)):
+        s.note(line, cx + 53.34, cy + 2.54 + 4.32 * i)
     s.sym("+5VA", (cx + 96.52, ry))
     cx, cy = ox + 40.64, oy + 81.28
     ry = cy - 5.08
@@ -1118,12 +1176,15 @@ def power():
     s.poly("U4.3", r14b, c29b)                                                   # FB
     s.netname("FB_M5VA", r14b, 180)
     s.netname("-5VA_REG", "C30.1")
-    s.poly(j3b, tp("TP6", cx + 81.28, ry, "-5VA"), flag(cx + 93.98, ry), (cx + 106.68, ry))
+    d13a, d13k = v("D", "D13", cx + 88.9, ry, "SS54", SMA)                       # clamp: anode -5VA, K GND
+    s.sym("GND", d13k)
+    s.poly(j3b, tp("TP6", cx + 81.28, ry, "-5VA"), d13a, flag(cx + 93.98, ry), (cx + 106.68, ry))
     s.sym("-5VA", (cx + 106.68, ry))
 
     # ---- H. 3V3_MIC --------------------------------------------------------------------------------
-    ox, oy = box("H", "5. 3V3_MIC: mic supply", "Ferrite-filtered +3V3 for the 8 MEMS mics. "
-                 "Remove FB9501 to isolate.")
+    ox, oy = box("H", "5. 3V3_MIC: filtered +3V3 for the 8 MEMS microphones",
+                 "Ferrite bead FB9501 and C9538 keep the logic noise on +3V3 out of the microphones' supply. Test: "
+                 "TP9511, LED D9511. Remove FB9501 to disconnect the microphones.")
     ry = oy + 25.4
     fa, fb_ = h("FB", "FB1", ox + 15.24, ry, "600R@100MHz 0603", "Inductor_SMD:L_0603_1608Metric")
     caps_to_gnd(("C", "C38", ox + 33.02, ry, "10u 16V X5R", C0805))
@@ -1134,25 +1195,30 @@ def power():
     s.sym("3V3_MIC", (ox + 91.44, ry))
 
     # ---- E. VDRV ----------------------------------------------------------------------------------
-    ox, oy = box("E", "4. VDRV 15 V: LM2731X boost U9505 from VIN",
-                 "1.23 V x (1 + 150k/13k) = 15.4 V (R9517 / R9518). Load, all 64 elements in CW at 40 kHz: about "
-                 "0.24 A (sim/reports/tx_cw.md). Remove the J9502 shunt to unpower every TX driver. "
-                 "R9531 + C9549: switch-node snubber, DNP (fit only if the switch node rings). C9550 100 uF "
-                 "electrolytic: damped bulk on VIN at the power row, the far end of the 280 mm feed from the jack "
-                 "(its ESR damps the feed inductance against the ceramic input caps; keeps the switchers' ripple "
-                 "current local).")
-    cx, cy = ox + 45.72, oy + 33.02
+    ox, oy = box("E", "4. VDRV 15 V: LM2731 step-up (boost) converter U9505, VIN -> 15.4 V, for the TX drivers",
+                 "Makes VDRV, the supply of the 32 gate drivers that drive the transducers: up to 0.24 A with all 64 "
+                 "elements in continuous wave. U9505 switches L9504 to raise the voltage; D9508 passes the energy to "
+                 "the output. Output set by R9517 / R9518: 1.23 V x (1 + 150k / 13k) = 15.4 V. R9516 / R9536 switch it "
+                 "on only after +5V is up, so the eFuse has finished starting. R9535 limits the surge into a shorted "
+                 "VDRV. C9550 is bulk storage on VIN at the end of its long track.",
+                 "Test: 15.4 V on J9502 pin 1 (before the shunt) or TP9507 (after it), LED D9509. Remove the J9502 "
+                 "shunt to unpower every TX driver.")
+    cx, cy = ox + 45.72, oy + 45.72                                            # below the notes
     ry = cy - 12.7
     s.field_ov.append("U5=7.62,10.16,7.62,12.7")
     s.part("Regulator_Switching:LM2731XMF", "U5", cx, cy, "LM2731XMF", "Package_TO_SOT_SMD:SOT-23-5")
-    caps_to_gnd(("C", "C31", ox + 12.7, ry, "10u 50V X7R 1210", C1210),
-                ("CP", "C50", ox + 19.05, ry, "100u 25V", "Capacitor_SMD:CP_Elec_8x10"))   # damped VIN bulk
-    r16t, r16b = v("R", "R16", cx - 20.32, ry, "51k 1%", R0603)
+    caps_to_gnd(("C", "C31", ox + 10.16, ry, "10u 50V X7R 1210", C1210),
+                ("CP", "C50", ox + 20.32, ry, "100u 25V", "Capacitor_SMD:CP_Elec_8x10"))   # damped VIN bulk
+    # SHDN divider from 5V_REG (+5V before JP9501): R16 hangs below the EN wire, its label pointing down, clear of VIN
+    r16t, r16b = v("R", "R16", cx - 25.4, cy + 2.54, "51k 1%", R0603)
+    r36t, r36b = v("R", "R36", cx - 15.24, cy + 2.54, "100k 1%", R0603)         # SHDN divider: 3.4 V
     l4a, l4b = h("L", "L4", cx, ry, "10u Isat>=2A", L6045)
     s.sym("VIN", (ox + 5.08, ry))
-    s.poly((ox + 5.08, ry), "C31.1", "C50.1", r16t, (cx - 12.7, ry), l4a)
+    s.poly((ox + 5.08, ry), "C31.1", "C50.1", (cx - 12.7, ry), l4a)
+    s.lbl("5V_REG", r16b)                                                        # +5V before JP9501
+    s.sym("GND", r36b)
     s.poly((cx - 12.7, ry), (None, cy - 2.54), "U5.5")                           # VIN
-    s.poly(r16b, (None, cy + 2.54), "U5.4")                                       # EN
+    s.poly(r16t, r36t, "U5.4")                                                    # EN (SHDN)
     s.netname("EN_VDRV", (cx - 20.32, cy + 2.54))
     s.sym("GND", "U5.2")
     s.poly(l4b, (None, cy - 2.54))                                                # SW: L4 down to the SW pin
@@ -1167,23 +1233,28 @@ def power():
     s.sym("GND", r18b)
     caps_to_gnd(("C", "C33", cx + 53.34, cy - 2.54, "10u 50V X7R 1210", C1210),
                 ("C", "C34", cx + 66.04, cy - 2.54, "10u 50V X7R 1210", C1210))
-    s.part("Connector_Generic:Conn_01x02", "J2", cx + 81.28, cy - 2.54, "TX power (shunt)",
+    # R35 damps a VDRV short: without it the VIN capacitors empty through L4 and D8 into the short, under-damped,
+    # and L4's current drives VIN to -1.1 V (TPS54302 / LM2731 VIN minimum -0.3 V); with 0.47 ohm VIN stays above
+    # 0 V (PSpice vd_short, 2026-11-30). One 16 mJ pulse: metal-alloy 2512. Costs 0.11 V and 27 mW at 0.24 A.
+    r35a, r35b = h("R", "R35", cx + 72.39, cy - 2.54, "0.47 3W 2512 alloy", R2512)
+    s.part("Connector_Generic:Conn_01x02", "J2", cx + 91.44, cy - 2.54, "TX power (shunt)",
            "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
-    s.poly(d8k, r17t, c32t, "C33.1", "C34.1", "J2.1")
+    s.poly(d8k, r17t, c32t, "C33.1", "C34.1", r35a)
+    s.poly(r35b, "J2.1")
     s.poly("U5.3", (cx + 22.86, None), (None, cy + 5.08), r17b, c32b)          # FB
     s.netname("FB_VDRV", (cx + 22.86, cy + 5.08), 180)
     s.netname("VDRV_REG", "C33.1")
     caps_to_gnd(("CP", "C35", cx + 86.36, cy + 10.16, "47u 35V", "Capacitor_SMD:CP_Elec_6.3x7.7"))
     r19 = led("R19", "D9", cx + 99.06, cy + 10.16, "15k 1%", "VDRV")
-    s.poly("J2.2", (cx + 73.66, None), (None, cy + 10.16), "C35.1", r19, tp("TP7", cx + 116.84, cy + 10.16, "VDRV"),
+    s.poly("J2.2", (cx + 83.82, None), (None, cy + 10.16), "C35.1", r19, tp("TP7", cx + 116.84, cy + 10.16, "VDRV"),
            flag(cx + 129.54, cy + 10.16), (cx + 139.7, cy + 10.16))
     s.sym("VDRV", (cx + 139.7, cy + 10.16))
 
     # ---- F. +3V3 -----------------------------------------------------------------------------------
-    ox, oy = box("F", "3. +3V3: TLV75733P LDO U9506 from +5V",
-                 "1 A, stable with ceramic caps. Load < 0.15 A: ADC IOVDD, clock buffers, logic, mics. "
-                 "C9551 100 uF electrolytic: damped bulk at the end of the 300 mm +5V run from the buck, for "
-                 "both top LDOs (U9506, U9507).")
+    ox, oy = box("F", "3. +3V3: TLV75733P linear regulator (LDO) U9506, +5V -> 3.3 V",
+                 "Makes +3V3 for the logic: ADC digital I/O, clock buffers, the other logic, and the mics (through 5). "
+                 "Load under 0.15 A (part rated 1 A). C9551 (100 uF) is bulk storage at the end of the long +5V track "
+                 "from the buck, shared with the +3V3A regulator. Test: TP9508, LED D9510; cut JP9504 to isolate.")
     cx, cy = ox + 33.02, oy + 30.48
     ry = cy - 2.54
     s.field_ov.append("U6=-7.62,-10.16,-7.62,-7.62")
@@ -1204,10 +1275,12 @@ def power():
     s.sym("+3V3", (cx + 91.44, ry))
 
     # ---- I. +3V3A ----------------------------------------------------------------------------------
-    ox, oy = box("I", "8. +3V3A: TPS7A8400A low-noise LDO U9507 from +5V",
-                 "AVDD of the 16 ADCs (analog rail: no LED). ANY-OUT 0.8 + 1.6 + 0.8 + 0.1 = 3.3 V (datasheet "
-                 "Figure 8-2), SNS to OUT, C_FF 10 nF FB-OUT, BIAS open (VIN > 2.2 V). Output needs >= 47 uF. "
-                 "Load about 0.45 A (0.8 A design worst case); 0.8 W in the LDO, thermal vias under the pad.")
+    ox, oy = box("I", "8. +3V3A for the ADCs: TPS7A8400A low-noise LDO U9507",
+                 "Makes +3V3A, the analog supply (AVDD) of the 16 ADCs: about 0.45 A, 0.8 A worst case, so U9507 burns "
+                 "up to 0.8 W (thermal vias under its pad). Output = 0.8 V plus the pins tied to GND: 1.6 V + 0.8 V + "
+                 "0.1 V = 3.3 V. C9542 sets the soft start and filters the reference; C9552 lowers the noise; the "
+                 "output needs at least 47 uF (C9540, C9541). No LED (analog rail). Test: TP9512; cut JP9507 to "
+                 "isolate.")
     cx, cy = ox + 40.64, oy + 43.18
     ry = cy - 17.78                                                              # room for U7's fields above it
     # TPS7A8400A (datasheet SBVS291C): IN 15-17, OUT 1/19/20, GND 8/18/pad stacked in the symbol
@@ -1235,26 +1308,30 @@ def power():
     s.sym("+3V3A", (cx + 96.52, ry))
 
     # ---- N. power tree and bring-up --------------------------------------------------------------
-    box("N", "POWER TREE, BRING-UP",
-        "Power 1: sections 1-5 (input, +5V, +3V3, VDRV, 3V3_MIC) and the ground test points. "
-        "Power 2: sections 6-8 (+-6V5, +-5VA, +3V3A).",
-        "1. 12 V jack J9501 -> eFuse U9508 -> F9501 -> VIN.",
-        "2. VIN -> buck U9501 -> +5V.   4. VIN -> boost U9505 -> VDRV.",
-        "3. +5V -> LDO U9506 -> +3V3 -> 5. FB9501 -> 3V3_MIC.",
-        "6. +5V -> U9502 -> +6V5, +5V -> U9509 -> -6V5 -> 7. LDOs U9503 / U9504 -> +-5VA (receivers).",
-        "8. +5V -> LDO U9507 -> +3V3A (ADC AVDD).",
-        "First power-up: J9502 shunt off, bench supply 12 V limited to 0.3 A. Expect at the test points:",
-        "VIN 12 V, +5V 5.07 V, +3V3 3.30 V, 3V3_MIC 3.3 V,",
-        "+6V5 6.47 V, -6V5 -6.47 V, +5VA 5.00 V,",
-        "-5VA -5.00 V, +3V3A 3.30 V.",
-        "IMON (TP9514) 1.08 V per A in. FLT (TP9515) high (low = eFuse fault).",
-        "Then fit the J9502 shunt: VDRV 15.4 V.",
-        "A wrong rail: cut its jumper, measure the regulator side (*_REG) and the load side apart.")
+    box("N", "POWER TREE, FIRST POWER-UP",
+        "What feeds what (section numbers in brackets):",
+        "12 V jack J9501 -> eFuse U9508 -> VIN (1)",
+        "VIN -> buck U9501 -> +5V (2)",
+        "VIN -> boost U9505 -> VDRV, TX drivers (4)",
+        "+5V -> LDO U9506 -> +3V3, logic (3)",
+        "+3V3 -> FB9501 -> 3V3_MIC, mics (5)",
+        "+5V -> U9502 / U9509 -> ±6V5 (6)",
+        "±6V5 -> LDOs U9503 / U9504 -> ±5VA, receivers (7)",
+        "+5V -> LDO U9507 -> +3V3A, ADCs (8)",
+        "",
+        "FIRST POWER-UP (more in the power plan, section 7)",
+        "1. Shunt J9502 off; jumpers JP9501 - JP9507 cut. Bench supply 12 V, limit 0.3 A. Check VIN 12 V "
+        "(TP9501), TP9515 high (low = eFuse fault), TP9514 = 1.08 V per A drawn.",
+        "2. Bridge JP9501: +5V 5.07 V (TP9502). Raise the limit to 2 A.",
+        "3. Bridge one jumper at a time and check each rail: +3V3 3.30 V, 3V3_MIC 3.3 V, +3V3A 3.30 V, +6V5 "
+        "6.47 V, -6V5 -6.47 V, +5VA 5.00 V, -5VA -5.00 V.",
+        "4. VDRV 15.4 V on J9502 pin 1; then fit the shunt.",
+        "A wrong rail: cut its jumper, measure the regulator side (_REG) and the load side separately.")
     for sh in sheets.values():
         sh.build()
 
 
-SHEETS = {"adc": adc, "tx_group": tx_group, "en_buf": en_buf, "clk_buf": clk_buf, "mic": mic,
+SHEETS = {"adc": adc, "tx_group": tx_group, "en_buf": en_buf, "clk_buf": clk_buf, "mic": mic, "temp": temp,
           "headers": headers, "power": power}
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+* l3a_off: Power-down as on the board: after the soft start, the buck stops at 150 ms and +5V decays through the rest of its load (1.2 A) and capacitance (the buck's 44 uF and the 100 uF C9551).
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+.LIB "C:/cds_spb_home/cdssetup/pspTILibDir/TPS7A84_TRANS.LIB"
+.MODEL DIDEAL D(IS=1E-3 N=0.1 RS=1M)  ; near-ideal diode (20 mV at 2 A): a supply that cannot sink
+* ---- kicad/power_analog.kicad_sch, sections I
+C_C9539 P5V 0 10u
+C_C9540 3V3A_REG 0 47u
+C_C9541 3V3A_REG 0 10u
+C_C9542 Net__U9507_NR_SS_ 0 1u
+C_C9552 3V3A_REG Net__U9507_FB_ 10n
+R_JP9507 3V3A_REG P3V3A 1m
+X_U9507 U9507_BIAS P5V Net__U9507_FB_ U9507_PG 3V3A_REG U9507_200mV U9507_400mV 0 Net__U9507_NR_SS_ 0 U9507_50mV 0 0 3V3A_REG 3V3A_REG 3V3A_REG P5V P5V P5V 0 0 TPS7A84_TRANS
+RNC_U9507_BIAS U9507_BIAS 0 100MEG
+RNC_U9507_PG U9507_PG 0 100MEG
+RNC_U9507_200mV U9507_200mV 0 100MEG
+RNC_U9507_400mV U9507_400mV 0 100MEG
+RNC_U9507_50mV U9507_50mV 0 100MEG
+* ---- testbench (sources, loads, fault switch)
+VSUP VSUP_S 0 PWL(0 5.07 0.15 5.07 0.15001 0)
+DVSUP VSUP_S P5V DIDEAL
+RREST_VSUP P5V 0 4.2
+CREST_VSUP P5V 0 144u
+RLOAD P3V3A 0 4.125
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 153m 0 10u
+.PROBE/CSDF V([P5V]) V([P3V3A]) V([3V3A_REG])
+.END

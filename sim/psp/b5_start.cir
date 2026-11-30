@@ -1,0 +1,11 @@
+* b5_start: Start-up at the full 1.99 A load, VIN rising in 1 ms: soft start, overshoot, inductor peak.
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+* ---- kicad/power.kicad_sch, sections B
+* ---- testbench (sources, loads, fault switch)
+VSUP VIN 0 PWL(0 0 0.001 12)
+RLOAD P5V 0 2.55
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 9m 0 10u
+.PROBE/CSDF V([P5V]) I(L_L9501) I(VSUP)
+.END

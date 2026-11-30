@@ -1,0 +1,20 @@
+{
+ "name": "b5_step_lo",
+ "ok": false,
+ "error": "ERROR(ORPSIM-15090): PROBE device L_L9501 is undefined; ERROR(ORPSIM-15140): Node 5V_REG is undefined; ERROR(ORPSIM-15140): Node FB_5V is undefined; ERROR(ORPSIM-15142): Node 5V_REG is floating; ERROR(ORPSIM-15142): Node FB_5V is floating",
+ "seconds": 15.6,
+ "digest": "d012d7b45f5b203d98cc904e9d09496832e9084a056c2f5d01ba3fa8b0afadfa",
+ "proof": {
+  "parts": 0,
+  "left_out": [],
+  "errors": [],
+  "testbench": [
+   "VSUP VIN 0 11.4",
+   "RLOAD P5V 0 10.1",
+   "ISTEP P5V 0 PWL(0 0 0.001 0 0.00100149 1.49 0.0016 1.49 0.00160149 0)"
+  ],
+  "elements": {}
+ },
+ "models": [],
+ "points": 0
+}

@@ -1,0 +1,21 @@
+{
+ "name": "b5_short",
+ "ok": false,
+ "error": "ERROR(ORPSIM-15090): PROBE device L_L9501 is undefined; ERROR(ORPSIM-15140): Node 5V_REG is undefined; ERROR(ORPSIM-15140): Node FB_5V is undefined; ERROR(ORPSIM-15142): Node 5V_REG is floating; ERROR(ORPSIM-15142): Node FB_5V is floating",
+ "seconds": 15.5,
+ "digest": "d34f002a36aeb1f26548129d4524c4c6ea5c0c1b443c09c738c76a260f7492e6",
+ "proof": {
+  "parts": 0,
+  "left_out": [],
+  "errors": [],
+  "testbench": [
+   "VSUP VIN 0 12",
+   "RLOAD P5V 0 2.55",
+   "SSHORT P5V 0 SCTL 0 SSHORT",
+   "VSCTL SCTL 0 PWL(0 0 0.001 0 0.001001 1)"
+  ],
+  "elements": {}
+ },
+ "models": [],
+ "points": 0
+}

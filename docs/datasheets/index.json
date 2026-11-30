@@ -11,7 +11,7 @@
   ]
  },
  "C106027": {
-  "date": "2026-11-28",
+  "date": "2026-11-30",
   "file": "C1206X106K025T_C106027.pdf",
   "maker": "IHHEC",
   "mpn": "C1206X106K025T",
@@ -219,6 +219,17 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/2d5a84d46878463b63938ddb4e9c2c31.pdf?productCode=C22434582",
   "used_as": [
    "12 V in (5.5x2.1)"
+  ]
+ },
+ "C22452": {
+  "date": "2026-11-30",
+  "file": "SS54_C22452.pdf",
+  "maker": "MDD(Microdiode Semiconductor)",
+  "mpn": "SS54",
+  "sha1": "d605e511253272a1d5acb68a8cc0dc46a832c69a",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/3d29bdcdc3c46ec127d6db22edd72e83.pdf?productCode=C22452",
+  "used_as": [
+   "SS54"
   ]
  },
  "C22775": {
@@ -496,6 +507,17 @@
    "1u 50V X7R"
   ]
  },
+ "C2864807": {
+  "date": "2026-11-30",
+  "file": "tmp1075.pdf",
+  "maker": "TI",
+  "mpn": "TMP1075",
+  "sha1": "dd7ffd60ae29e15decf95c77441675b75cbafd28",
+  "url": "https://www.ti.com/lit/ds/symlink/tmp1075.pdf",
+  "used_as": [
+   "TMP1075DGKR"
+  ]
+ },
  "C2876368": {
   "date": "2026-10-23",
   "file": "tlv320adc5140.pdf",
@@ -516,6 +538,17 @@
   "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/930/SPH0641LU4H-1.PDF",
   "used_as": [
    "SPH0641LU4H-1"
+  ]
+ },
+ "C2904267": {
+  "date": "2026-11-30",
+  "file": "HoJLR2512-3W-470mR-1_C2904267.pdf",
+  "maker": "Milliohm",
+  "mpn": "HoJLR2512-3W-470mR-1%",
+  "sha1": "0352d5b7f40334caceb2023cc97d9534a0d84fa3",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/bf6eace094b76bcd756cc1a79c576936.pdf?productCode=C2904267",
+  "used_as": [
+   "0.47 3W 2512 alloy"
   ]
  },
  "C294509": {
@@ -562,17 +595,6 @@
    "TPS54302DDCR"
   ]
  },
- "C319199": {
-  "date": "2026-11-28",
-  "file": "EMK316AB7106KL-T_C319199.pdf",
-  "maker": "Taiyo Yuden",
-  "mpn": "EMK316AB7106KL-T",
-  "sha1": "2164c0c3c2db03865aeb767969eec13267709e6c",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/5394d578cc1605ac202c8ea2cce2cd67.pdf?productCode=C319199",
-  "used_as": [
-   "10u 16V X7R 1206"
-  ]
- },
  "C321989": {
   "date": "2026-10-24",
   "file": "RS-03K5623FT_C321950.pdf",
@@ -606,6 +628,17 @@
    "470p 50V C0G DNP"
   ]
  },
+ "C380363": {
+  "date": "2026-11-30",
+  "file": "TCC0603COG181J500CT_C376771.pdf",
+  "maker": "CCTC",
+  "mpn": "TCC1206X7R106K160HT",
+  "sha1": "fa1fe6bfa7556eba0879b3005ae279e34fbe5b7e",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/71a9f8eccc4da164324d4a716182c5e3.pdf?productCode=C380363",
+  "used_as": [
+   "10u 16V X7R 1206"
+  ]
+ },
  "C388002": {
   "date": "2026-10-23",
   "file": "0603B105K250CT_C388002.pdf",
@@ -615,6 +648,17 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/075a7e54e3698b3e27011665ed540992.pdf?productCode=C388002",
   "used_as": [
    "1u 16V X7R"
+  ]
+ },
+ "C408487": {
+  "date": "2026-11-29",
+  "file": "Sunlord_MWSA-S_series.pdf",
+  "maker": "Sunlord",
+  "mpn": "SUNLORD_MWSA-S_SERIES",
+  "sha1": "69bf29576032d44c4c680fc8e7b9c0020086588c",
+  "url": "https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/196/MWSA_2D00_S-series-of-SMD-Power-Inductor_2D00_1.pdf",
+  "used_as": [
+   "10u Isat>=8A"
   ]
  },
  "C412624": {

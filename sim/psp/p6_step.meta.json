@@ -1,0 +1,200 @@
+{
+ "name": "p6_step",
+ "ok": true,
+ "error": "",
+ "seconds": 341.2,
+ "digest": "6748b95c443cb63e1da59cbf12effbc997319cbc89fc8fca59d2a1ee95ad7981",
+ "proof": {
+  "parts": 15,
+  "left_out": [
+   [
+    "power_analog",
+    "C9547",
+    "470p 50V C0G DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power_analog",
+    "R9529",
+    "4.7 1% DNP",
+    "not fitted (DNP)"
+   ]
+  ],
+  "errors": [],
+  "testbench": [
+   "VSUP P5V 0 4.85",
+   "RLOAD P6V5 0 64.7",
+   "ISTEP P6V5 0 PWL(0 0 0.0015 0 0.00150023 0.23 0.0022 0.23 0.00220023 0)"
+  ],
+  "elements": {
+   "C9511": [
+    "power_analog",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9512": [
+    "power_analog",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "1u"
+   ],
+   "C9513": [
+    "power_analog",
+    "C",
+    [
+     "Net__C9513_Pad1_",
+     "0"
+    ],
+    "2.2n"
+   ],
+   "C9515": [
+    "power_analog",
+    "C",
+    [
+     "6V5_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9516": [
+    "power_analog",
+    "C",
+    [
+     "6V5_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9518": [
+    "power_analog",
+    "C",
+    [
+     "Net__U9502_SS_",
+     "0"
+    ],
+    "100n"
+   ],
+   "D9504": [
+    "power_analog",
+    "D",
+    [
+     "SW_P",
+     "6V5_REG"
+    ],
+    "DSS14"
+   ],
+   "D9505": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9505_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "JP9505": [
+    "power_analog",
+    "R",
+    [
+     "6V5_REG",
+     "P6V5"
+    ],
+    "1m"
+   ],
+   "L9502": [
+    "power_analog",
+    "L",
+    [
+     "P5V",
+     "SW_P"
+    ],
+    "10u"
+   ],
+   "R9507": [
+    "power_analog",
+    "R",
+    [
+     "Net__U9502_COMP_",
+     "Net__C9513_Pad1_"
+    ],
+    "18k"
+   ],
+   "R9508": [
+    "power_analog",
+    "R",
+    [
+     "6V5_REG",
+     "FB_6V5"
+    ],
+    "63.4k"
+   ],
+   "R9509": [
+    "power_analog",
+    "R",
+    [
+     "FB_6V5",
+     "0"
+    ],
+    "15k"
+   ],
+   "R9510": [
+    "power_analog",
+    "R",
+    [
+     "P6V5",
+     "Net__D9505_A_"
+    ],
+    "3.3k"
+   ],
+   "U9502": [
+    "power_analog",
+    "X",
+    [
+     "P5V",
+     "FB_6V5",
+     "P5V",
+     "Net__U9502_SS_",
+     "0",
+     "SW_P",
+     "Net__U9502_COMP_",
+     "0"
+    ],
+    "TPS61085"
+   ]
+  }
+ },
+ "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DSS14",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "D_D1",
+   "tps61085.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9502.X_U1_U2_U604.DD",
+   "tps61085.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 208730
+}

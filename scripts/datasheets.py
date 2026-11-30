@@ -33,6 +33,7 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 TI = "https://www.ti.com/lit/ds/symlink/{}.pdf"
 NXP = "https://assets.nexperia.com/documents/data-sheet/{}.pdf"
 MAKER_URL = {  # LCSC number -> URL (or (URL, maker)); tried before LCSC's own copy
+    "C408487": ("https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/196/MWSA_2D00_S-series-of-SMD-Power-Inductor_2D00_1.pdf", "Sunlord", "Sunlord_MWSA-S_series"),  # LCSC has no link
     "C2879853": ("https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/930/SPH0641LU4H-1.PDF", "Knowles"),
     "C1002": ("https://static.chipdip.ru/lib/674/DOC012674675.pdf", "Sunlord", "Sunlord_GZ_series"),  # LCSC has no link
     "C78804": ("https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/196/SWPA6045-Series.pdf",
@@ -46,6 +47,7 @@ MAKER_URL = {  # LCSC number -> URL (or (URL, maker)); tried before LCSC's own c
     "C52140488": NXP.format("74LVC2G34"), "C2500": NXP.format("BAV99_SER"),
     "C477935": TI.format("lp38798"), "C524802": TI.format("tps7a84a"),
     "C113659": TI.format("tps61085"), "C544370": TI.format("lmr33630"),
+    "C2864807": TI.format("tmp1075"),
 }
 # Parts not bought through LCSC: value -> (file name, URL)
 EXTRA = {"CUSP-TR80-15-2500-TH": ("CUSP-TR80-15-2500-TH.pdf",

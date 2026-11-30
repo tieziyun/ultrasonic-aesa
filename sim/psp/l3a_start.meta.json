@@ -1,0 +1,140 @@
+{
+ "name": "l3a_start",
+ "ok": true,
+ "error": "",
+ "seconds": 16.9,
+ "digest": "7e3ae0f2f903107d28db6f4dbeb8c68a39426a86ee77a5cdce1cadeb44ddec97",
+ "proof": {
+  "parts": 7,
+  "left_out": [
+   [
+    "power_analog",
+    "TP9512",
+    "+3V3A",
+    "test point"
+   ]
+  ],
+  "errors": [],
+  "testbench": [
+   "VSUP P5V 0 PWL(0 0 0.001 5.07)",
+   "RLOAD P3V3A 0 4.125"
+  ],
+  "elements": {
+   "C9539": [
+    "power_analog",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9540": [
+    "power_analog",
+    "C",
+    [
+     "3V3A_REG",
+     "0"
+    ],
+    "47u"
+   ],
+   "C9541": [
+    "power_analog",
+    "C",
+    [
+     "3V3A_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9542": [
+    "power_analog",
+    "C",
+    [
+     "Net__U9507_NR_SS_",
+     "0"
+    ],
+    "1u"
+   ],
+   "C9552": [
+    "power_analog",
+    "C",
+    [
+     "3V3A_REG",
+     "Net__U9507_FB_"
+    ],
+    "10n"
+   ],
+   "JP9507": [
+    "power_analog",
+    "R",
+    [
+     "3V3A_REG",
+     "P3V3A"
+    ],
+    "1m"
+   ],
+   "U9507": [
+    "power_analog",
+    "X",
+    [
+     "U9507_BIAS",
+     "P5V",
+     "Net__U9507_FB_",
+     "U9507_PG",
+     "3V3A_REG",
+     "U9507_200mV",
+     "U9507_400mV",
+     "0",
+     "Net__U9507_NR_SS_",
+     "0",
+     "U9507_50mV",
+     "0",
+     "0",
+     "3V3A_REG",
+     "3V3A_REG",
+     "3V3A_REG",
+     "P5V",
+     "P5V",
+     "P5V",
+     "0",
+     "0"
+    ],
+    "TPS7A84_TRANS"
+   ]
+  }
+ },
+ "models": [
+  [
+   "D_D1",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9507.X_U18.dd",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9507.X_U1_u8.dd",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9507.X_U1_u9.dd",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9507.X_U5.dd",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 20029
+}

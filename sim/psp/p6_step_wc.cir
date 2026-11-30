@@ -1,0 +1,32 @@
+* p6_step_wc: The load step at 4.85 V with ceramics at 60 % and the inductor at 80 %.
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+.LIB "C:/cds_spb_home/cdssetup/pspTILibDir/tps61085.lib"
+.MODEL DLEDG D(IS=1E-20 N=1.8 RS=10 BV=5 IBV=10U CJO=10P)  ; green LED, 2.0 V at 1 mA
+.MODEL DSS14 D(IS=2.2E-6 RS=0.048 N=1.05 CJO=110P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)  ; SS14 1 A / 40 V Schottky (onsemi MBRS140 parameters)
+.PARAM CSCALE=0.6 LSCALE=0.8
+* ---- kicad/power_analog.kicad_sch, sections C
+C_C9511 P5V 0 {10u*CSCALE}
+C_C9512 P5V 0 {1u*CSCALE}
+C_C9513 Net__C9513_Pad1_ 0 2.2n
+C_C9515 6V5_REG 0 {10u*CSCALE}
+C_C9516 6V5_REG 0 {10u*CSCALE}
+C_C9518 Net__U9502_SS_ 0 100n
+D_D9504 SW_P 6V5_REG DSS14
+D_D9505 Net__D9505_A_ 0 DLEDG
+R_JP9505 6V5_REG P6V5 1m
+L_L9502 P5V SW_P {10u*LSCALE}
+R_R9507 Net__U9502_COMP_ Net__C9513_Pad1_ 18k
+R_R9508 6V5_REG FB_6V5 63.4k
+R_R9509 FB_6V5 0 15k
+R_R9510 P6V5 Net__D9505_A_ 3.3k
+X_U9502 P5V FB_6V5 P5V Net__U9502_SS_ 0 SW_P Net__U9502_COMP_ 0 TPS61085
+* ---- testbench (sources, loads, fault switch)
+VSUP P5V 0 4.85
+RLOAD P6V5 0 64.7
+ISTEP P6V5 0 PWL(0 0 0.0015 0 0.00150023 0.23 0.0022 0.23 0.00220023 0)
+.IC V(P6V5)=6.47 V(6V5_REG)=6.47 V(FB_6V5)=1.238 V(Net__U9502_SS_)=1.3
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 3m 0 100n
+.PROBE/CSDF V([P6V5]) I(L_L9502)
+.END

@@ -28,11 +28,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from ltraw import integrate, read_raw as _read_raw  # noqa: E402
-import powernet  # noqa: E402  (power-sheet export and proof)
-import kicad2asc  # noqa: E402
-import power_benches  # noqa: E402
-import ratings  # noqa: E402
-import stress  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REPORTS = HERE / "reports"
@@ -666,248 +661,58 @@ def clock_si_in():
 EXTRA = {}  # name -> extra report sections (markdown lines), written after the numbers
 
 
-LT = HERE / "lt"
+import psp_checks  # noqa: E402  (PSpice-for-TI power benches: checks, plots, proof)
+import psp_queue  # noqa: E402
+import psp_benches  # noqa: E402
 
 
-def lt_netlist(name):
-    """LTspice's own netlist of an LTspice schematic (the file that is run)."""
-    net = LT / f"{name}.net"
-    net.unlink(missing_ok=True)
-    subprocess.run([str(LTSPICE), "-netlist", str(LT / f"{name}.asc")], cwd=LT, timeout=300, check=False)
-    if not net.exists():
-        raise RuntimeError(f"LTspice did not netlist {name}.asc")
-    return net
+def psp_block(key):
+    """One power block simulated in PSpice for TI: run its benches (sim/psp_queue.py; a bench whose netlist is
+    unchanged is not run again), then check them against the limits in sim/psp_checks.py."""
+    names, _ = psp_checks.BLOCKS[key]()
+    for n in names:
+        psp_queue.run_one(psp_benches.BY_NAME[n])
+    names, rows = psp_checks.BLOCKS[key]()
+    checks = [Check(*r) for r in rows]
+    EXTRA[key] = psp_checks.proof_md(names)
+    fig = psp_checks.plot(None, names, None)
+    fails = [c for c in checks if c.status == "FAIL"]
+    n_ok = sum(c.status == "pass" for c in checks)
+    answer = ((f"Yes: all {n_ok} checks pass" if not fails else
+               f"{len(fails)} of {len(checks)} checks fail: " + "; ".join(c.label for c in fails))
+              + f" ({len(names)} runs in PSpice for TI, TI's own models).")
+    return checks, fig, answer
 
 
-def lt_log(net):
-    text = net.with_suffix(".log").read_bytes().replace(b"\x00", b"").decode("latin-1")
-    if "Fatal Error" in text:
-        raise RuntimeError(f"{net.name}: {text[:600]}")
-    return text
+PSP_ASSUMPTIONS = [
+    "Every power IC is TI's own transient model, loaded unedited from PSpice for TI's signed library "
+    "(`C:\\cds_spb_home\\cdssetup\\pspTILibDir`); PSpice for TI's run report confirms each one (table below).",
+    "Resistors, capacitors and inductors are ideal with their schematic values, except: the aluminium "
+    "electrolytics carry their datasheet ESR (0.34 Ω, VZH101M1HTR-0810); the worst-case corner runs scale the "
+    "ceramics of 1 µF and up to 60 % (tolerance and DC-bias loss) and the inductors to 80 %. No inductor "
+    "saturation is modelled: in normal running and overload the peak currents are checked against the guaranteed "
+    "saturation ratings instead; in output shorts the inductors go past them (see the plan, section 6).",
+    "SS14 Schottky: onsemi MBRS140 parameters (1 A / 40 V class). SS54 Schottky (the rail clamps D9506, D9512, "
+    "D9513): fitted to the MDD datasheet, 0.17 V at 0.1 A and 0.30 V at 1 A typical, 0.55 V at 5 A maximum. Green "
+    "LEDs: generic 2.0 V diode. All as inline .MODEL lines, which PSpice for TI accepts (isAllowed in its run report).",
+    "Bridged solder jumpers and the fitted J9502 shunt are 1 mΩ, the polyfuse 0.1 Ω (no trip), the ferrite its "
+    "0.45 Ω DC resistance.",
+    "Loads are the power budget's worst case (docs/power_budget.md) as resistors; load steps are current "
+    "sources with a 1 A/µs edge; the adapter is an ideal source behind a 1 µH, 50 mΩ cable (about 1.5 m).",
+    "Runs that start in steady state set initial voltages (.IC) on the rails and feedback nodes and use the "
+    "TPS54302 model's own STEADY_STATE option; PSpice solves the rest of the operating point from them.",
+    "Thermal behaviour (junction temperatures) is not simulated here: see docs/power_budget.md.",
+]
 
-
-def power_run(sheet, kinds=("cold", "ripple", "load")):
-    """Write the three LTspice schematics of a sheet, prove each netlist against the schematic, run them in
-    parallel. Returns (benches, proofs, measurements, netlists)."""
-    benches = {k: power_benches.bench(sheet, k) for k in kinds}
-    proofs, procs, nets = {}, {}, {}
-    for k, b in benches.items():
-        kicad2asc.write_asc(sheet, b["name"], b, KICAD_CLI)
-        net = lt_netlist(b["name"])
-        meas = power_benches.ic_meas(sheet, k)
-        if k == "load":
-            meas = stress.meas_lines(net, *power_benches.window(sheet)) + meas + stress.save_lines(net)
-        (LT / f"{b['name']}.meas").write_text("\n".join(meas) + "\n", encoding="latin-1")
-        proofs[k] = powernet.verify_ltnet(net, sheet, KICAD_CLI, b)
-        nets[k] = net
-        # reuse a finished run whose netlist and measurements are unchanged (the main sheet's cold start takes
-        # about half an hour)
-        digest = hashlib.sha256(net.read_bytes() + (LT / f"{b['name']}.meas").read_bytes()).hexdigest()
-        stamp, log = LT / f"{b['name']}.done", net.with_suffix(".log")
-        if stamp.exists() and stamp.read_text() == digest and log.exists() and "Total elapsed" in                 log.read_bytes().replace(b"\x00", b"").decode("latin-1"):
-            print(f"  {b['name']}: unchanged, reusing the finished run")
-            continue
-        stamp.unlink(missing_ok=True)
-        for ext in (".log", ".raw"):
-            net.with_suffix(ext).unlink(missing_ok=True)
-        procs[k] = (subprocess.Popen([str(LTSPICE), "-b", str(net)], cwd=LT), stamp, digest)
-    results = {}
-    for k, (p, stamp, digest) in procs.items():
-        p.wait(timeout=7200)
-        lt_log(nets[k])
-        stamp.write_text(digest)
-    for k in benches:
-        results[k] = parse_meas(lt_log(nets[k]))
-    # the load run saves every node and part current of two load steps (hundreds of MB); its results are the
-    # measurements in its log, so its waveforms are not kept (the cold and ripple waveforms are)
-    nets["load"].with_suffix(".raw").unlink(missing_ok=True)
-    return benches, proofs, results, nets
-
-
-def power_report(name, sheet, benches, proofs, rows):
-    """Report sections: the proof, the component stress table, how to look at the schematics yourself."""
-    r = proofs["load"]
-    errors = sorted({e for p in proofs.values() for e in p["errors"]})
-    md = ["## Proof: the simulated circuit is the schematic", "",
-          "The LTspice schematics " + ", ".join(f"`sim/lt/{b['name']}.asc`" for b in benches.values()) +
-          " are written from "
-          f"`kicad/{sheet}.kicad_sch` (SHA-256 `{r['sch_sha'][:16]}…`) by `sim/kicad2asc.py`: every part where it "
-          "sits on the sheet, every pin labelled with its KiCad net. LTspice netlists each one, and that netlist (the "
-          "file LTspice runs) is compared with KiCad's netlist of the sheet by `sim/powernet.py`, part by part: the "
-          "value against the schematic's Value field, the net on every pin (ICs by the model's .subckt pin order, "
-          "diodes anode and cathode), what is left out and why, and that the testbench elements touch only their "
-          "rails.", "",
-          f"**{len(r['rows'])} parts simulated, {len(r['left_out'])} left out (listed below), {len(errors)} "
-          f"mismatches in the {len(benches)} schematics.**", ""]
-    if errors:
-        md += ["Mismatches:", "", *[f"- {e}" for e in errors], ""]
-    md += ["| Part | Schematic value | Simulated as | Nodes | Check |", "|---|---|---|---|---|"]
-    md += [f"| {a} | {b} | {c} | {d} | {e} |" for a, b, c, d, e in r["rows"]]
-    md += ["", "Left out of the simulation:", "", "| Part | Value | Why |", "|---|---|---|"]
-    md += [f"| {a} | {b} | {c} |" for a, b, c in r["left_out"]]
-    for k, p in proofs.items():
-        md += ["", f"Testbench of `{benches[k]['name']}.asc` (sources and loads only):", "",
-               "| Element | Nodes | Value |", "|---|---|---|"] + [f"| {a} | {b} | {c} |" for a, b, c in p["tb"]]
-    md += ["", "## Stress on every part", "",
-           f"Steady state at the design (worst-case) load and at {ratings.HEADROOM:.0%} of it. A part passes when it "
-           f"uses at most {ratings.DERATE:.0%} of its rating at the design load and at most 100 % at the higher "
-           "load. Ratings: `sim/ratings.py` (datasheets in `docs/datasheets/`, or the LCSC listing of the part ordered).",
-           "", "| Part | Value | Stress | Rating | At design load | At +20 % | Use | Use +20 % | Result | Rating from |",
-           "|---|---|---|---|---|---|---|---|---|---|"]
-    for ref, val, qty, lim, unit, v1, v2, u1, u2, st, src in rows:
-        md.append(f"| {ref} | {val} | {qty} | {lim:g} {unit} | {fmt(v1)} {unit} | {fmt(v2)} {unit} | {u1:.0%} | "
-                  f"{u2:.0%} | {'ok' if st == 'ok' else '**' + st + '**'} | {src} |")
-    md += ["", "## Look at it yourself in LTspice", "",
-           f"Open `sim\\lt\\{sheet}_ripple.asc` (or `_load`, and `_cold` where there is one): the sheet's parts "
-           "sit where they are on the "
-           "KiCad sheet, each pin labelled with its net, and the testbench (supply, loads) in its own box on the "
-           f"right. The waveforms of this run are in `sim\\lt\\{sheet}_ripple.raw` (and `_cold.raw` where there is "
-           "one): in LTspice use "
-           "File → Open on the .raw and pick traces with Plot Settings → Add Traces, or press Run in the opened "
-           "schematic to simulate it again and click any net or part to plot it."]
-    EXTRA[name] = md
-    return Check(f"Netlist differences from the schematic ({len(benches)} schematics)", len(errors), "", hi=0,
-                 why=f"{len(r['rows'])} parts compared value by value and pin by pin")
-
-
-def limit_checks(label, vals, limit, unit, why):
-    """Two checks for an IC limit: design load at most DERATE of it, +20 % load at most 100 %."""
-    v1, v2 = abs(vals[0]), abs(vals[-1])
-    return [Check(f"{label}, design load", v1, unit, hi=ratings.DERATE * limit, why=f"{why}; ≤ 80 % of {limit:g} {unit}"),
-            Check(f"{label}, +20 % load", v2, unit, hi=limit, why=f"{why}; ≤ {limit:g} {unit}")]
-
-
-def tj_check(label, pd, theta):
-    tj = 40 + max(pd[-1], 0) * theta
-    return Check(f"{label} junction, +20 % load, 40 °C ambient", tj, "°C", hi=125,
-                 why=f"{max(pd[-1], 0):.2f} W × {theta} °C/W (JEDEC board); design load {40 + max(pd[0], 0) * theta:.0f} °C")
-
-
-def stress_summary(rows):
-    over = [r for r in rows if r[9] == "OVER RATING"]
-    low = [r for r in rows if r[9] == "LOW HEADROOM"]
-    return [Check("Parts over a rating at +20 % load", len(over), "", hi=0,
-                  why=", ".join(f"{r[0]} {r[2]}" for r in over) or f"{len(rows)} stresses checked"),
-            Check("Parts above 80 % of a rating at the design load", len(low), "", hi=0,
-                  why=", ".join(f"{r[0]} {r[2]}" for r in low) or "all within the 80 % derating")]
-
-
-def stress_figure(ax, rows):
-    rows = sorted(rows, key=lambda r: r[8])
-    y = range(len(rows))
-    ax.barh(list(y), [r[8] * 100 for r in rows], color="#ff7f0e", alpha=0.5, label="+20 % load")
-    ax.barh(list(y), [r[7] * 100 for r in rows], color="#1f77b4", label="design load")
-    ax.axvline(80, color=GREY, ls="--", label="80 % derating")
-    ax.axvline(100, color=RED, ls=":", label="rating")
-    ax.set_yticks(list(y))
-    ax.set_yticklabels([f"{r[0]} {r[2]}" for r in rows], fontsize=6)
-    finish(ax, "use of the rating (%)", None)
-
-
-def power_analog():
-    sheet, name = "power_analog", "power_analog"
-    benches, proofs, res, nets = power_run(sheet)
-    comps = powernet.kicad_netlist(sheet, KICAD_CLI)
-    rows = stress.evaluate(comps, res["load"], nets["load"])
-    proof = power_report(name, sheet, benches, proofs, rows)
-    c, s, L = (lambda k: res["cold"][k][0]), (lambda k: res["ripple"][k][0]), (lambda k: res["load"][k])
-    checks = [proof,
-              Check("+6V5 (TPS61085 boost)", s("v6p"), "V", lo=6.47 * 0.97, hi=6.47 * 1.03, why="design 6.47 V"),
-              Check("−6V5 (LMR33630B inverting buck-boost, after the post filter)", s("v6n"), "V", lo=-6.47 * 1.03,
-                    hi=-6.47 * 0.97, why="design −6.47 V"),
-              Check("+5VA (LP38798)", s("v5p"), "V", lo=4.9, hi=5.1),
-              Check("−5VA (TPS7A3301)", s("v5n"), "V", lo=-5.1, hi=-4.9),
-              Check("+3V3A (TPS7A8400A)", s("v33"), "V", lo=3.234, hi=3.366, why="ADC AVDD, ±2 %"),
-              Check("+6V5 ripple", s("pp6p") * 1e3, "mV pp", hi=100, why="cleaned up by the +5VA LDO"),
-              Check("−6V5 ripple", s("pp6n") * 1e3, "mV pp", hi=100, why="cleaned up by the −5VA LDO"),
-              Check("+5VA ripple", s("pp5p") * 1e3, "mV pp", hi=5),
-              Check("−5VA ripple", s("pp5n") * 1e3, "mV pp", hi=5),
-              Check("+3V3A ripple", s("pp33") * 1e3, "mV pp", hi=5),
-              Check("Rails at +20 % load: +5VA / −5VA / +3V3A", min(L("v5p")[-1] / 5.0, -L("v5n")[-1] / 5.0,
-                                                                   L("v33")[-1] / 3.3) * 100, "% of nominal", lo=98)]
-    checks += limit_checks("TPS61085 switch peak", L("isw1"), 2.0, "A", "minimum switch current limit")
-    checks += limit_checks("LMR33630B inductor (switch) peak", L("isw2"), 3.85, "A", "minimum high-side current limit")
-    checks += limit_checks("LP38798 output current", L("i_lp38798"), 0.8, "A", "800 mA rating")
-    checks += limit_checks("TPS7A3301 output current", L("i_tps7a3301"), 1.0, "A", "1 A rating")
-    checks += limit_checks("TPS7A8400A output current", L("i_tps7a8400a"), 3.0, "A", "3 A rating")
-    checks += [tj_check("TPS61085", L("pd_tps61085"), 189.3), tj_check("LMR33630B", L("pd_lmr33630"), 42.9),
-               tj_check("LP38798", L("pd_lp38798"), 35.4),
-               tj_check("TPS7A3301", L("pd_tps7a3301"), 40.0), tj_check("TPS7A8400A", L("pd_tps7a8400a"), 43.4)]
-    checks += stress_summary(rows)
-    checks += [Check("+6V5 start-up overshoot", c("max6p"), "V", hi=7.0),
-               Check("−6V5 start-up overshoot", c("min6n"), "V", lo=-7.2),
-               Check("TPS61085 switch peak, start-up", c("isw1_su"), "A", hi=3.2, why="its maximum switch limit"),
-               Check("LMR33630B inductor peak, start-up", c("isw2_su"), "A", hi=5.05, why="its maximum peak limit")]
-    fails = [x for x in checks if x.status == "FAIL"]
-    answer = ((f"Yes: all {len(checks)} checks pass. " if not fails else
-               f"{len(fails)} of {len(checks)} checks fail: " + "; ".join(x.label for x in fails) + ". ")
-              + f"At the design load +6V5 {s('v6p'):.2f} V, −6V5 {s('v6n'):.2f} V, +5VA {s('v5p'):.3f} V, −5VA "
-              f"{s('v5n'):.3f} V, +3V3A {s('v33'):.3f} V; {len(rows)} part stresses checked at 100 % and 120 % load.")
-    return checks, power_figure(sheet, rows), answer
-
-
-def power_main():
-    sheet, name = "power", "power_main"
-    # no cold start: TI's LM2731 and TPS54302 transient models stall LTspice during their start-up (the LM2731 at
-    # its current limit charging VDRV from 0 V, the TPS54302 in its soft start); see the report's assumptions
-    benches, proofs, res, nets = power_run(sheet, ("ripple", "load"))
-    comps = powernet.kicad_netlist(sheet, KICAD_CLI)
-    rows = stress.evaluate(comps, res["load"], nets["load"])
-    proof = power_report(name, sheet, benches, proofs, rows)
-    s, L = (lambda k: res["ripple"][k][0]), (lambda k: res["load"][k])
-    checks = [proof,
-              Check("+5V (TPS54302)", s("v5"), "V", lo=5.07 * 0.97, hi=5.07 * 1.03, why="design 5.07 V"),
-              Check("VDRV (LM2731)", s("vdrv"), "V", lo=15.4 * 0.97, hi=15.4 * 1.03, why="design 15.4 V"),
-              Check("+3V3 (TLV75733P)", s("v33"), "V", lo=3.2, hi=3.4),
-              Check("3V3_MIC after the ferrite", s("vmic"), "V", lo=3.2),
-              Check("+5V ripple", s("pp5") * 1e3, "mV pp", hi=50),
-              Check("VDRV ripple", s("ppdrv") * 1e3, "mV pp", hi=200),
-              Check("+3V3 ripple", s("pp33") * 1e3, "mV pp", hi=10),
-              Check("Rails at +20 % load: +5V / VDRV / +3V3", min(L("v5")[-1] / 5.07, L("vdrv")[-1] / 15.4,
-                                                                 L("v33")[-1] / 3.3) * 100, "% of nominal", lo=97)]
-    checks += limit_checks("TPS54302 inductor peak", L("il5"), 4.0, "A", "high-side current limit 4 A minimum")
-    checks += limit_checks("TPS54302 output current", L("i_tps54302"), 3.0, "A", "3 A rating")
-    checks += limit_checks("LM2731 switch peak", L("ildrv"), 1.4, "A", "switch current limit 1.4 A minimum")
-    checks += limit_checks("TLV75733P output current", L("i_tlv757"), 1.0, "A", "1 A rating")
-    checks += limit_checks("Input current (eFuse trip)", L("iin"), 1.52, "A", "TPS26600 trips at 1.52 A minimum")
-    checks += [tj_check("TPS54302", L("pd_tps54302"), 118.9), tj_check("LM2731", L("pd_lm2731"), 209.9),
-               tj_check("TLV75733P", L("pd_tlv757"), 180.0), tj_check("TPS26600 (on-resistance)", L("pd_efuse"), 38.6)]
-    checks += stress_summary(rows)
-    fails = [x for x in checks if x.status == "FAIL"]
-    answer = ((f"Yes: all {len(checks)} checks pass. " if not fails else
-               f"{len(fails)} of {len(checks)} checks fail: " + "; ".join(x.label for x in fails) + ". ")
-              + f"At the design load +5V {s('v5'):.2f} V, VDRV {s('vdrv'):.2f} V, +3V3 {s('v33'):.3f} V; "
-              f"{len(rows)} part stresses checked at 100 % and 120 % load.")
-    return checks, power_figure(sheet, rows), answer
-
-
-def power_figure(sheet, rows):
-    fig = plt.figure(figsize=(11, 12))
-    a1, a2, a3 = fig.add_subplot(3, 1, 1), fig.add_subplot(3, 1, 2), fig.add_subplot(3, 1, 3)
-    cold = sheet == "power_analog"
-    d = read_raw(LT / f"{sheet}_{'cold' if cold else 'ripple'}.raw")
-    t = [x * 1e3 for x in d["time"]]
-    traces = ((("V(P6V5)", "+6V5"), ("V(N6V5)", "−6V5"), ("V(P5VA)", "+5VA"), ("V(N5VA)", "−5VA"), ("V(P3V3A)", "+3V3A"))
-              if sheet == "power_analog" else
-              (("V(VIN)", "VIN"), ("V(VDRV)", "VDRV"), ("V(P5V)", "+5V"), ("V(P3V3)", "+3V3"), ("V(3V3_MIC)", "3V3_MIC")))
-    for k, lab in traces:
-        a1.plot(t, d[k], label=lab)
-    finish(a1, "time from power-on (ms), cold start at the design load" if cold else
-           "time (ms), steady state at the design load (started from the operating point)", "V")
-    d = read_raw(LT / f"{sheet}_ripple.raw")
-    t = d["time"]
-    t_end = t[-1]
-    k0 = next(i for i, x in enumerate(t) if x >= t_end - 20e-6)
-    us = [(x - t_end) * 1e6 + 20 for x in t[k0:]]
-    cur = ((("I(L9502)", "TPS61085 boost inductor = switch"), ("I(L9503)", "LMR33630B inverter inductor"),
-            ("I(L9506)", "−6V5 post-filter inductor")) if sheet == "power_analog" else
-           (("I(L9501)", "TPS54302 inductor"), ("I(L9504)", "LM2731 inductor = switch")))
-    for k, lab in cur:
-        a2.plot(us, d[k][k0:], label=lab)
-    finish(a2, "steady state, last 20 µs (µs), design load", "A")
-    stress_figure(a3, rows)
-    return fig
-
+TPS7A3301_NOTE = (
+    "Model limitation, TPS7A3301 (TI's 2011 transient model, encrypted): into a short it gives a brief pulse and "
+    "then about 31 mA, and at power-down its output collapses while its input is still at −5 V. The datasheet "
+    "(section 7.3.1) gives a current limit of 1.9 A typical, \"largely independent of output voltage\". The real "
+    "part therefore holds −5VA better than the model at start-up against the op-amp load (0.32 A) and at "
+    "power-down; the model's results are the pessimistic side.")
+TPS7A84_NOTE = (
+    "The +3V3A runs start from zero and act after the soft start (+3V3A reaches 99 % at 127 ms): initial "
+    "conditions on the pins do not set the TPS7A84 model's internal soft-start state.")
 
 # ---- descriptions --------------------------------------------------------------------------------
 SIMS = {
@@ -1040,77 +845,96 @@ SIMS = {
         why="A fallback in case DRIVE 4 is not possible; the parts are on the board but not fitted.",
         setup="The same path at DRIVE 8 with four options at our buffer input.",
         read="The clock voltage at our buffer's input for each option."),
+    "pwr_input": dict(
+        fn=lambda: psp_block("pwr_input"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 1, section 1: 12 V input and TPS26600 eFuse',
+        question='Does the 12 V input survive plugging in, a wrong adapter (16 V, reversed) and an overload, and switch on cleanly?',
+        why="The eFuse is the board's only protection against the adapter: a spike or a slow turn-off here reaches every part.",
+        setup='Section 1 of `kicad/power.kicad_sch` (jack side to VIN) with the whole board as a 9.3 Ω load; the adapter behind its cable. Four runs: hot plug at 12.6 V, a 2.5 A overload, 16 V in, −12.6 V in.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS),
+    "pwr_buck5": dict(
+        fn=lambda: psp_block("pwr_buck5"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 1, section 2: +5V buck (TPS54302)',
+        question='Does the +5V buck start without overshoot, hold +5V through load steps at any input voltage and with worst-case parts, and survive a short?',
+        why="+5V feeds every other rail on the board; its overshoot limit is the TLV75733P's 6.0 V absolute maximum.",
+        setup='Section 2 of `kicad/power.kicad_sch`, fed from VIN. Start-up at full and no load, load steps 0.5↔1.99 A at 11.4 V and 12.6 V and with worst-case parts, and a short.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS),
+    "pwr_vdrv": dict(
+        fn=lambda: psp_block("pwr_vdrv"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 1, section 4: VDRV boost (LM2731)',
+        question="Does VDRV start within the gate drivers' rating, hold through a TX burst, and is a VDRV short stopped before something burns?",
+        why='VDRV powers the 32 UCC27524 gate drivers (VDD 18 V recommended, 20 V absolute). A boost cannot limit a short on its output: only the eFuse can.',
+        setup='Section 4 of `kicad/power.kicad_sch`, fed from VIN; for the short, sections 1 and 4 together with the adapter.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS),
+    "pwr_ldo3v3": dict(
+        fn=lambda: psp_block("pwr_ldo3v3"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 1, sections 3 and 5: +3V3 LDO (TLV75733P) and 3V3_MIC',
+        question='Does +3V3 start cleanly, hold through load steps, limit a short, and power down without driving its input?',
+        why="+3V3 feeds the ADCs' digital side, the clock buffers and (through a ferrite) the eight microphones.",
+        setup='Sections 3 and 5 of `kicad/power.kicad_sch`, fed from +5V.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS),
+    "pwr_boost6": dict(
+        fn=lambda: psp_block("pwr_boost6"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 2, section 6: +6V5 boost (TPS61085)',
+        question='Does +6V5 start cleanly, hold through load steps with worst-case parts, and what happens to the SS14 diode if +6V5 is shorted?',
+        why='+6V5 feeds the +5VA LDO of the 64 receive op-amps. A boost cannot limit a short on its output.',
+        setup='The boost half of section 6 of `kicad/power_analog.kicad_sch`, fed from +5V; for the short, with the +5V buck of Power 1 feeding it.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS),
+    "pwr_inv6": dict(
+        fn=lambda: psp_block("pwr_inv6"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 2, section 6: −6V5 inverting buck-boost (LMR33630B)',
+        question='Does −6V5 start without ever going positive, hold through load steps with worst-case parts, and survive a short?',
+        why='−6V5 feeds the −5VA LDO, whose input may never rise above +0.3 V.',
+        setup='The inverter half of section 6 of `kicad/power_analog.kicad_sch` (with its post filter), fed from +5V.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS),
+    "pwr_ldo5va": dict(
+        fn=lambda: psp_block("pwr_ldo5va"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 2, section 7: ±5VA LDOs (LP38798, TPS7A3301)',
+        question='Do ±5VA start and power down without either rail swinging to the wrong polarity or past its input, hold through load steps, and limit a short?',
+        why='±5VA power the 64 OPA1678 receive amplifiers.',
+        setup='Section 7 of `kicad/power_analog.kicad_sch`, fed from ±6V5.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS + [TPS7A3301_NOTE]),
+    "pwr_ldo3v3a": dict(
+        fn=lambda: psp_block("pwr_ldo3v3a"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 2, section 8: +3V3A LDO (TPS7A8400A)',
+        question="Does +3V3A start within the ADCs' rating, hold through load steps, limit a short and power down cleanly?",
+        why='+3V3A is the analog supply (AVDD) of the 16 ADCs: absolute maximum 3.9 V.',
+        setup='Section 8 of `kicad/power_analog.kicad_sch`, fed from +5V.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS + [TPS7A84_NOTE]),
     "power_main": dict(
-        fn=power_main, part="Power",
-        files=["lt/power_ripple.asc", "lt/power_load.asc", "power_benches.py", "kicad2asc.py",
-               "powernet.py", "stress.py", "ratings.py"],
-        title="Power 1: 12 V input, +5V buck, VDRV boost, +3V3, 3V3_MIC",
-        question="Built exactly as drawn, do the +5V buck (TPS54302), the VDRV boost (LM2731), the +3V3 LDO (TLV75733P) "
-                 "and every part around them hold their voltages and stay within their ratings at the worst-case "
-                 "load, with 20 % headroom?",
-        why="These rails feed everything else. A rail out of tolerance, a part past its rating or a switch at its "
-            "current limit shows up as resets, noise or burnt parts on the first board.",
-        setup="The sheet `kicad/power.kicad_sch` drawn as an LTspice schematic by `sim/kicad2asc.py` (parts where they "
-              "are on the sheet, every pin labelled with its net) and proven identical to it, with the vendors' "
-              "models: TPS54302, LM2731, TLV75733P (TI, unencrypted). A 12 V adapter on the jack's net; resistive loads "
-              "at the power budget's worst case (rest of +5V 1.84 A, VDRV 0.24 A for 64 elements in CW, +3V3 0.15 A, "
-              "3V3_MIC 8 mA). Two runs: steady state for voltages and ripple; steady state at 100 % and 120 % of the "
-              "loads for the stress on every part and IC. No cold start (see the assumptions).",
-        read="Top: the rails in steady state at the design load. Middle: the inductor (switch) currents over the last 20 µs of the steady "
-             "state. Bottom: how much of its rating every part uses, at the design load (blue) and at +20 % (orange), "
-             "against the 80 % derating (dashed) and the rating (dotted).",
-        assumptions=[
-            "TPS54302, LM2731X, TLV75733P: TI's own transient models (SLVMBL9, SNVM883, SBVM764), unencrypted; for "
-            "LTspice only their syntax is adapted (`sim/models/vendor/pspice2ltspice.py`: nested braces, a "
-            "byte-order mark; every changed line in `conversion_log.txt`).",
-            "TPS26600 eFuse: its TI model is Cadence-encrypted and runs only in TI's PSpice framework, where it is "
-            "simulated separately. Here it is its on-resistance only (150 mΩ, datasheet typical): no current limit, "
-            "over-voltage or under-voltage cut-off, so the input-current check compares against its trip level.",
-            "SS14 Schottky: onsemi MBRS140 parameters (same 40 V / 1 A class); no SS14 model from its maker is to hand.",
-            "Resistors, capacitors and inductors are ideal, with their schematic values (no inductor saturation or "
-            "capacitor DC-bias loss: the stress table compares the currents with the saturation ratings instead). The "
-            "ferrite is its 0.45 Ω DC resistance, the polyfuse 0.1 Ω, bridged jumpers and the fitted J9502 shunt 1 mΩ.",
-            "Steady-state runs start from the operating point (`.ic`) and with the TPS54302 model's own STEADY_STATE=1 "
-            "option; only initial voltages are set, the circuit is unchanged.",
-            "Start-up is not simulated on this sheet: TI's LM2731 and TPS54302 transient models stall LTspice while "
-            "they start (the LM2731 at its current limit charging VDRV from 0 V, the TPS54302 in its soft start; "
-            "the time step collapses and a 10 ms run does not finish). Start-up overshoot and inrush are checked at "
-            "board bring-up instead (rail LEDs and test points, VDRV shunt J9502 left out on first power-up).",
-            "Junction temperatures: the simulated dissipation of each IC × its JEDEC θJA, at 40 °C ambient.",
-        ]),
+        fn=lambda: psp_block("power_main"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 1: the whole sheet from plug-in',
+        question="Plugging in a 12.6 V adapter with the whole board at its worst-case load: does the eFuse stay on, and does every rail come up without overshooting a downstream part's rating?",
+        why='The blocks interact at power-up: the buck and the VDRV boost both draw their inrush through the eFuse at once.',
+        setup='All of `kicad/power.kicad_sch` (sections 1–5), the adapter behind its cable, the analog sheet as a load on +5V.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS),
     "power_analog": dict(
-        fn=power_analog, part="Power",
-        files=["lt/power_analog_cold.asc", "lt/power_analog_ripple.asc", "lt/power_analog_load.asc",
-               "power_benches.py", "kicad2asc.py", "powernet.py", "stress.py", "ratings.py"],
-        title="Power 2: ±6V5 (TPS61085, LMR33630B), ±5VA and +3V3A LDOs",
-        question="Built exactly as drawn, do the TPS61085 boost, the LMR33630B inverting buck-boost, the LP38798, "
-                 "TPS7A3301 and TPS7A8400A "
-                 "and every part around them make clean rails and stay within their ratings at the worst-case load, "
-                 "with 20 % headroom?",
-        why="±5VA powers the 64 receive op-amps and +3V3A the 16 ADCs: ripple there goes straight into the echoes. "
-            "The inverting buck-boost draws pulsed current at its output, so −6V5 needs its post filter.",
-        setup="The sheet `kicad/power_analog.kicad_sch` drawn as an LTspice schematic by `sim/kicad2asc.py` and "
-              "proven identical to it, with the vendors' models: TPS61085, LMR33630B (its inverting/buck model in "
-              "an HSOIC pin wrapper), LP38798, TPS7A3301, TPS7A8400A (TI, unencrypted). +5V from an ideal 5.07 V source; resistive loads at the "
-              "worst case (+5VA and −5VA 0.32 A each, +3V3A 0.8 A). Three runs: cold start from power-on (8 ms); "
-              "steady state for voltages and ripple; steady state at 100 % and 120 % of the loads for the stress on "
-              "every part and IC.",
-        read="Top: the rails from power-on. Middle: the ±6V5 inductor currents over the last 20 µs of the steady "
-             "state. Bottom: how much of its rating every part uses, at the design load (blue) and at +20 % (orange), "
-             "against the 80 % derating (dashed) and the rating (dotted).",
-        assumptions=[
-            "TPS61085, LMR33630B, LP38798, TPS7A3301, TPS7A8400A: TI's own transient models (SLIM133, SNVMBH1, "
-            "SNOM559, SBVM665, SBVM574), unencrypted; for "
-            "LTspice only their syntax is adapted (`conversion_log.txt`).",
-            "Steady-state runs start from the operating point (`.ic` on the rails, the feedback nodes and the LDO "
-            "reference nodes): the LDO soft starts take 0.1–0.3 s and TI's 2011 "
-            "TPS7A3301 model settles through its 10 nF feed-forward capacitor with a ~6 ms time constant. Only "
-            "initial voltages are set; the circuit is unchanged. The cold start pre-sets only the two LDO soft-start "
-            "capacitors.",
-            "SS14 Schottky: onsemi MBRS140 parameters (same 40 V / 1 A class). Green LEDs: generic 2.0 V diode.",
-            "Resistors, capacitors and inductors are ideal, with their schematic values; bridged jumpers 1 mΩ.",
-            "Junction temperatures: the simulated dissipation of each IC × its JEDEC θJA, at 40 °C ambient.",
-        ]),
+        fn=lambda: psp_block("power_analog"), part="Power", tool="PSpice for TI",
+        files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
+        title='Power 2: the whole sheet from +5V',
+        question="With +5V rising and both converters and all three LDOs starting together, do the rails keep their polarity and stay within their parts' ratings?",
+        why='The −5VA LDO and the op-amps must never see a reversed supply while ±6V5 come up at different speeds.',
+        setup='All of `kicad/power_analog.kicad_sch` (sections 6–8), fed from +5V, at the worst-case loads.',
+        read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
+        assumptions=PSP_ASSUMPTIONS),
 }
 
 ASSUMPTIONS = [
@@ -1152,7 +976,7 @@ def write_report(name, spec, checks, fig, answer, err=None):
     if not err and name in EXTRA:
         lines += [""] + EXTRA[name]
     lines += ["", "## Assumptions", "", *[f"- {a}" for a in spec.get("assumptions", ASSUMPTIONS)], "",
-              f"Run {now} with LTspice by `sim/run.py {name}`. Testbench: "
+              f"Run {now} with {spec.get('tool', 'LTspice')} by `sim/run.py {name}`. Testbench: "
               + ", ".join(f"`sim/{f}`" for f in spec["files"]) + "."]
     (REPORTS / f"{name}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return status

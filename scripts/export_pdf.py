@@ -27,7 +27,7 @@ REPO = Path(__file__).resolve().parent.parent
 FULL = REPO / "build" / "aesa_schematic_full.pdf"
 OUT = REPO / "docs" / "schematics" / "aesa_schematic.pdf"
 ORDER = ["aesa", "headers", "clocks", "clk_buf", "tx", "tx_group", "en_buf", "array", "channel", "adcs", "adc",
-         "mics", "mic", "power", "power_analog"]
+         "mics", "mic", "temps", "temp", "power", "power_analog"]
 
 
 def field(text, key):

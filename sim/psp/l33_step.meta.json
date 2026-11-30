@@ -1,0 +1,156 @@
+{
+ "name": "l33_step",
+ "ok": true,
+ "error": "",
+ "seconds": 8.8,
+ "digest": "97abc5297c7306498b4d098c62c40a58a23e1e7be42c6899c5b699b3b6d038b0",
+ "proof": {
+  "parts": 11,
+  "left_out": [
+   [
+    "power",
+    "TP9508",
+    "+3V3",
+    "test point"
+   ],
+   [
+    "power",
+    "TP9511",
+    "3V3_MIC",
+    "test point"
+   ]
+  ],
+  "errors": [],
+  "testbench": [
+   "VSUP P5V 0 5.07",
+   "RLOAD P3V3 0 66",
+   "RMIC 3V3_MIC 0 412",
+   "ISTEP P3V3 0 PWL(0 0 0.001 0 0.0010001 0.1 0.0015 0.1 0.0015001 0)"
+  ],
+  "elements": {
+   "C9536": [
+    "power",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9537": [
+    "power",
+    "C",
+    [
+     "3V3_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9538": [
+    "power",
+    "C",
+    [
+     "3V3_MIC",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9551": [
+    "power",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "100u"
+   ],
+   "D9510": [
+    "power",
+    "D",
+    [
+     "Net__D9510_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9511": [
+    "power",
+    "D",
+    [
+     "Net__D9511_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "FB9501": [
+    "power",
+    "R",
+    [
+     "P3V3",
+     "3V3_MIC"
+    ],
+    "0.45"
+   ],
+   "JP9504": [
+    "power",
+    "R",
+    [
+     "3V3_REG",
+     "P3V3"
+    ],
+    "1m"
+   ],
+   "R9520": [
+    "power",
+    "R",
+    [
+     "P3V3",
+     "Net__D9510_A_"
+    ],
+    "1k"
+   ],
+   "R9521": [
+    "power",
+    "R",
+    [
+     "3V3_MIC",
+     "Net__D9511_A_"
+    ],
+    "1k"
+   ],
+   "U9506": [
+    "power",
+    "X",
+    [
+     "P5V",
+     "0",
+     "P5V",
+     "3V3_REG",
+     "U9506_NC"
+    ],
+    "TLV75733P_TRANS"
+   ]
+  }
+ },
+ "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "X_U9506.X_U1_U11.dd1",
+   "tlv75733p_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9506.X_U2.d_d1",
+   "tlv75733p_trans.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 404
+}

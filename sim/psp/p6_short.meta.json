@@ -1,0 +1,22 @@
+{
+ "name": "p6_short",
+ "ok": false,
+ "error": "ERROR(ORPSIM-15090): PROBE device L_L9501 is undefined; ERROR(ORPSIM-15090): PROBE device L_L9502 is undefined; ERROR(ORPSIM-15090): PROBE device D_D9504 is undefined; ERROR(ORPSIM-15141): Less than 2 connections at node P5V.; ERROR(ORPSIM-15140): Node 5V_REG is undefined",
+ "seconds": 15.7,
+ "digest": "69cc484debcbdcac8c8fcf4a03ca7433dc212520045aa48d7d76e615b3922e75",
+ "proof": {
+  "parts": 0,
+  "left_out": [],
+  "errors": [],
+  "testbench": [
+   "VSUP VIN 0 12",
+   "RLOAD P5V 0 4.6",
+   "RLOAD6 P6V5 0 19.6",
+   "SSHORT P6V5 0 SCTL 0 SSHORT",
+   "VSCTL SCTL 0 PWL(0 0 0.001 0 0.001001 1)"
+  ],
+  "elements": {}
+ },
+ "models": [],
+ "points": 0
+}

@@ -4,7 +4,7 @@ Three levels:
   aesa.kicad_sch (page 1)  a block diagram of the signal flow. Its blocks are the sheet symbols
                            of the group sheets below, plus Power and the FPGA headers.
   group sheets             tx.kicad_sch (16 x tx_group + 4 x en_buf), array.kicad_sch
-                           (64 x channel), adcs.kicad_sch (16 x adc), mics.kicad_sch (8 x mic),
+                           (64 x channel), adcs.kicad_sch (16 x adc), mics.kicad_sch (8 x mic), temps.kicad_sch (4 x temp),
                            clocks.kicad_sch (9 x clk_buf). Each places its cells and joins their
                            ports to global labels (DRVn, RXn, TX_*, ADC_*, MIC_*).
   cell sheets              channel, adc, tx_group, en_buf, clk_buf, mic (one file, reused),
@@ -211,6 +211,18 @@ def cells():
                   ("DATA", "output", "right", f"MIC_DATA{(m - 1) // 2}")]
         mics.append(s)
     g["mics.kicad_sch"] = mics
+
+    temps = []
+    for k in range(1, 5):  # TEMP1 +5V buck, TEMP2 VDRV boost, TEMP3 +3V3A LDO, TEMP4 array area
+        s = Sheet(f"TEMP{k}", "temp.kicad_sch", 150 + k, 50.8 + 91.44 * (k - 1), 50.8, 25.4, 12.7)
+        a = k - 1  # I2C address 0x48 + a (A2 low in the cell)
+        s.pins = [("SCL", "input", "left", "ADC_SCL"),
+                  ("A0", "input", "left", "+3V3" if a & 1 else "GND"),
+                  ("A1", "input", "left", "+3V3" if a & 2 else "GND"),
+                  ("SDA", "bidirectional", "right", "TEMP_SDA"),
+                  ("ALERT", "output", "right", "TEMP_ALERT")]
+        temps.append(s)
+    g["temps.kicad_sch"] = temps
     return g
 
 
@@ -228,6 +240,10 @@ GROUP_INFO = {  # file: (sheet name, paper, title, note)
     "mics.kicad_sch": ("MEMS mics", "A3", "MEMS microphones: 8 x SPH0641LU4H-1",
                        "MEMS mics. Mics 2k-1 and 2k share MIC_DATAk-1 (SEL high on the odd one). "
                        "One clock per mic pair: MIC_CLK_A mics 1-2, B 3-4, C 5-6, D 7-8."),
+    "temps.kicad_sch": ("Temperature sensors", "A3", "Temperature sensors: 4 x TMP1075",
+                        "Temperature sensors. TEMP1 beside the +5V buck, TEMP2 beside the VDRV boost, TEMP3 beside "
+                        "the +3V3A LDO, TEMP4 in the array area. All on TEMP_SDA (J2 pin 28) with ADC_SCL; "
+                        "A1/A0 give addresses 0x48-0x4B; ALERT (open drain) shared on TEMP_ALERT (J2 pin 29)."),
     "clocks.kicad_sch": ("Clock buffers", "A3", "Clock buffers: 10 x 74LVC2G34",
                          "Clock buffers. Each FPGA clock enters one or two clk_buf cells; every output "
                          "drives at most 4 loads through 47 R."),
@@ -245,6 +261,7 @@ def top_blocks():
         "array.kicad_sch": Sheet("Transceivers", "array.kicad_sch", 0, 320.04, 60.96, 55.88, 121.92, blue),
         "adcs.kicad_sch": Sheet("ADCs", "adcs.kicad_sch", 0, 236.22, 157.48, 55.88, 25.4, green),
         "mics.kicad_sch": Sheet("MEMS mics", "mics.kicad_sch", 0, 157.48, 205.74, 48.26, 20.32, grey),
+        "temps.kicad_sch": Sheet("Temperature sensors", "temps.kicad_sch", 0, 157.48, 134.62, 38.1, 15.24, grey),
         "power.kicad_sch": Sheet("Power 1", "power.kicad_sch", 95, 86.36, 223.52, 40.64, 15.24, grey),
         "power_analog.kicad_sch": Sheet("Power 2 (analog)", "power_analog.kicad_sch", 95, 86.36, 246.38, 40.64,
                                         15.24, grey),
@@ -290,12 +307,13 @@ def top_drawing():
     o.append(text("echo x22", 294.0, 175.26, 1.5, "rx2"))
     o.append(arrow([(236.22, 170.18), (127.0, 170.18)], "ad", "ADC_SDOUT1-16 (TDM), I2C", (130.0, 167.64)))
     o.append(arrow([(157.48, 215.9), (106.68, 215.9), (106.68, 182.88)], "mc", "MIC_DATA0-3 (PDM)", (110.0, 213.36)))
+    o.append(arrow([(157.48, 142.24), (127.0, 142.24)], "tp", "TEMP_SDA, ALERT", (129.5, 139.7)))
     # (captions sit inside the blocks, which are otherwise empty)
     # Captions under the boxes
     caps = [("16 x 74HCT595 + 32 x UCC27524", 238.76, 71.12), ("4 x enable buffer", 238.76, 74.93),
             ("64 x: T/R diodes, CUSP-TR80,", 322.58, 73.66), ("limiter, x6 amp, 40 kHz band-pass", 322.58, 77.47),
             ("16 x TLV320ADC5140, 192 kSPS", 238.76, 167.64), ("10 x 74LVC2G34, 47 R", 160.02, 114.3),
-            ("8 x SPH0641 PDM", 160.02, 215.9), ("J1 = AXU3EGB J15", 88.9, 96.52), ("(TX, mics)", 88.9, 100.33),
+            ("8 x SPH0641 PDM", 160.02, 215.9), ("4 x TMP1075, I2C", 160.02, 143.51), ("J1 = AXU3EGB J15", 88.9, 96.52), ("(TX, mics)", 88.9, 100.33),
             ("J2 = AXU3EGB J16", 88.9, 106.68), ("(ADCs)", 88.9, 110.49)]
     for i, (s, x, y) in enumerate(caps):
         o.append(text(s, x, y, 1.5, f"c{i}"))
@@ -304,7 +322,7 @@ def top_drawing():
     o.append(text("Power 2 (analog): +5V -> +-6V5 -> +-5VA (receivers), +3V3A (ADCs).", 132.08, 255.27, 1.6, "p3"))
     o.append(text("Every rail: test point, isolation jumper, LED (not on the analog LDOs).", 132.08, 236.22, 1.6, "p2"))
     o.append(text("Click a block to open it. Repeated parts are one sheet each: channel x64, adc x16, "
-                  "tx_group x16, en_buf x4, clk_buf x10, mic x8.", 25.4, 273.05, 1.6, "h1"))
+                  "tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4.", 25.4, 273.05, 1.6, "h1"))
     return "".join(o)
 
 
@@ -314,7 +332,7 @@ def write_all():
     top = top_blocks()
     page = 1
     order = ["headers.kicad_sch", "clocks.kicad_sch", "tx.kicad_sch", "array.kicad_sch", "adcs.kicad_sch",
-             "mics.kicad_sch", "power.kicad_sch", "power_analog.kicad_sch"]
+             "mics.kicad_sch", "temps.kicad_sch", "power.kicad_sch", "power_analog.kicad_sch"]
     for f in order:
         page += 1
         top[f].page = page

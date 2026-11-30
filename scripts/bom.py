@@ -54,8 +54,13 @@ PICKS = {
     "TLV75733PDBVR": ("C485517", "TI 1 A LDO, +3V3"),
     "74AHCT1G125": ("C7484", "TI SN74AHCT1G125DBVR"),
     "74LVC2G34": ("C52140488", "Nexperia 74LVC2G34GW, SOT-363"),
-    "TPS26600PWPR": ("C544399", "TI 60 V eFuse: reverse polarity, over-voltage cut-off, 1.6 A limit, auto-retry"),
+    "TMP1075DGKR": ("C2864807", "TI I2C temperature sensor, +-1 C, open-drain alert, VSSOP-8 (0.65 mm pitch: easier to "
+                               "hand-solder and probe than the TMP102's SOT-563): 4 per board"),
+    "TPS26600PWPR": ("C544399", "TI 60 V eFuse: reverse polarity, over-voltage cut-off, 1.6 A limit, latches off after a fault"),
     "SS14": ("C2480", "40 V 1 A Schottky, JLCPCB Basic"),
+    "SS54": ("C22452", "MDD SS54, 40 V 5 A Schottky in the same SMA package, JLCPCB Basic: the rail clamps D9506, "
+                       "D9512, D9513, where its lower forward voltage (about 0.15 V at 0.1 A) keeps a dead rail "
+                       "within the LDOs' 0.3 V reverse rating"),
     "SMD1812P200TF16": ("C20812", "2 A hold / 16 V 1812 polyfuse, half the price of the Littelfuse 1812L200/16DR"),
     "green": ("C12624", "KT-0603G. No green 0603 LED is a Basic part; the Basic red KT-0603R (C2286) would save "
                         "the $3 fee if the colour does not matter"),
@@ -64,13 +69,17 @@ PICKS = {
                             "after the parametric search stopped matching the can size"),
     "47u 35V": ("C970679", "Lelon RVT1H470M0607, 47 uF 50 V 6.3x7.7 electrolytic, VDRV bulk (pinned 2026-10-26)"),
     "600R@100MHz 0603": ("C1002", "Sunlord GZ1608D601TF, JLCPCB Basic; filters the 3V3_MIC rail (mics draw ~10 mA)"),
-    "10u Isat>=5A": ("C2044906", "Bourns SRN8040TA-100M, 10 uH (TI reference value), Isat 5 A = the TPS54302's "
-                                 "typical current limit; same footprint as before"),
+    "10u Isat>=8A": ("C408487", "Sunlord MWSA1004S-100MT, 10 uH (TI reference value), Irms 7.8 A, Isat 8.5 A: "
+                                "above the TPS54302's 6 A maximum high-side current limit (+5V buck)"),
+    "10u Isat>=5A": ("C2044906", "Bourns SRN8040TA-100M, 10 uH, Isat 5 A: +6V5 boost (2.0 A switch limit)"),
     "4.7u Isat>=5A": ("C78804", "Sunlord SWPA6045S4R7MT, 4.7 uH, 3.3 A rated, Isat 5.5 A: -6V5 inverter (above the "
                                "LMR33630's 5.05 A maximum peak limit) and its post filter"),
     "10u Isat>=2A": ("C79272", "Sunlord SWPA6045S100MT, 10 uH, Isat 3.5 A"),
     "1u Isat>=4A": ("C42193", "Sunlord SWPA4030S1R0NT, 1 uH, Isat 4.15 A: 12 V input filter (EMI, 2026-10-24)"),
     "12 V in (5.5x2.1)": ("C22434582", "CUI PJ-063AH (8 A); kept for the documented footprint"),
+    "0.47 3W 2512 alloy": ("C2904267", "HoJLR2512-3W-470mR-1%, metal-alloy 3 W 2512: R9535 damps a VDRV short "
+                                       "(one 16 mJ pulse, 320 W for microseconds; an alloy element takes it, a "
+                                       "thick film may not)"),
     "TX power (shunt)": ("C492401", "1x2 2.54 mm pin header (add a 2.54 mm jumper shunt)"),
     "EX_IO1 (AXU3EGB J15)": ("C19193815", "2x20 2.54 mm shrouded box header, 826 in stock"),
     "EX_IO2 (AXU3EGB J16)": ("C19193815", "2x20 2.54 mm shrouded box header, 826 in stock"),
@@ -93,15 +102,15 @@ CHANGES = [
     "+3V3A LDO and the 3 A TPS54302 buck.",
     "SPH0641LU4H-1 is stocked by JLCPCB (C2879853), so it is assembled instead of consigned.",
     "BAV99 → Nexperia BAV99,215 C2500, a Basic part (no $3 fee).",
-    "Input protection: TPS26600 eFuse (60 V / -60 V, off above 13.8 V, 1.6 A, auto-retry) replaces the SS54 "
+    "Input protection: TPS26600 eFuse (60 V / -60 V, off above 13.8 V, 1.6 A, latch-off) replaces the SS54 "
     "diode (0.5 W less heat); the polyfuse stays after it as a back-up.",
     "Polyfuse 1812L200/16DR → SMD1812P200TF16 (same 2 A hold / 16 V, $0.12 instead of $0.21).",
     "Ferrite 220 Ω → 600 Ω GZ1608D601TF (Basic); more filtering on 3V3_MIC, which draws only ~10 mA.",
     "+5V buck divider 100k/13.3k + 75 pF → 75k/10k + 100 pF (5.07 V, same feed-forward zero) and EN divider "
     "511k/105k → 510k/100k (UVLO ≈ 7.3 V): all Basic parts, 3 fewer extended types.",
     "VDRV divider 150k/13.3k → 150k/13k (Basic): VDRV 15.4 V instead of 15.1 V, within the UCC27524 range.",
-    "Inductor footprints follow the chosen parts: Sunlord SWPA6045S for L2–L4; L1 stays SRN8040 (Bourns "
-    "SRN8040TA-100M, Isat 5 A, the TPS54302's typical current limit).",
+    "Inductor footprints follow the chosen parts: Sunlord SWPA6045S for L3/L4/L6, Bourns SRN8040 for L2; L1 "
+    "Sunlord MWSA1004S (MWSA1004S-100MT, Isat 8.5 A, above the TPS54302's 6 A maximum current limit).",
     "One 0805 10 µF X7R moved to 1206 to share the part already used on 11 other lines.",
     "Mic bypass 100 nF C0G moved from 0805 to 1206: JLCPCB stocks no 100 nF C0G in 0805.",
     "Ceramic capacitors that only need X5R/X7R share one Basic part where the voltage allows "

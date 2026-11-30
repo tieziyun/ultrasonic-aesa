@@ -1,0 +1,293 @@
+{
+ "name": "n6_start",
+ "ok": true,
+ "error": "",
+ "seconds": 1757.7,
+ "digest": "67fc61b540128f8f0d8f62da79a6b40ce645382f850b6f7f659ae8b01d890f83",
+ "proof": {
+  "parts": 21,
+  "left_out": [
+   [
+    "power_analog",
+    "C9510",
+    "47p 50V C0G DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power_analog",
+    "C9548",
+    "470p 50V C0G DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power_analog",
+    "R9530",
+    "4.7 1% DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power_analog",
+    "TP9503",
+    "+6V5",
+    "test point"
+   ],
+   [
+    "power_analog",
+    "TP9504",
+    "-6V5",
+    "test point"
+   ]
+  ],
+  "errors": [],
+  "testbench": [
+   "VSUP P5V 0 PWL(0 0 0.001 5.07)",
+   "RLOAD N6V5 0 19.6"
+  ],
+  "elements": {
+   "C9509": [
+    "power_analog",
+    "C",
+    [
+     "Net__U9509_VCC_",
+     "N6V5_REG"
+    ],
+    "1u"
+   ],
+   "C9514": [
+    "power_analog",
+    "C",
+    [
+     "P5V",
+     "N6V5_REG"
+    ],
+    "100n"
+   ],
+   "C9517": [
+    "power_analog",
+    "C",
+    [
+     "Net__U9509_BOOT_",
+     "SW_N"
+    ],
+    "100n"
+   ],
+   "C9519": [
+    "power_analog",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9520": [
+    "power_analog",
+    "C",
+    [
+     "P5V",
+     "N6V5_REG"
+    ],
+    "10u"
+   ],
+   "C9521": [
+    "power_analog",
+    "C",
+    [
+     "N6V5_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9522": [
+    "power_analog",
+    "C",
+    [
+     "N6V5_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9553": [
+    "power_analog",
+    "C",
+    [
+     "N6V5_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9554": [
+    "power_analog",
+    "C",
+    [
+     "N6V5_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9555": [
+    "power_analog",
+    "C",
+    [
+     "N6V5_F",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9556": [
+    "power_analog",
+    "C",
+    [
+     "Net__C9556_Pad1_",
+     "0"
+    ],
+    "22u"
+   ],
+   "D9506": [
+    "power_analog",
+    "D",
+    [
+     "N6V5_REG",
+     "0"
+    ],
+    "DSS54"
+   ],
+   "D9507": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9507_K_"
+    ],
+    "DLEDG"
+   ],
+   "JP9506": [
+    "power_analog",
+    "R",
+    [
+     "N6V5_F",
+     "N6V5"
+    ],
+    "1m"
+   ],
+   "L9503": [
+    "power_analog",
+    "L",
+    [
+     "SW_N",
+     "0"
+    ],
+    "4.7u"
+   ],
+   "L9506": [
+    "power_analog",
+    "L",
+    [
+     "N6V5_REG",
+     "N6V5_F"
+    ],
+    "4.7u"
+   ],
+   "R9511": [
+    "power_analog",
+    "R",
+    [
+     "0",
+     "FB_M6V5"
+    ],
+    "82k"
+   ],
+   "R9512": [
+    "power_analog",
+    "R",
+    [
+     "FB_M6V5",
+     "N6V5_REG"
+    ],
+    "15k"
+   ],
+   "R9513": [
+    "power_analog",
+    "R",
+    [
+     "N6V5",
+     "Net__D9507_K_"
+    ],
+    "3.3k"
+   ],
+   "R9534": [
+    "power_analog",
+    "R",
+    [
+     "N6V5_F",
+     "Net__C9556_Pad1_"
+    ],
+    "1"
+   ],
+   "U9509": [
+    "power_analog",
+    "X",
+    [
+     "N6V5_REG",
+     "Net__U9509_BOOT_",
+     "P5V",
+     "FB_M6V5",
+     "U9509_NC",
+     "U9509_PG",
+     "N6V5_REG",
+     "N6V5_REG",
+     "SW_N",
+     "Net__U9509_VCC_",
+     "P5V",
+     "P5V"
+    ],
+    "LMR33630B_TRANS"
+   ]
+  }
+ },
+ "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DSS54",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "D_body",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D1",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D2",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9509.X_U6_U677.d_d1",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 792207
+}

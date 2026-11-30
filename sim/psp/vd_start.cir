@@ -1,0 +1,34 @@
+* vd_start: Start-up at the full CW load (0.24 A), VIN rising in 1 ms. The output caps first charge to VIN through the inductor and diode; the LM2731 (no soft start) switches on when its SHDN, divided from 5V_REG
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+.LIB "C:/cds_spb_home/cdssetup/pspTILibDir/LM2731X_TRANS.LIB"
+.MODEL DLEDG D(IS=1E-20 N=1.8 RS=10 BV=5 IBV=10U CJO=10P)  ; green LED, 2.0 V at 1 mA
+.MODEL DSS14 D(IS=2.2E-6 RS=0.048 N=1.05 CJO=110P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)  ; SS14 1 A / 40 V Schottky (onsemi MBRS140 parameters)
+* ---- kicad/power.kicad_sch, sections E
+C_C9531 VIN 0 10u
+C_C9532 VDRV_REG FB_VDRV 180p
+C_C9533 VDRV_REG 0 10u
+C_C9534 VDRV_REG 0 10u
+C_C9535 VDRV C9535_esr 47u
+RESR_C9535 C9535_esr 0 0.1
+C_C9550 VIN C9550_esr 100u
+RESR_C9550 C9550_esr 0 0.34
+D_D9508 SW_VDRV VDRV_REG DSS14
+D_D9509 Net__D9509_A_ 0 DLEDG
+R_J9502 Net__J9502_Pin_1_ VDRV 1m
+L_L9504 VIN SW_VDRV 10u
+R_R9516 EN_VDRV 5V_REG 51k
+R_R9517 VDRV_REG FB_VDRV 150k
+R_R9518 FB_VDRV 0 13k
+R_R9519 VDRV Net__D9509_A_ 15k
+R_R9535 VDRV_REG Net__J9502_Pin_1_ 0.47
+R_R9536 EN_VDRV 0 100k
+X_U9505 SW_VDRV 0 FB_VDRV EN_VDRV VIN LM2731X_TRANS
+* ---- testbench (sources, loads, fault switch)
+VSUP VIN 0 PWL(0 0 0.001 12)
+V5 5V_REG 0 PWL(0 0 0.61m 0 5.61m 5.07)
+RLOAD VDRV 0 64.2
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 7m 0 100n
+.PROBE/CSDF V([VDRV]) I(L_L9504) I(D_D9508) I(VSUP)
+.END

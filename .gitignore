@@ -22,3 +22,13 @@ kicad/.history/
 sim/tx_burst_q*.cir
 sim/rx_mc.cir
 sim/gen/
+
+# PSpice-for-TI power runs: waveforms and run files (sim/run.py writes the reports)
+sim/psp/*.npz
+sim/psp/*.out
+sim/psp/*.out.*
+sim/psp/*.mif
+sim/psp/*.csd
+sim/psp/*.dat
+sim/psp/*.err
+sim/psp/STOP

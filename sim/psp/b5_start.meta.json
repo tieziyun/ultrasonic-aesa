@@ -1,0 +1,19 @@
+{
+ "name": "b5_start",
+ "ok": false,
+ "error": "ERROR(ORPSIM-15090): PROBE device L_L9501 is undefined; ERROR(ORPSIM-15141): Less than 2 connections at node P5V.",
+ "seconds": 15.5,
+ "digest": "2ff857b3e5960ed4d942c5a7ce1bca49acd5b81a3f91af653581c6e4ac84a03e",
+ "proof": {
+  "parts": 0,
+  "left_out": [],
+  "errors": [],
+  "testbench": [
+   "VSUP VIN 0 PWL(0 0 0.001 12)",
+   "RLOAD P5V 0 2.55"
+  ],
+  "elements": {}
+ },
+ "models": [],
+ "points": 0
+}

@@ -1,0 +1,43 @@
+* l5_off: Power-down as on the board: both converters stop at 1 ms and +-6V5 decay through their output capacitors (20 uF and 30 uF) and the LDO loads. Neither output may pass its input, and neither may swing to
+* written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
+.LIB "C:/cds_spb_home/cdssetup/pspTILibDir/LP38798.LIB"
+.LIB "C:/cds_spb_home/cdssetup/pspTILibDir/TPS7A3301.lib"
+.MODEL DIDEAL D(IS=1E-3 N=0.1 RS=1M)  ; near-ideal diode (20 mV at 2 A): a supply that cannot sink
+.MODEL DSS54 D(IS=1.41E-3 RS=0.0466 N=1.5 CJO=500P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)  ; SS54 5 A / 40 V Schottky (MDD), fitted to its datasheet: 0.17 V at 0.1 A and 0.30 V at 1 A typical, 0.55 V at 5 A maximum; reverse leakage overstated (1.4 mA)
+* ---- kicad/power_analog.kicad_sch, sections D
+C_C9523 P6V5 0 10u
+C_C9524 5VA_REG 0 10u
+C_C9525 5VA_REG 0 10u
+C_C9526 Net__U9503_CP_ 0 10n
+C_C9527 N6V5 0 10u
+C_C9528 NR_M5VA 0 1u
+C_C9529 N5VA_REG FB_M5VA 10n
+C_C9530 N5VA_REG 0 22u
+D_D9512 0 P5VA DSS54
+D_D9513 N5VA 0 DSS54
+R_JP9502 5VA_REG P5VA 1m
+R_JP9503 N5VA_REG N5VA 1m
+R_R9514 N5VA_REG FB_M5VA 715k
+R_R9515 FB_M5VA 0 220k
+R_R9532 Net__U9503_SET_ Net__U9503_FB_ 47.5k
+R_R9533 Net__U9503_FB_ 0 15k
+R_R9537 P6V5 Net__U9503_EN_ 100k
+R_R9538 Net__U9503_EN_ 0 100k
+X_U9503 P6V5 Net__U9503_EN_ Net__U9503_CP_ 0 Net__U9503_FB_ Net__U9503_SET_ 5VA_REG P6V5 0 5VA_REG LP38798-ADJ
+X_U9504 N6V5 N6V5 NR_M5VA 0 FB_M5VA N5VA_REG TPS7A3301
+* ---- testbench (sources, loads, fault switch)
+VP6 VP6_S 0 PWL(0 6.47 0.001 6.47 0.00101 0)
+DVP6 VP6_S P6V5 DIDEAL
+RREST_VP6 P6V5 0 3.3k
+CREST_VP6 P6V5 0 20u
+VN6 VN6_S 0 PWL(0 -6.47 0.001 -6.47 0.00101 0)
+DVN6 N6V5 VN6_S DIDEAL
+RREST_VN6 N6V5 0 3.3k
+CREST_VN6 N6V5 0 30u
+RRAIL P5VA N5VA 31.2
+.IC V(5VA_REG)=5.0 V(P5VA)=5.0 V(N5VA_REG)=-5.03 V(N5VA)=-5.03 V(FB_M5VA)=-1.184 V(NR_M5VA)=-1.176 V(Net__U9503_SET_)=0.5
+.OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100
+.AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.05 ABSTOL=1.0E-6 VNTOL=.001 PIVTOL=1.0E-10
+.TRAN 0 5m 0 10u
+.PROBE/CSDF V([P6V5]) V([N6V5]) V([5VA_REG]) V([N5VA_REG])
+.END

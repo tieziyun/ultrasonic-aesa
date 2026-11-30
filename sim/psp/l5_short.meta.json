@@ -1,0 +1,237 @@
+{
+ "name": "l5_short",
+ "ok": true,
+ "error": "",
+ "seconds": 15.3,
+ "digest": "f6e48928a7327c068d8c6950708ae0e7cb00584c1442c0891ae44a536b861d9c",
+ "proof": {
+  "parts": 20,
+  "left_out": [
+   [
+    "power_analog",
+    "TP9505",
+    "+5VA",
+    "test point"
+   ],
+   [
+    "power_analog",
+    "TP9506",
+    "-5VA",
+    "test point"
+   ]
+  ],
+  "errors": [],
+  "testbench": [
+   "VP6 P6V5 0 6.47",
+   "VN6 N6V5 0 -6.47",
+   "RLP P5VA 0 15.6",
+   "RLN N5VA 0 15.6",
+   "SSHORT P5VA 0 SCTL 0 SSHORT",
+   "VSCTL SCTL 0 PWL(0 0 0.001 0 0.001001 1)",
+   "SSHORTN N5VA 0 SCTL 0 SSHORT"
+  ],
+  "elements": {
+   "C9523": [
+    "power_analog",
+    "C",
+    [
+     "P6V5",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9524": [
+    "power_analog",
+    "C",
+    [
+     "5VA_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9525": [
+    "power_analog",
+    "C",
+    [
+     "5VA_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9526": [
+    "power_analog",
+    "C",
+    [
+     "Net__U9503_CP_",
+     "0"
+    ],
+    "10n"
+   ],
+   "C9527": [
+    "power_analog",
+    "C",
+    [
+     "N6V5",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9528": [
+    "power_analog",
+    "C",
+    [
+     "NR_M5VA",
+     "0"
+    ],
+    "1u"
+   ],
+   "C9529": [
+    "power_analog",
+    "C",
+    [
+     "N5VA_REG",
+     "FB_M5VA"
+    ],
+    "10n"
+   ],
+   "C9530": [
+    "power_analog",
+    "C",
+    [
+     "N5VA_REG",
+     "0"
+    ],
+    "22u"
+   ],
+   "D9512": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "P5VA"
+    ],
+    "DSS54"
+   ],
+   "D9513": [
+    "power_analog",
+    "D",
+    [
+     "N5VA",
+     "0"
+    ],
+    "DSS54"
+   ],
+   "JP9502": [
+    "power_analog",
+    "R",
+    [
+     "5VA_REG",
+     "P5VA"
+    ],
+    "1m"
+   ],
+   "JP9503": [
+    "power_analog",
+    "R",
+    [
+     "N5VA_REG",
+     "N5VA"
+    ],
+    "1m"
+   ],
+   "R9514": [
+    "power_analog",
+    "R",
+    [
+     "N5VA_REG",
+     "FB_M5VA"
+    ],
+    "715k"
+   ],
+   "R9515": [
+    "power_analog",
+    "R",
+    [
+     "FB_M5VA",
+     "0"
+    ],
+    "220k"
+   ],
+   "R9532": [
+    "power_analog",
+    "R",
+    [
+     "Net__U9503_SET_",
+     "Net__U9503_FB_"
+    ],
+    "47.5k"
+   ],
+   "R9533": [
+    "power_analog",
+    "R",
+    [
+     "Net__U9503_FB_",
+     "0"
+    ],
+    "15k"
+   ],
+   "R9537": [
+    "power_analog",
+    "R",
+    [
+     "P6V5",
+     "Net__U9503_EN_"
+    ],
+    "100k"
+   ],
+   "R9538": [
+    "power_analog",
+    "R",
+    [
+     "Net__U9503_EN_",
+     "0"
+    ],
+    "100k"
+   ],
+   "U9503": [
+    "power_analog",
+    "X",
+    [
+     "P6V5",
+     "Net__U9503_EN_",
+     "Net__U9503_CP_",
+     "0",
+     "Net__U9503_FB_",
+     "Net__U9503_SET_",
+     "5VA_REG",
+     "P6V5",
+     "0",
+     "5VA_REG"
+    ],
+    "LP38798-ADJ"
+   ],
+   "U9504": [
+    "power_analog",
+    "X",
+    [
+     "N6V5",
+     "N6V5",
+     "NR_M5VA",
+     "0",
+     "FB_M5VA",
+     "N5VA_REG"
+    ],
+    "TPS7A3301"
+   ]
+  }
+ },
+ "models": [
+  [
+   "DSS54",
+   "(in the netlist)",
+   false,
+   true
+  ]
+ ],
+ "points": 361
+}
