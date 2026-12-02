@@ -1,12 +1,43 @@
 {
  "name": "p6_short",
- "ok": false,
- "error": "ERROR(ORPSIM-15090): PROBE device L_L9501 is undefined; ERROR(ORPSIM-15090): PROBE device L_L9502 is undefined; ERROR(ORPSIM-15090): PROBE device D_D9504 is undefined; ERROR(ORPSIM-15141): Less than 2 connections at node P5V.; ERROR(ORPSIM-15140): Node 5V_REG is undefined",
- "seconds": 15.7,
- "digest": "69cc484debcbdcac8c8fcf4a03ca7433dc212520045aa48d7d76e615b3922e75",
+ "ok": true,
+ "error": "",
+ "seconds": 1291.9,
+ "digest": "8cbdbcf80583cd85f04750bad713de42eef89d27a4b935b6b68a1a0558019181",
  "proof": {
-  "parts": 0,
-  "left_out": [],
+  "parts": 31,
+  "left_out": [
+   [
+    "power",
+    "C9546",
+    "470p 50V C0G DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power",
+    "R9528",
+    "4.7 1% DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power",
+    "TP9502",
+    "+5V",
+    "test point"
+   ],
+   [
+    "power_analog",
+    "C9547",
+    "470p 50V C0G DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power_analog",
+    "R9529",
+    "4.7 1% DNP",
+    "not fitted (DNP)"
+   ]
+  ],
   "errors": [],
   "testbench": [
    "VSUP VIN 0 12",
@@ -15,8 +46,359 @@
    "SSHORT P6V5 0 SCTL 0 SSHORT",
    "VSCTL SCTL 0 PWL(0 0 0.001 0 0.001001 1)"
   ],
-  "elements": {}
+  "elements": {
+   "C9503": [
+    "power",
+    "C",
+    [
+     "VIN",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9504": [
+    "power",
+    "C",
+    [
+     "VIN",
+     "0"
+    ],
+    "100n"
+   ],
+   "C9505": [
+    "power",
+    "C",
+    [
+     "BOOT_5V",
+     "SW_5V"
+    ],
+    "100n"
+   ],
+   "C9506": [
+    "power",
+    "C",
+    [
+     "5V_REG",
+     "0"
+    ],
+    "22u"
+   ],
+   "C9507": [
+    "power",
+    "C",
+    [
+     "5V_REG",
+     "0"
+    ],
+    "22u"
+   ],
+   "C9508": [
+    "power",
+    "C",
+    [
+     "5V_REG",
+     "FB_5V"
+    ],
+    "100p"
+   ],
+   "C9557": [
+    "power",
+    "C",
+    [
+     "5V_REG",
+     "0"
+    ],
+    "22u"
+   ],
+   "D9503": [
+    "power",
+    "D",
+    [
+     "Net__D9503_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "JP9501": [
+    "power",
+    "R",
+    [
+     "5V_REG",
+     "P5V"
+    ],
+    "1m"
+   ],
+   "L9501": [
+    "power",
+    "L",
+    [
+     "SW_5V",
+     "5V_REG"
+    ],
+    "10u"
+   ],
+   "R9502": [
+    "power",
+    "R",
+    [
+     "VIN",
+     "EN_5V"
+    ],
+    "510k"
+   ],
+   "R9503": [
+    "power",
+    "R",
+    [
+     "EN_5V",
+     "0"
+    ],
+    "100k"
+   ],
+   "R9504": [
+    "power",
+    "R",
+    [
+     "5V_REG",
+     "FB_5V"
+    ],
+    "75k"
+   ],
+   "R9505": [
+    "power",
+    "R",
+    [
+     "FB_5V",
+     "0"
+    ],
+    "10k"
+   ],
+   "R9506": [
+    "power",
+    "R",
+    [
+     "P5V",
+     "Net__D9503_A_"
+    ],
+    "2.2k"
+   ],
+   "U9501": [
+    "power",
+    "X",
+    [
+     "BOOT_5V",
+     "EN_5V",
+     "0",
+     "SW_5V",
+     "VIN",
+     "FB_5V"
+    ],
+    "TPS54302_TRANS"
+   ],
+   "C9511": [
+    "power_analog",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9512": [
+    "power_analog",
+    "C",
+    [
+     "P5V",
+     "0"
+    ],
+    "1u"
+   ],
+   "C9513": [
+    "power_analog",
+    "C",
+    [
+     "Net__C9513_Pad1_",
+     "0"
+    ],
+    "2.2n"
+   ],
+   "C9515": [
+    "power_analog",
+    "C",
+    [
+     "6V5_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9516": [
+    "power_analog",
+    "C",
+    [
+     "6V5_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9518": [
+    "power_analog",
+    "C",
+    [
+     "Net__U9502_SS_",
+     "0"
+    ],
+    "100n"
+   ],
+   "D9504": [
+    "power_analog",
+    "D",
+    [
+     "SW_P",
+     "6V5_REG"
+    ],
+    "DSS14"
+   ],
+   "D9505": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9505_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "JP9505": [
+    "power_analog",
+    "R",
+    [
+     "6V5_REG",
+     "P6V5"
+    ],
+    "1m"
+   ],
+   "L9502": [
+    "power_analog",
+    "L",
+    [
+     "P5V",
+     "SW_P"
+    ],
+    "10u"
+   ],
+   "R9507": [
+    "power_analog",
+    "R",
+    [
+     "Net__U9502_COMP_",
+     "Net__C9513_Pad1_"
+    ],
+    "18k"
+   ],
+   "R9508": [
+    "power_analog",
+    "R",
+    [
+     "6V5_REG",
+     "FB_6V5"
+    ],
+    "63.4k"
+   ],
+   "R9509": [
+    "power_analog",
+    "R",
+    [
+     "FB_6V5",
+     "0"
+    ],
+    "15k"
+   ],
+   "R9510": [
+    "power_analog",
+    "R",
+    [
+     "P6V5",
+     "Net__D9505_A_"
+    ],
+    "3.3k"
+   ],
+   "U9502": [
+    "power_analog",
+    "X",
+    [
+     "P5V",
+     "FB_6V5",
+     "P5V",
+     "Net__U9502_SS_",
+     "0",
+     "SW_P",
+     "Net__U9502_COMP_",
+     "0"
+    ],
+    "TPS61085"
+   ]
+  }
  },
- "models": [],
- "points": 0
+ "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DSS14",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "D_D",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D1",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D2",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_Dtmin",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9501.X_U8_D15.dd1",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9501.X_U8_D16.dd1",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D1",
+   "tps61085.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9502.X_U1_U2_U604.DD",
+   "tps61085.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 429720
 }

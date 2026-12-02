@@ -2,10 +2,10 @@
  "name": "vd_step",
  "ok": true,
  "error": "",
- "seconds": 369.9,
- "digest": "176a47440c446c3224acc2ee15b423d01ca0ab4035368aaeaa2d30980ba2f376",
+ "seconds": 271.8,
+ "digest": "ef96152d4979ef356433dec1b6e800ac634c745e6beaa9c0519a2a8b69f81041",
  "proof": {
-  "parts": 16,
+  "parts": 17,
   "left_out": [
    [
     "power",
@@ -29,6 +29,7 @@
   "errors": [],
   "testbench": [
    "VSUP VIN 0 11.4",
+   "V5 5V_REG 0 5.07",
    "ISTEP VDRV 0 PWL(0 0 0.0015 0 0.00150024 0.24 0.0023 0.24 0.00230024 0)"
   ],
   "elements": {
@@ -126,8 +127,8 @@
     "power",
     "R",
     [
-     "VIN",
-     "EN_VDRV"
+     "EN_VDRV",
+     "5V_REG"
     ],
     "51k"
    ],
@@ -166,6 +167,15 @@
      "Net__J9502_Pin_1_"
     ],
     "0.47"
+   ],
+   "R9536": [
+    "power",
+    "R",
+    [
+     "EN_VDRV",
+     "0"
+    ],
+    "100k"
    ],
    "U9505": [
     "power",
@@ -225,5 +235,5 @@
    true
   ]
  ],
- "points": 619273
+ "points": 619703
 }

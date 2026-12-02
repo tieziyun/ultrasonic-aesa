@@ -150,9 +150,13 @@ def section_refs(sheet, kicad_cli, sections):
 
 
 def _comps(sheet, kicad_cli):
-    if sheet not in _COMPS:
-        _COMPS[sheet] = kicad_comps(sheet, kicad_cli)
-    return _COMPS[sheet]
+    """KiCad's parts of a sheet, cached until any sheet file changes: build_cells.py gives every part a new
+    uuid on each run, so a long-running queue must not match old uuids against a regenerated sheet
+    (2026-11-30: a cache older than the sheets put no part in any section box)."""
+    stamp = tuple(sorted((p.name, p.stat().st_mtime_ns) for p in (REPO / "kicad").glob("*.kicad_sch")))
+    if _COMPS.get(sheet, (None,))[0] != stamp:
+        _COMPS[sheet] = (stamp, kicad_comps(sheet, kicad_cli))
+    return _COMPS[sheet][1]
 
 
 def build(sheet, kicad_cli, sections=None, corner=None, refs=None, params=None):

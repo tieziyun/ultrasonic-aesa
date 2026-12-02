@@ -2,10 +2,10 @@
  "name": "main_plug",
  "ok": true,
  "error": "",
- "seconds": 12417.9,
- "digest": "d523b616c4b836e4e6f6174123d30b85930cd5d4a88b1c9951a298074687b6f7",
+ "seconds": 23252.2,
+ "digest": "06ad40c53a760ebbc6ecd4a4cdcd73dee4ee34ec42686ea5d9de83931a415f63",
  "proof": {
-  "parts": 60,
+  "parts": 61,
   "left_out": [
    [
     "power",
@@ -488,8 +488,8 @@
     "power",
     "R",
     [
-     "VIN",
-     "EN_VDRV"
+     "EN_VDRV",
+     "5V_REG"
     ],
     "51k"
    ],
@@ -600,6 +600,15 @@
      "Net__J9502_Pin_1_"
     ],
     "0.47"
+   ],
+   "R9536": [
+    "power",
+    "R",
+    [
+     "EN_VDRV",
+     "0"
+    ],
+    "100k"
    ],
    "U9501": [
     "power",
@@ -1062,5 +1071,5 @@
    true
   ]
  ],
- "points": 2900706
+ "points": 4847401
 }

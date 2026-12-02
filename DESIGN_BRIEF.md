@@ -218,6 +218,8 @@ Rejected: Murata MA40H1S-R (end of life), Murata MA40S4S/R (not recommended for 
 
 ## 7. References
 
+More background, the waveguide papers and a primer on λ/2: [docs/literature/README.md](docs/literature/README.md).
+
 1. Allevato, Kupnik et al. (TU Darmstadt), *Real-Time 3-D Imaging Using an Air-Coupled Ultrasonic Phased-Array*, IEEE TUFFC — 8×8 transceivers at 40 kHz, waveguide to λ/2, Zynq-7010, ±80° field of view, 0.5–3 m, 29 frames/s. [PubMed](https://pubmed.ncbi.nlm.nih.gov/32746193/), [IEEE](https://ieeexplore.ieee.org/iel7/58/9363464/09126862.pdf). Companion imaging-method paper: [d-nb.info PDF](https://d-nb.info/1214848524/34). **Closest published match to this design; read it before choosing the front end and waveguide.**
 2. eRTIS (University of Antwerp): 1 transmitter + 32 SPH0641LU4H-1 MEMS mics, broadband FM sweep, 3D in-air sonar. [arXiv](https://arxiv.org/pdf/2308.05504)
 3. HiRIS: 1024-channel MEMS microphone array for in-air imaging. [arXiv](https://arxiv.org/html/2402.13110v1)

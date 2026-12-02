@@ -132,10 +132,13 @@ def switched_load(node, r, t, name="SOVL"):
             f".MODEL {name}_M VSWITCH(RON={r} ROFF=1MEG VON=0.6 VOFF=0.4)"]
 
 
-def B(name, block, what, src, load=(), tran="0 2m", probes=(), ic=(), params=None, corner=None, timeout=3600, edits=None):
-    """edits: {schematic netlist line: [replacement lines]}, only for what-if benches (a part not yet on the sheet)."""
+def B(name, block, what, src, load=(), tran="0 2m", probes=(), ic=(), params=None, corner=None, timeout=3600, edits=None,
+      extra_opts=()):
+    """edits: {schematic netlist line: [replacement lines]}, only for what-if benches (a part not yet on the sheet).
+    extra_opts: lines added after the solver options (see psp_queue.netlist)."""
     return dict(name=name, block=block, what=what, src=list(src), load=list(load), tran=tran, probes=list(probes),
-                ic=list(ic), params=params or {}, corner=corner or {}, timeout=timeout, edits=edits or {})
+                ic=list(ic), params=params or {}, corner=corner or {}, timeout=timeout, edits=edits or {},
+                extra_opts=list(extra_opts))
 
 
 CORNER = {"CSCALE": 0.6, "LSCALE": 0.8}
@@ -171,7 +174,7 @@ BENCHES = [
       "inductor peak.", ramp("VSUP", "VIN", 12, "1m"), [f"RLOAD P5V 0 {R_5V}"], "0 9m",
       ["V([P5V])", "I(L_L9501)", "I(VSUP)"], timeout=28800),
     B("b5_start_nl", "buck5", "Start-up with no load (only its LED): the overshoot is worst here.",
-      ramp("VSUP", "VIN", 12.6, "1m"), [], "0 9m", ["V([P5V])", "I(L_L9501)"]),
+      ramp("VSUP", "VIN", 12.6, "1m"), [], "0 9m", ["V([P5V])", "I(L_L9501)"], timeout=28800),
     B("b5_step_lo", "buck5", "Load step 0.5 → 1.99 A → 0.5 A at 1 A/µs, VIN 11.4 V (−5 %).",
       ["VSUP VIN 0 11.4"], [f"RLOAD P5V 0 10.1"] + step("P5V", 0, 1.49, "1m", "1.6m"), "0 2.2m",
       ["V([P5V])", "I(L_L9501)"], ic=["V(P5V)=5.07", "V(5V_REG)=5.07", "V(FB_5V)=0.596"], params=SS54302),
@@ -339,7 +342,13 @@ BENCHES = [
       "converters and the three LDOs starting together. Do the rails keep their polarity (no +5VA below "
       "−0.3 V, no −6V5 or −5VA above +0.3 V) and stay within their parts' ratings?",
       ramp("VSUP", "P5V", 5.07, "1m"), [f"RRAIL P5VA N5VA {R_RAIL}", f"RLA P3V3A 0 {R_3V3A}"],
-      "0 12m", ["V([N6V5])", "V([P5VA])", "V([N5VA])", "V([P3V3A])"], timeout=36000),
+      # 8 ms: both converters and +5VA are settled by about 5 ms; −5VA (about 21 ms) and +3V3A (about 120 ms) settle
+      # on their own benches (l5_start, l3a_start). The run simulates about 1 ms per hour.
+      "0 8m", ["V([N6V5])", "V([P5VA])", "V([N5VA])", "V([P3V3A])"], timeout=50400,
+      # the LMR33630B forces strict options (no GMIN, no AutoConverge); with them the LP38798 model diverged at
+      # 0.59 ms (+5V near 3 V, before the boost starts). A mild AutoConverge, used only where a step fails to
+      # converge, relaxes RELTOL to at most 0.003 (the setting the LP38798's own benches ran at)
+      extra_opts=[".AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.003 ABSTOL=1.0E-9 VNTOL=1.0E-4 PIVTOL=1.0E-10"]),
 ]
 
 # PSpice for TI allows at most 4 probed traces once a circuit holds more than one imported (TI) model

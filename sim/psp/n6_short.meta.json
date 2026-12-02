@@ -1,9 +1,9 @@
 {
  "name": "n6_short",
- "ok": false,
- "error": "timed out after 3600 s",
- "seconds": 5153.3,
- "digest": "49ab2d2553e23bc6c0fe171e0dd97fbd9d2406ae5a5d8ac1eace36779c04240e",
+ "ok": true,
+ "error": "",
+ "seconds": 1276.7,
+ "digest": "19e51228ef3803a2a336054eef3948b26ba67a8859c6f96d3766d95df15c395b",
  "proof": {
   "parts": 21,
   "left_out": [
@@ -43,7 +43,7 @@
    "VSUP P5V 0 PWL(0 0 0.001 5.07)",
    "RLOAD N6V5 0 19.6",
    "SSHORT N6V5 0 SCTL 0 SSHORT",
-   "VSCTL SCTL 0 PWL(0 0 0.008 0 0.008001 1)"
+   "VSCTL SCTL 0 PWL(0 0 0.0052 0 0.005201 1)"
   ],
   "elements": {
    "C9509": [
@@ -247,6 +247,49 @@
    ]
   }
  },
- "models": [],
- "points": 0
+ "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DSS54",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "D_body",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D1",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D2",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9509.X_U6_U677.d_d1",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 564051
 }

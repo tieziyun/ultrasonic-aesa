@@ -81,4 +81,4 @@ State which criteria drove a choice and what it traded off.
 - Read the part's datasheet from this folder before designing it in.
 
 ## Folder layout (create as needed)
-- `sim/` LTspice testbenches and models, `sim/reports/` the generated reports · `kicad/` KiCad project and schematic (source of truth) · `skidl/` reference spec of the blocks (`channel.py`) and the SKiDL test build · `scripts/` placement and helper scripts · `build/` generated renders and reports (git-ignored) · `fab/` outputs for ordering · `docs/` datasheets and notes
+- `sim/` LTspice testbenches and models, `sim/reports/` the generated reports · `kicad/` KiCad project and schematic (source of truth) · `skidl/` reference spec of the blocks (`channel.py`) and the SKiDL test build · `scripts/` placement and helper scripts · `build/` generated renders and reports (git-ignored) · `fab/` outputs for ordering · `docs/` datasheets, notes and `docs/literature/` (papers and primers; store a PDF only if its licence allows sharing, the repository is public)

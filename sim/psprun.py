@@ -95,6 +95,13 @@ def _finished(cir):
         return b"#;" in f.read()
 
 
+def _abandoned(cir):
+    """PSpice gave up (e.g. a convergence failure: '**** Interrupt ****' in the .out) but pspice.exe stays alive,
+    idle, until it is killed: on 2026-12-02 one sat for 3 h of a 10 h time-out."""
+    out = cir.with_suffix(".out")
+    return out.exists() and "**** Interrupt ****" in out.read_text(encoding="latin-1")
+
+
 def wait(proc_t, cir, timeout=3600, grace=180):
     proc, t0 = proc_t
     cir = Path(cir)
@@ -105,7 +112,7 @@ def wait(proc_t, cir, timeout=3600, grace=180):
             if not _finished(cir):
                 return Result(False, "", {}, error=f"timed out after {timeout} s", seconds=time.time() - t0)
             break
-        if done_at is None and _finished(cir):
+        if done_at is None and (_finished(cir) or _abandoned(cir)):
             done_at = time.time()
         if done_at is not None and time.time() - done_at > grace:
             proc.kill()   # results complete; pspice.exe hung after them

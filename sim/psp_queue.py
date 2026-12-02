@@ -67,7 +67,7 @@ def netlist(b):
     if subs & TIGHT:  # AutoConverge's relaxed RELTOL (0.05) made the TPS54302 switch chaotically (+5V ±0.3 V,
         # inductor peaks at 4.7 A at a 0.5 A load); at RELTOL 0.001 without it, it switches cleanly
         opts = [o.replace("RELTOL=0.003", "RELTOL=0.001") for o in opts if not o.startswith(".AUTOCONVERGE")]
-    text += opts + [f".TRAN 0 {stop} 0 {tmax}",
+    text += opts + b.get("extra_opts", []) + [f".TRAN 0 {stop} 0 {tmax}",
                           ".PROBE/CSDF " + " ".join(b["probes"]), ".END"]
     proof = {"parts": len(parts), "left_out": left, "errors": errs, "testbench": tb,
              "elements": {r: list(v) for r, v in parts.items()}}
@@ -129,7 +129,18 @@ def load(name):
     return data, meta
 
 
+def keep_awake():
+    """Ask Windows not to sleep while the queue runs (released when the process ends). In standby PSpice stops but
+    the run's time-out keeps counting, so runs failed as time-outs (2026-12-01). Closing the lid or pressing the
+    power button still puts the laptop to sleep."""
+    if sys.platform == "win32":
+        import ctypes
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+
+
 if __name__ == "__main__":
+    keep_awake()
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
     names = args or PB.ORDER
     stop = OUT / "STOP"  # create this file to end the queue after the current run

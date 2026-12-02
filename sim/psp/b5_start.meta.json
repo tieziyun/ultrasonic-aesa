@@ -1,19 +1,230 @@
 {
  "name": "b5_start",
- "ok": false,
- "error": "ERROR(ORPSIM-15090): PROBE device L_L9501 is undefined; ERROR(ORPSIM-15141): Less than 2 connections at node P5V.",
- "seconds": 15.5,
- "digest": "2ff857b3e5960ed4d942c5a7ce1bca49acd5b81a3f91af653581c6e4ac84a03e",
+ "ok": true,
+ "error": "",
+ "seconds": 2210.7,
+ "digest": "adfd9992087685a3e87f2de9b3ff7660db42c4dce0fd4cd8b73ff31761ecf7f4",
  "proof": {
-  "parts": 0,
-  "left_out": [],
+  "parts": 16,
+  "left_out": [
+   [
+    "power",
+    "C9546",
+    "470p 50V C0G DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power",
+    "R9528",
+    "4.7 1% DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power",
+    "TP9502",
+    "+5V",
+    "test point"
+   ]
+  ],
   "errors": [],
   "testbench": [
    "VSUP VIN 0 PWL(0 0 0.001 12)",
    "RLOAD P5V 0 2.55"
   ],
-  "elements": {}
+  "elements": {
+   "C9503": [
+    "power",
+    "C",
+    [
+     "VIN",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9504": [
+    "power",
+    "C",
+    [
+     "VIN",
+     "0"
+    ],
+    "100n"
+   ],
+   "C9505": [
+    "power",
+    "C",
+    [
+     "BOOT_5V",
+     "SW_5V"
+    ],
+    "100n"
+   ],
+   "C9506": [
+    "power",
+    "C",
+    [
+     "5V_REG",
+     "0"
+    ],
+    "22u"
+   ],
+   "C9507": [
+    "power",
+    "C",
+    [
+     "5V_REG",
+     "0"
+    ],
+    "22u"
+   ],
+   "C9508": [
+    "power",
+    "C",
+    [
+     "5V_REG",
+     "FB_5V"
+    ],
+    "100p"
+   ],
+   "C9557": [
+    "power",
+    "C",
+    [
+     "5V_REG",
+     "0"
+    ],
+    "22u"
+   ],
+   "D9503": [
+    "power",
+    "D",
+    [
+     "Net__D9503_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "JP9501": [
+    "power",
+    "R",
+    [
+     "5V_REG",
+     "P5V"
+    ],
+    "1m"
+   ],
+   "L9501": [
+    "power",
+    "L",
+    [
+     "SW_5V",
+     "5V_REG"
+    ],
+    "10u"
+   ],
+   "R9502": [
+    "power",
+    "R",
+    [
+     "VIN",
+     "EN_5V"
+    ],
+    "510k"
+   ],
+   "R9503": [
+    "power",
+    "R",
+    [
+     "EN_5V",
+     "0"
+    ],
+    "100k"
+   ],
+   "R9504": [
+    "power",
+    "R",
+    [
+     "5V_REG",
+     "FB_5V"
+    ],
+    "75k"
+   ],
+   "R9505": [
+    "power",
+    "R",
+    [
+     "FB_5V",
+     "0"
+    ],
+    "10k"
+   ],
+   "R9506": [
+    "power",
+    "R",
+    [
+     "P5V",
+     "Net__D9503_A_"
+    ],
+    "2.2k"
+   ],
+   "U9501": [
+    "power",
+    "X",
+    [
+     "BOOT_5V",
+     "EN_5V",
+     "0",
+     "SW_5V",
+     "VIN",
+     "FB_5V"
+    ],
+    "TPS54302_TRANS"
+   ]
+  }
  },
- "models": [],
- "points": 0
+ "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "D_D",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D1",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D2",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_Dtmin",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9501.X_U8_D15.dd1",
+   "tps54302_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9501.X_U8_D16.dd1",
+   "tps54302_trans.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 1008562
 }
