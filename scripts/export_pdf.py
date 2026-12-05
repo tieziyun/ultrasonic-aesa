@@ -26,7 +26,7 @@ from common import KICAD_CLI  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 FULL = REPO / "build" / "aesa_schematic_full.pdf"
 OUT = REPO / "docs" / "schematics" / "aesa_schematic.pdf"
-ORDER = ["aesa", "headers", "clocks", "clk_buf", "tx", "tx_group", "en_buf", "array", "channel", "adcs", "adc",
+ORDER = ["aesa", "headers", "isolation_tx", "iso8_tx", "isolation_rx", "iso8_rx", "i2c_iso", "clocks", "clk_buf", "tx", "tx_group", "en_buf", "array", "channel", "adcs", "adc",
          "mics", "mic", "temps", "temp", "power", "power_analog"]
 
 

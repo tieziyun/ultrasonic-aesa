@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import KICAD_3DMODELS, KICAD_CLI, KICAD_FOOTPRINTS, TXG_Q_FOR_PORT, adc_port, tx_port  # noqa: E402
-from pinmap import J1_MAP, J2_MAP  # noqa: E402
+from pinmap import J1_MAP, J2_MAP, header_net  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 CLI = KICAD_CLI
@@ -33,7 +33,7 @@ RAIL_V = {"VIN": 12.0, "VIN_JACK": 12.0, "VIN_PROT": 12.0, "+5V": 5.0, "5V_REG":
           "+6V5": 6.47, "6V5_REG": 6.47, "FB_6V5": 1.24, "-6V5": -6.47, "-6V5_REG": -6.47, "-6V5_F": -6.47,
           "FB_M6V5": -5.47, "+5VA": 5.0, "5VA_REG": 5.0,
           "-5VA": -5.0, "-5VA_REG": -5.0, "VDRV": 15.4, "VDRV_REG": 15.4, "+3V3": 3.3, "3V3_REG": 3.3,
-          "3V3_MIC": 3.3, "+3V3A": 3.3, "3V3A_REG": 3.3, "SW_5V": 12.0, "SW_P": 7.0, "SW_N": -7.0, "SW_VDRV": 15.9, "BOOT_5V": 17.0}
+          "3V3_MIC": 3.3, "+3V3A": 3.3, "FPGA_3V3": 3.3, "FPGA_3V3_HDR": 3.3, "3V3A_REG": 3.3, "SW_5V": 12.0, "SW_P": 7.0, "SW_N": -7.0, "SW_VDRV": 15.9, "BOOT_5V": 17.0}
 
 
 # ---- results ------------------------------------------------------------------------------
@@ -127,7 +127,8 @@ def check_erc(R):
 def check_counts(R, d):
     expect = {"OPA1678IDR": 64, "CUSP-TR80-15-2500-TH": 64, "BAV99": 128, "UCC27524DR": 32, "74HCT595D": 16,
               "74AHCT1G125": 4, "74LVC2G34": 10, "TLV320ADC5140": 16, "SPH0641LU4H-1": 8, "TPS54302DDCR": 1,
-              "TPS61085DGKR": 1, "LMR33630BDDAR": 1, "LP38798SD-ADJ/NOPB": 1, "TPS7A8400ARGRR": 1, "TPS7A3301RGWR": 1, "LM2731XMF": 1, "TLV75733PDBVR": 1}
+              "TPS61085DGKR": 1, "LMR33630BDDAR": 1, "LP38798SD-ADJ/NOPB": 1, "TPS7A8400ARGRR": 1, "TPS7A3301RGWR": 1, "LM2731XMF": 1, "TLV75733PDBVR": 1,
+              "SN74LVC8T245PWR": 6, "TCA9517ADGKR": 3}
     vals = Counter(c["value"] for c in d.comps.values())
     bad = [f"- {v}: {vals.get(v, 0)} (expected {n})" for v, n in expect.items() if vals.get(v, 0) != n]
     lines = [f"{len(d.comps)} parts, {len(vals)} distinct values."]
@@ -230,6 +231,33 @@ def check_3d_models(R, d):
            "own parts: scripts/make_3d.py."] + [f"- missing: {k} x{v}" for k, v in sorted(miss.items())])
 
 
+# board-to-board buffers: panel-side (B) pin -> FPGA-side (A) pin
+ISO_B_TO_A = {"SN74LVC8T245PWR": {str(22 - k): str(2 + k) for k in range(1, 9)},
+              "TCA9517ADGKR": {"7": "2", "6": "3"}}
+
+
+def _series(d, net):
+    """The net itself and every net one series resistor (<= 100 R: the buffers' output resistors) away."""
+    out = [net]
+    for r, p in d.nets.get(net, []):
+        if r.startswith("R") and d.comps[r]["value"] in ("47 1%", "100 1%"):
+            out.append(d.other_end(r, net))
+    return out
+
+
+def via_iso(d, net):
+    """The FPGA-side net that a panel-side net reaches through one board-to-board buffer channel (and the series
+    resistor on its output side, sim/reports/iso_sdi.md and iso_sdout.md), or None."""
+    for n in _series(d, net):
+        for r, p in d.nets.get(n, []):
+            m = ISO_B_TO_A.get(d.comps[r]["value"], {})
+            if p in m:
+                a = d.net(r, m[p])
+                hdr = [x for x in _series(d, a) if any(rr in ("J9901", "J9902") for rr, _ in d.nets.get(x, []))]
+                return hdr[0] if hdr else a
+    return None
+
+
 def check_tx_chain(R, d):
     """Header pin -> 595 SER; 595 Q -> UCC IN; UCC OUT -> DRVn -> channel n."""
     errs = []
@@ -240,8 +268,10 @@ def check_tx_chain(R, d):
         g, i = tx_port(n)
         sr = f"U{100 + g}01"
         ser = d.base(d.net(sr, "14"))
-        if ser != f"TX_SDI{g - 1}" or d.net("J9901", hdr[ser]) is None or d.base(d.net("J9901", hdr[ser])) != ser:
-            errs.append(f"element {n}: 595 {sr} SER on {ser}, expected TX_SDI{g - 1} at J1 pin {hdr.get(f'TX_SDI{g - 1}')}")
+        hnet = d.net("J9901", hdr.get(ser, 0)) if ser in hdr else None
+        if ser != f"TX_SDI{g - 1}" or hnet is None or d.base(hnet) != header_net(ser) or via_iso(d, d.net(sr, "14")) != hnet:
+            errs.append(f"element {n}: 595 {sr} SER on {ser}, expected TX_SDI{g - 1} through a buffer to J1 pin "
+                        f"{hdr.get(f'TX_SDI{g - 1}')}")
         qnet = d.net(sr, q_pins[TXG_Q_FOR_PORT[i]])
         drv_in = [(r, p) for (r, p) in d.nets.get(qnet, []) if d.comps[r]["value"] == "UCC27524DR"]
         if len(drv_in) != 1 or drv_in[0][1] not in out_of_in:
@@ -252,8 +282,8 @@ def check_tx_chain(R, d):
         nodes = d.nets.get(drv, [])
         if d.base(drv) != f"DRV{n}" or (f"R{n}01", "1") not in nodes:
             errs.append(f"element {n}: {ucc} pin {out_of_in[pin]} on {drv}, nodes {nodes}")
-    R.add("TX chain, all 64 elements (header -> 595 -> UCC27524 -> DRVn -> channel)", not errs,
-          [f"Traced 64 elements: header pin, shift-register SER and output, driver input/output, DRVn, "
+    R.add("TX chain, all 64 elements (header -> buffer -> 595 -> UCC27524 -> DRVn -> channel)", not errs,
+          [f"Traced 64 elements: header pin, board-to-board buffer, shift-register SER and output, driver input/output, DRVn, "
            f"channel R_drv. Errors: {len(errs)}."] + [f"- {e}" for e in errs[:20]])
 
 
@@ -280,7 +310,8 @@ def check_rx_chain(R, d):
     for k in range(1, 17):
         u, sid, grp, idx = f"U{70 + k}01", 70 + k, (k - 1) // 4, (k - 1) % 4
         port = f"ADC_SDOUT{k}"
-        if (f"R{sid}09", "1") not in d.nets.get(d.net(u, "21"), []) or d.base(d.net(f"R{sid}09", "2")) != port                 or d.base(d.net("J9902", hdr[port])) != port:
+        hnet = d.net("J9902", hdr[port])
+        if (f"R{sid}09", "1") not in d.nets.get(d.net(u, "21"), []) or d.base(d.net(f"R{sid}09", "2")) != port                 or d.base(hnet) != header_net(port) or via_iso(d, d.net(f"R{sid}09", "2")) != hnet:
             errs.append(f"ADC{k} SDOUT: pin 21 -> {d.net(u, '21')}; R{sid}09.2 -> {d.net(f'R{sid}09', '2')}")
         for pin, net in (("14", "ADC_SHDNZ"), ("17", "ADC_SCL"), ("18", f"ADC_SDA{grp + 1}"),
                          ("22", f"ADC_BCLK_{'ABCD'[grp]}"), ("23", f"ADC_FSYNC_{'ABCD'[grp]}"),
@@ -293,7 +324,7 @@ def check_rx_chain(R, d):
         seen[addr] = k
     R.add("RX chain (channel -> RXn -> divider -> ADC input) and ADC wiring to J2", not errs,
           ["Checked: R_out of each channel into its ADC cell (ADC k = ceil(n/4), input 4k + 1 - n: common.adc_port), the 2k/1k "
-           "divider, 100 nF coupling to INxP, INxM AC-grounded; SDOUT through 33 R to its J2 pin; SHDNZ, SCL, SDA of "
+           "divider, 100 nF coupling to INxP, INxM AC-grounded; SDOUT through 33 R and a board-to-board buffer to its J2 pin; SHDNZ, SCL, SDA of "
            "the group, BCLK/FSYNC of the group, address pins, and that no two ADCs share bus + address. "
            f"Errors: {len(errs)}."] + [f"- {e}" for e in errs[:20]])
 
@@ -352,20 +383,25 @@ def check_headers(R, d):
             if want is None:
                 if got and not got.startswith("unconnected"):
                     errs.append(f"{ref}.{pin}: expected open, on {got}")
-            elif d.base(got) != want:
-                errs.append(f"{ref}.{pin}: expected {want}, on {got}")
+            elif d.base(got) != header_net(want):
+                errs.append(f"{ref}.{pin}: expected {header_net(want)}, on {got}")
+            elif want != header_net(want) and via_iso(d, next((n for n in d.nets if d.base(n) == want), None)) != got:
+                errs.append(f"{ref}.{pin}: {want} does not reach {got} through a board-to-board buffer")
         for clk in (32, 34, 36):
             for nb in (clk - 1, clk + 1):
                 if mp[nb] != "GND":
                     errs.append(f"{ref} clock pin {clk}: neighbour {nb} is {mp[nb]}, not GND")
-    used = sum(1 for mp in (J1_MAP, J2_MAP) for v in mp.values() if v and v != "GND")
+    used = sum(1 for mp in (J1_MAP, J2_MAP) for v in mp.values() if v and v not in ("GND", "FPGA_3V3_HDR"))
     gnd = sum(1 for mp in (J1_MAP, J2_MAP) for v in mp.values() if v == "GND")
-    R.add("FPGA header pin maps (scripts/pinmap.py) and GND around clocks", not errs,
-          [f"{used} signal pins, {gnd} GND pins, 6 open (+5V, +3.3V from the FPGA board). Errors: {len(errs)}."]
+    opn = sum(1 for mp in (J1_MAP, J2_MAP) for v in mp.values() if v is None)
+    R.add("FPGA header pin maps (scripts/pinmap.py), buffers and GND around clocks", not errs,
+          [f"{used} signal pins (every one except the 5 clocks through a board-to-board buffer), {gnd} GND pins, "
+           f"4 FPGA_3V3 pins (the buffers' FPGA side), {opn} open (+5V). Errors: {len(errs)}."]
           + [f"- {e}" for e in errs])
 
 
-IO_SUPPLY_PIN = {"TLV320ADC5140": "19"}  # outputs swing to IOVDD (+3V3), not AVDD
+IO_SUPPLY_PIN = {"TLV320ADC5140": "19",  # outputs swing to IOVDD (+3V3), not AVDD
+                 "SN74LVC8T245PWR": "1", "TCA9517ADGKR": "1"}  # header side = A port, VCCA (FPGA_3V3)
 
 
 def supply_of(d, ref):
@@ -413,7 +449,8 @@ def check_fpga_levels(R, d):
 
 def check_rails(R, d):
     expect = {"OPA1678IDR": {"+5VA", "-5VA"}, "TLV320ADC5140": {"+3V3A", "+3V3"}, "74HCT595D": {"+5V"},
-              "UCC27524DR": {"VDRV"}, "74AHCT1G125": {"+5V"}, "74LVC2G34": {"+3V3"}, "SPH0641LU4H-1": {"3V3_MIC"}}
+              "UCC27524DR": {"VDRV"}, "74AHCT1G125": {"+5V"}, "74LVC2G34": {"+3V3"}, "SPH0641LU4H-1": {"3V3_MIC"},
+              "SN74LVC8T245PWR": {"FPGA_3V3", "+3V3"}, "TCA9517ADGKR": {"FPGA_3V3", "+3V3"}}
     errs = []
     for v, rails in expect.items():
         for r in d.refs_by_value(v):
@@ -489,7 +526,7 @@ def check_polarity(R, d):
         if (d.base(d.net(r, "2")), d.base(d.net(r, "1"))) != (a, k):
             errs.append(f"{r}: anode {d.net(r, '2')}, cathode {d.net(r, '1')}; expected {a} -> {k}")
     # rail LEDs: rail -> resistor -> LED -> GND; on a negative rail the LED points the other way
-    for r in d.refs_by_value("green"):
+    for r in d.refs_by_value("green"):          # (the red LED across each is checked under testability)
         a, k = d.net(r, "2"), d.net(r, "1")
         mid = a if d.base(k) == "GND" else k
         res = [x for x, _ in d.nets.get(mid, []) if x.startswith("R")]
@@ -509,7 +546,11 @@ def divider(d, fb, top_rail):
     for r, p in d.nets.get(fb, []):
         if not r.startswith("R"):
             continue
-        o = d.base(d.other_end(r, fb))
+        o_net = d.other_end(r, fb)
+        o_nodes = d.nets.get(o_net, [])
+        if len(o_nodes) == 2 and any(d.comps[x]["part"] == "D_Zener" for x, _ in o_nodes):
+            continue                     # an over-voltage clamp into FB (VDRV: R9543 + D9530), not the divider
+        o = d.base(o_net)
         val = parse_r(d.comps[r]["value"])
         if o == top_rail:
             top = val
@@ -566,34 +607,87 @@ def check_regulators(R, d):
     R.add("Regulator outputs computed from the divider values in the netlist", not errs and uvlo < 11, lines)
 
 
+# Rail indicators (user, 2026-12-05: an LED on every power line, hard to break when the circuit has gone wrong).
+# Each one: rail -> 1206 resistor -> green LED to GND, a red LED across the green one the other way round.
+# FAULT_V: the highest voltage the rail can reach in a single fault, either polarity: the jack and VIN a wrong or
+# reversed adapter (24 V) plus plug-in ringing; VDRV its boost with the feedback open (LM2731 switch rating);
+# every other rail a short to VDRV (15.4 V, the highest rail on the board).
+FAULT_V = {"VIN_JACK": 30.0, "VIN": 30.0, "VDRV": 25.0, "VDRV_REG": 25.0}
+LED_IF_MAX = 25e-3      # DC forward current rating: KT-0603R 25 mA, KT-0603G 30 mA (the lower one)
+R1206_P = 0.25          # 1206 thick-film resistor rating (W)
+VF_GREEN = 2.5          # KT-0603G at 0.3-1 mA (datasheet: 2.6-3.1 V at 5 mA)
+VF_MIN = 1.8            # lower forward drop of either LED, worst case for the fault current
+I_VISIBLE = 0.3e-3      # 210-430 mcd at 5 mA: still plainly lit at 0.3 mA
+
+
+def ohms(value):
+    v = value.split()[0].lower().replace("r", "")
+    mult = {"k": 1e3, "m": 1e6}.get(v[-1], 1)
+    return float(v.rstrip("km")) * mult
+
+
 def check_testability(R, d):
-    rails = ["VIN", "+5V", "+6V5", "-6V5", "+5VA", "-5VA", "+3V3A", "VDRV", "+3V3", "3V3_MIC", "GND"]
-    lines = ["| Rail | Test point | Isolation | LED |", "|---|---|---|---|"]
+    rails = ["VIN_JACK", "VIN", "+5V", "+6V5", "-6V5", "+5VA", "-5VA", "+3V3A", "VDRV_REG", "VDRV", "+3V3", "3V3_MIC",
+             "FPGA_3V3"]
+    lines = ["| Rail | Test point | Isolation | Indicator (R, green, red) | Lit at | Fault V | LED current at fault | "
+             "R power at fault |", "|---|---|---|---|---|---|---|---|"]
     errs = []
     for rail in rails:
         net = next((n for n in d.nets if d.base(n) == rail), None)
         nodes = d.nets.get(net, [])
         tp = [r for r, p in nodes if r.startswith("TP")]
+        if rail == "VDRV_REG":           # measured on the shunt header's pin 1, through R9535 (0.47 ohm)
+            tp = ["J9502 pin 1 (via R9535)"] if any(r == "J9502" for r, _ in d.nets.get(d.other_end("R9535", net), [])) else []
         iso = [r for r, p in nodes if r.startswith("JP") or r in ("J9502",) or r.startswith("FB")]
-        led = [r for r, p in nodes if r.startswith("R") and any(
-            d.comps[x]["value"] == "green" for x, _ in d.nets.get(d.other_end(r, net), []))]
-        need_iso = rail not in ("VIN", "GND")
-        need_led = rail not in ("+5VA", "-5VA", "+3V3A", "GND")  # analog LDOs: no LED
-        ok = bool(tp) and (bool(iso) or not need_iso) and (bool(led) or not need_led)
-        if rail == "VIN":
-            iso = ["(input)"]
-        lines.append(f"| {rail} | {', '.join(tp) or '**none**'} | {', '.join(iso) or ('**none**' if need_iso else '-')} "
-                     f"| {', '.join(led) or ('**none**' if need_led else '- (by rule)')} |")
-        if not ok:
-            errs.append(rail)
-    R.add("Testability rule: every rail has a test point, isolation and an LED (not the analog LDOs)", not errs,
-          lines + ([f"\nMissing on: {errs}"] if errs else []))
+        need_iso = rail not in ("VIN_JACK", "VIN", "VDRV_REG")
+        ind, cells = [], ["**none**", "", "", "", ""]
+        for r in (r for r, p in nodes if r.startswith("R")):
+            mid = d.other_end(r, net)
+            leds = [x for x, _ in d.nets.get(mid, []) if d.comps[x]["value"] in ("green", "red")]
+            g = [x for x in leds if d.comps[x]["value"] == "green"]
+            red = [x for x in leds if d.comps[x]["value"] == "red"]
+            if not g:
+                continue
+            ind.append(r)
+            v_nom, v_f, rv = abs(RAIL_V[rail]), FAULT_V.get(rail, 16.0), ohms(d.comps[r]["value"])
+            i_nom, i_f = (v_nom - VF_GREEN) / rv, (v_f - VF_MIN) / rv
+            p_f = (v_f - VF_MIN) ** 2 / rv
+            problems = []
+            if "1206" not in d.comps[r]["fp"]:
+                problems.append(f"{r} is not a 1206")
+            if len(red) != 1 or len(g) != 1:
+                problems.append(f"needs one green and one red LED, has {g} {red}")
+            else:
+                gk, ga = d.net(g[0], "1"), d.net(g[0], "2")
+                rk, ra = d.net(red[0], "1"), d.net(red[0], "2")
+                if {gk, ga} != {mid, next(n for n in d.nets if d.base(n) == "GND")} or (rk, ra) != (ga, gk):
+                    problems.append(f"{red[0]} is not across {g[0]} the other way round")
+            if i_nom < I_VISIBLE:
+                problems.append(f"dim: {i_nom * 1e3:.2f} mA")
+            if i_f > LED_IF_MAX / 2 or p_f > R1206_P / 2:
+                problems.append(f"fault: {i_f * 1e3:.1f} mA, {p_f * 1e3:.0f} mW (limits {LED_IF_MAX / 2 * 1e3:.0f} mA, "
+                                f"{R1206_P / 2 * 1e3:.0f} mW)")
+            cells = [f"{r} {d.comps[r]['value']}, {', '.join(g)}, {', '.join(red)}", f"{i_nom * 1e3:.2f} mA",
+                     f"{v_f:.0f} V", f"{i_f * 1e3:.1f} mA", f"{p_f * 1e3:.0f} mW"]
+            if problems:
+                errs.append(f"{rail}: " + "; ".join(problems))
+        if not tp or (need_iso and not iso) or not ind:
+            errs.append(f"{rail}: test point {tp}, isolation {iso}, indicator {ind}")
+        lines.append(f"| {rail} | {', '.join(tp) or '**none**'} | {', '.join(iso) or ('**none**' if need_iso else '- (input)')} "
+                     f"| " + " | ".join(cells) + " |")
+    lines += ["", f"Limits at the fault voltage: LED current <= {LED_IF_MAX / 2 * 1e3:.0f} mA (half its rating), resistor "
+              f"<= {R1206_P / 2 * 1e3:.0f} mW (half a 1206's); lit at >= {I_VISIBLE * 1e3:.1f} mA. Fault voltage: "
+              "30 V jack and VIN (wrong or reversed adapter), 25 V VDRV (boost with its feedback open), 16 V every "
+              "other rail (shorted to VDRV). Each LED holds the other's reverse voltage to its forward drop, at most about 3 V (rating 5 V)."]
+    R.add("Testability rule: every rail has a test point, isolation and a robust indicator (green + red LED)", not errs,
+          lines + ([""] + [f"- {e}" for e in errs] if errs else []))
 
 
 def check_single_nets(R, d):
     single = [n for n, nodes in d.nets.items() if len(nodes) == 1 and not n.startswith("unconnected")]
     unc = [n for n in d.nets if n.startswith("unconnected")]
-    allowed = []
+    # the three unused B-to-A channels of ISO6: their FPGA-side outputs are left open on purpose
+    allowed = [f"/Isolation to FPGA and I2C/ISO6/A{k}" for k in (6, 7, 8)]
     bad = [n for n in single if n not in allowed]
     kinds = Counter(re.sub(r"unconnected-\(\w+?-(.*)-Pad\d+\)", r"\1", n) for n in unc)
     R.add("Single-pin and unconnected nets", not bad,

@@ -4,7 +4,7 @@ A 40 kHz in-air phased array, an acoustic "AESA". It has 64 transducers in an 8 
 
 Uses: 3-D sonar imaging, gesture and hand tracking, Doppler motion sensing, and continuous-wave split mode, where some elements transmit while the rest listen.
 
-**Status (2026-11-28):** the schematic is complete and passes ERC (0 violations) and all design checks. The board is being routed block by block; the new power parts are placed, and the power sections are to be routed. The signal-path simulations pass; the power-sheet simulations are still to run. Full requirements, decisions and part choices are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md), the power design in [docs/power_budget.md](docs/power_budget.md).
+**Status (2026-12-05):** the schematic is complete: ERC 0 violations, 18 of 19 design checks pass (the 19th is three 3D models, a board item). Every simulation passes: 13 LTspice runs (receiver, transmitter, clocks, board-to-board link) and 45 PSpice-for-TI runs of the power supply with TI's own models. The board is placed and being routed block by block. Requirements, decisions and parts: [DESIGN_BRIEF.md](DESIGN_BRIEF.md). Rules for the FPGA design: [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md).
 
 ## Read the schematic
 
@@ -12,23 +12,20 @@ Uses: 3-D sonar imaging, gesture and hand tracking, Doppler motion sensing, and 
 
 | Page | Sheet | What it is |
 |---|---|---|
-| 1 | top | **Block diagram**: FPGA → TX drive → transceivers → receive amplifiers → ADCs → FPGA, plus mics and power |
-| 2 | `headers` | The two 40-pin ribbon headers to the AXU3EGB, idle pulls and I²C pull-ups |
-| 3 | group | The 10 clock buffers and which clock each one feeds |
-| 4 | `clk_buf` ×10 | One clock fan-out buffer with 47 Ω series termination |
-| 5 | group | TX drive: 16 TX groups and 4 enable buffers |
-| 6 | `tx_group` ×16 | 74HCT595 shift register and two UCC27524 gate drivers: drives 4 elements |
-| 7 | `en_buf` ×4 | TX-enable buffer for 8 gate drivers |
-| 8 | group | The 64 transceiver channels as an 8 × 8 grid |
-| 9 | `channel` ×64 | One transceiver: crossed-diode T/R switch, CUSP-TR80 element, limiter, OPA1678 gain stage, 40 kHz band-pass |
-| 10 | group | The 16 ADCs, which channels each one digitises, and their I²C groups |
-| 11 | `adc` ×16 | TLV320ADC5140, 4 channels at 192 kSPS, input divider, TDM output to the FPGA |
-| 12 | group | The 8 microphones, paired on 4 data lines |
-| 13 | `mic` ×8 | SPH0641LU4H-1 PDM microphone |
-| 14 | `power` | Power 1: 12 V jack → eFuse → VIN, +5 V buck, VDRV 15 V boost (switchable), +3V3, 3V3_MIC, ground test points |
-| 15 | `power_analog` | Power 2 (analog): ±6.5 V → low-noise ±5VA for the receivers, +3V3A for the ADCs; the power tree and a bring-up checklist with the expected voltage at every test point |
+| 1 | top | **Block diagram**: FPGA → headers → isolation wall → TX drive → transceivers → receive amplifiers → ADCs → back through the wall to the FPGA, plus mics, sensors and power. The wall's left side runs on the FPGA board's power, its right side on the panel's |
+| 2 | `headers` | The two 40-pin ribbon headers to the AXU3EGB, idle pulls, I²C pull-ups, FPGA_3V3, the two mic bus headers (not fitted) |
+| 3–4 | group, `iso8_tx` ×3 | Isolation to the panel: SN74LVC8T245 buffers for the TX lines (47 Ω outputs) |
+| 5–7 | group, `iso8_rx` ×3, `i2c_iso` ×3 | Isolation to the FPGA and I²C: SN74LVC8T245 for ADC, mic and alert data (100 Ω outputs), TCA9517A for I²C. With these, either board can be powered first |
+| 8–9 | group, `clk_buf` ×10 | The 10 clock buffers; one 74LVC2G34 with 47 Ω series outputs (the clocks need no isolation: the 74LVC2G34 is safe unpowered) |
+| 10–12 | group, `tx_group` ×16, `en_buf` ×4 | TX drive: a 74HCT595 shift register and two UCC27524 gate drivers per 4 elements; TX-enable buffers |
+| 13–14 | group, `channel` ×64 | The 8 × 8 array; one transceiver: crossed-diode T/R switch, CUSP-TR80 element, limiter, OPA1678 gain stage, 40 kHz band-pass |
+| 15–16 | group, `adc` ×16 | The 16 ADCs and their I²C groups; one TLV320ADC5140, 4 channels at 192 kSPS, TDM to the FPGA |
+| 17–18 | group, `mic` ×8 | The 8 microphones, paired on 4 data lines; one SPH0641LU4H-1 |
+| 19–20 | group, `temp` ×4 | Four TMP1075 temperature sensors beside the hot parts |
+| 21 | `power` | Power 1: 12 V jack → eFuse → VIN, +5V buck, VDRV 15 V boost (switchable, with its over-voltage clamp), +3V3, 3V3_MIC, ground test points |
+| 22 | `power_analog` | Power 2 (analog): ±6V5 → low-noise ±5VA for the receivers, +3V3A for the ADCs; the power tree and the first power-up checklist |
 
-Each block that repeats is drawn once and reused, so a change to `channel` applies to all 64 channels. KiCad's own export of every instance (127 pages) is left in `build/aesa_schematic_full.pdf`.
+Each block that repeats is drawn once and reused, so a change to `channel` applies to all 64 channels. KiCad's own export of every instance (143 pages) is left in `build/aesa_schematic_full.pdf`.
 
 ## Key numbers
 
@@ -38,9 +35,9 @@ Each block that repeats is drawn once and reused, so a change to `channel` appli
 | TX drive | 0–15 V square wave per element, 16 serial data lines at 10 MHz, per-element per-sample control |
 | RX chain | Gain ×22 (+27 dB) in the amplifier, ×6.7 (+16.5 dB) to the ADC pin after the input divider; 31–51 kHz pass band; 1 m echo 93 dB above the noise ([simulated](sim/reports/README.md)) |
 | ADC | 16 × TI TLV320ADC5140, 24-bit, 192 kSPS per channel, all 64 channels sampled at once, TDM to the FPGA, I²C configuration |
-| Power | One 12 V barrel jack, regulated 12 V 2 A (24 W) adapter; every rail has a test point, an isolation jumper and (except the analog LDOs) an LED |
-| Board | One 4-layer board, 192 × 301 mm (JLC04161H-7628, ENIG): transducers on the front, all SMT parts on the back |
-| FPGA link | Two 40-pin ribbons, 3.3 V LVCMOS, about 15 cm |
+| Power | One 12 V barrel jack, regulated 12 V 2 A (24 W) adapter. Every rail has a test point, an isolation jumper and an indicator: green LED = rail up, red = rail reversed, built to survive a fault |
+| Board | One 4-layer board, 192 × 335 mm (JLC04161H-7628, ENIG): transducers on the front, all SMT parts on the back |
+| FPGA link | Two 40-pin ribbons, 3.3 V LVCMOS, about 15 cm, through buffers so either board can be powered first |
 
 ## Repository
 
@@ -50,28 +47,31 @@ Each block that repeats is drawn once and reused, so a change to `channel` appli
 | `kicad/` | KiCad 10 project `aesa.kicad_pro`, the source of truth |
 | `scripts/` | Generators: `build_cells.py` (every cell sheet except `channel`: ADC, TX, buffers, mic, headers, power), `gen_top.py` (block diagram, group sheets, references), `sch_annotate.py` (channel title and notes), `export_pdf.py` (PDFs), plus field and LCSC helpers |
 | `skidl/` | Reference spec of each block in SKiDL (values, nets, LCSC numbers) |
-| `sim/` | LTspice testbenches and models. `sim/run.py` exports the channel circuit from the KiCad schematic, runs every testbench and writes [sim/reports/](sim/reports/README.md) |
+| `sim/` | Simulations, all run by `sim/run.py`, which writes [sim/reports/](sim/reports/README.md): LTspice testbenches (the channel circuit is exported from the KiCad schematic before every run) and the PSpice-for-TI power benches (`psp_*.py`: netlists built from the power sheets and cross-checked against them) |
 | `docs/schematics/` | The schematic PDF (one page per sheet, linked) |
-| `docs/*.md` | [power_budget.md](docs/power_budget.md) (power tree, budget, temperatures; numbers from `scripts/power_budget.py`), [power_ics.md](docs/power_ics.md) (power ICs: model, price, stock), [routing_and_emi.md](docs/routing_and_emi.md), [design-check.md](docs/design-check.md) (`scripts/check_design.py`), [bom.md](docs/bom.md) |
+| `docs/*.md` | [fpga_developer_notes.md](docs/fpga_developer_notes.md) (every rule for the FPGA design), [waveguide.md](docs/waveguide.md) (what the front waveguide must do), [power_budget.md](docs/power_budget.md) (power tree, budget, temperatures), [power_supply_design_simulation_plan.md](docs/power_supply_design_simulation_plan.md) (power design, simulations, bring-up), [power_ics.md](docs/power_ics.md) (power ICs: model, price, stock), [routing_and_emi.md](docs/routing_and_emi.md), [design-check.md](docs/design-check.md) (`scripts/check_design.py`), [bom.md](docs/bom.md) |
 | `docs/assembly/` | Assembly drawing (front and back with every reference), for building and repair |
 | `docs/datasheets/` | A datasheet PDF for every part on the board, with an [index](docs/datasheets/README.md); kept in step with the BOM by `scripts/datasheets.py` |
 | [CLAUDE.md](CLAUDE.md) | Working rules for the AI assistant on this project |
 
 ## Rebuild
 
-Tools: KiCad 10.0 (per-user install) and LTspice 24. Run from the repository root in a Windows terminal:
+Tools: KiCad 10.0 (per-user install), LTspice 24 and PSpice for TI. Run from the repository root in a Windows terminal:
 
 ```
 set KPY=%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe
 set KCLI=%LOCALAPPDATA%\Programs\KiCad\10.0\bin\kicad-cli.exe
 %KPY% scripts\build_cells.py
 %KPY% scripts\sch_annotate.py
-%KPY% scripts\sch_lcsc.py kicad\adc.kicad_sch kicad\tx_group.kicad_sch kicad\en_buf.kicad_sch kicad\clk_buf.kicad_sch kicad\mic.kicad_sch kicad\headers.kicad_sch kicad\power.kicad_sch kicad\power_analog.kicad_sch
+%KPY% scripts\sch_lcsc.py kicad\adc.kicad_sch kicad\tx_group.kicad_sch kicad\en_buf.kicad_sch kicad\clk_buf.kicad_sch kicad\mic.kicad_sch kicad\temp.kicad_sch kicad\iso8_tx.kicad_sch kicad\iso8_rx.kicad_sch kicad\i2c_iso.kicad_sch kicad\headers.kicad_sch kicad\power.kicad_sch kicad\power_analog.kicad_sch
 %KPY% scripts\sch_sim.py kicad\power.kicad_sch kicad\power_analog.kicad_sch
 %KPY% scripts\gen_top.py
 %KCLI% sch erc kicad\aesa.kicad_sch
-%KPY% sim\run.py
+%KPY% scripts\check_design.py
+python sim\run.py
 ```
+
+`sim\run.py` with no names runs everything, including the PSpice power benches (several hours; a bench whose netlist has not changed is skipped). `python sim\psp_xcheck.py` checks every power netlist against the schematic on its own.
 
 The `channel` sheet is drawn by hand (with the KiCad MCP server) and is not regenerated; everything else is. `gen_top.py` ends by exporting the schematic PDF, and the git pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) refuses a commit that changes a sheet without the matching PDF.
 
@@ -89,7 +89,7 @@ BOM (needs internet: it queries JLCPCB for parts, stock and prices, and takes a 
 
 ```
 %KPY% scripts\bom.py
-%KPY% scripts\sch_lcsc.py --force kicad\channel.kicad_sch kicad\adc.kicad_sch kicad\tx_group.kicad_sch kicad\en_buf.kicad_sch kicad\clk_buf.kicad_sch kicad\mic.kicad_sch kicad\headers.kicad_sch kicad\power.kicad_sch kicad\power_analog.kicad_sch
+%KPY% scripts\sch_lcsc.py --force kicad\channel.kicad_sch kicad\adc.kicad_sch kicad\tx_group.kicad_sch kicad\en_buf.kicad_sch kicad\clk_buf.kicad_sch kicad\mic.kicad_sch kicad\temp.kicad_sch kicad\iso8_tx.kicad_sch kicad\iso8_rx.kicad_sch kicad\i2c_iso.kicad_sch kicad\headers.kicad_sch kicad\power.kicad_sch kicad\power_analog.kicad_sch
 %KPY% scripts\gen_top.py
 ```
 
@@ -97,6 +97,6 @@ BOM (needs internet: it queries JLCPCB for parts, stock and prices, and takes a 
 
 ## Next
 
-1. Board: route the power sections (their new parts are placed; section 6 has no copper yet, sections 7 and 8 still carry copper from the previous LDOs), then the connections between blocks (block-by-block workflow in CLAUDE.md), then fabrication outputs for JLCPCB.
-2. Simulate both power sheets in TI's PSpice framework (PSpice for TI).
-3. Waveguide design and FPGA firmware (XDC constraints, ADC register setup, TX bit streaming).
+1. Before routing: the open items in [DESIGN_BRIEF.md](DESIGN_BRIEF.md) section 11 (waveguide mounting, switcher copper, header key check).
+2. Board: bring the new parts in (`place.py --keep`: board-to-board buffers, rail indicators, VDRV clamp, mic bus headers), route the power sections, then the connections between blocks (block-by-block workflow in CLAUDE.md), then fabrication outputs for JLCPCB.
+3. Waveguide design ([docs/waveguide.md](docs/waveguide.md)) and the FPGA design ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md)).

@@ -11,8 +11,12 @@
 * Used for the rail clamps D9506, D9512, D9513, where 10-300 mA matters; above 5 A it reads high.
 .model SS54 D(IS=1.41E-3 RS=0.0466 N=1.5 CJO=500P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)
 
-* Green 0603 rail LED (KT-0603G): generic diode, about 2.0 V at 2 mA. It only loads its rail with the LED current.
-.model LED_GREEN D(Is=1e-19 N=2.1 Rs=10 Cjo=10p)
+* Green 0603 rail LED (KT-0603G, InGaN): 2.45 V at 0.3 mA, 2.55 V at 1 mA, 2.75 V at 5 mA (datasheet 2.6-3.1 V at 5 mA).
+.model LED_GREEN D(Is=5.8e-16 N=3.5 Rs=10 Cjo=10p)
+* Red 0603 LED (KT-0603R, AlGaInP), across each green rail LED the other way round: 1.75 V at 1 mA, 1.9 V at 5 mA.
+.model LED_RED D(Is=4.4e-17 N=2.2 Rs=10 Cjo=10p)
+* BZT52C16 Zener (VDRV over-voltage clamp D9530): 16 V at 5 mA (15.3-17.1 V).
+.model DZ16 D(Is=1e-14 N=1 Rs=1 Cjo=150p BV=16 IBV=5m)
 
 * TPS26600 eFuse: its TI model (SLVMBR3) is Cadence-encrypted and runs only in TI's PSpice framework, where it is
 * simulated separately. In LTspice it is replaced by its on-state: IN -> 150 mOhm -> OUT (datasheet RON 150 mOhm

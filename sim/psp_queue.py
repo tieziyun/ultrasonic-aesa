@@ -22,6 +22,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import psp_benches as PB  # noqa: E402
+import psp_xcheck  # noqa: E402
 import pspnet  # noqa: E402
 import psprun  # noqa: E402
 
@@ -48,7 +49,7 @@ def netlist(b):
         subs |= {v[3] for v in n.parts.values() if v[1] == "X"}
     for a, rep in b.get("edits", {}).items():  # what-if: a part not (yet) on the schematic
         k = lines.index(a)
-        lines[k:k + 1] = ["* ---- what-if, not on the schematic:"] + list(rep)
+        lines[k:k + 1] = ["* ---- what-if, not on the schematic:"] + list(rep) + ["* ---- end of what-if"]
     tb_models = [x for x in b["src"] + b["load"] if x.startswith(".MODEL")]
     tb = [x for x in b["src"] + b["load"] if not x.startswith(".MODEL")]
     tmax = "100n" if subs & SWITCHERS else "10u"
@@ -97,6 +98,10 @@ def run_one(b, force=False):
     for a, b_ in (("µ", "u"), ("−", "-"), ("→", "->"), ("±", "+-"), ("°", " deg"), ("≥", ">="), ("≤", "<=")):
         text = text.replace(a, b_)
     cir.write_text(text, encoding="ascii", errors="replace")
+    # second, independent check of the file as written (sim/psp_xcheck.py): connectivity against KiCad's netlist of
+    # the whole design, values, IC pins against the datasheets' pin tables, the block's part list
+    xerr, _ = psp_xcheck.check(cir.read_text(encoding="ascii"), psp_xcheck.expected(b))
+    proof["errors"] += [f"xcheck: {e}" for e in xerr]
     if proof["errors"]:
         meta = dict(name=b["name"], ok=False, error="netlist differs from the schematic: " + "; ".join(proof["errors"]),
                     digest=digest, proof=proof)

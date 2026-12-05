@@ -2,7 +2,7 @@
 	(version 20260306)
 	(generator "eeschema")
 	(generator_version "10.0")
-	(uuid "ffdcbd77-cf38-4871-96d0-2951f597be6d")
+	(uuid "3c211076-ea43-4665-80f2-0051662e4987")
 	(paper "A4")
 	(title_block
 		(title "Temperature sensor (x4): TMP1075")
@@ -876,8 +876,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "54455547-d777-4feb-a1ba-1fff8244ba85")
-		(property "Reference" "#PWR066"
+		(uuid "07e8e34b-266c-494b-96c9-d1c1815d586d")
+		(property "Reference" "#PWR0947"
 			(at 157.48 101.6 0)
 			(hide yes)
 			(show_name no)
@@ -932,126 +932,24 @@
 			)
 		)
 		(pin "1"
-			(uuid "c4fcb760-0c02-451e-a154-d81114acb413")
+			(uuid "263568b2-de4f-4190-b8b3-caccb9d83d50")
 		)
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/9a0ff1fd-56df-553c-bc01-68733f1ba617"
-					(reference "#PWR15166")
+					(reference "#PWR151947")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/4ac590b1-1fdc-5edc-a641-9c494657dc5e"
-					(reference "#PWR15266")
+					(reference "#PWR152947")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/084570ba-a12c-56e6-ace0-a02d0503a22e"
-					(reference "#PWR15366")
+					(reference "#PWR153947")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/6e023d3e-f06c-56ba-bea6-9ed7d6d39ef9"
-					(reference "#PWR15466")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 157.48 101.6 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "6f06895a-3bad-4225-82a6-ae112e346a13")
-		(property "Reference" "C1"
-			(at 160.02 100.33 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100n 16V X7R"
-			(at 160.02 102.87 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 158.445 97.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 157.48 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 157.48 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C14663"
-			(at 157.48 101.6 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "479c3ce6-d19d-4c61-b6fe-10c6780e17f7")
-		)
-		(pin "2"
-			(uuid "ffb1ae16-c850-42eb-b18f-3f97fb49ad95")
-		)
-		(instances
-			(project "aesa"
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/9a0ff1fd-56df-553c-bc01-68733f1ba617"
-					(reference "C15101")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/4ac590b1-1fdc-5edc-a641-9c494657dc5e"
-					(reference "C15201")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/084570ba-a12c-56e6-ace0-a02d0503a22e"
-					(reference "C15301")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/6e023d3e-f06c-56ba-bea6-9ed7d6d39ef9"
-					(reference "C15401")
+					(reference "#PWR154947")
 					(unit 1)
 				)
 			)
@@ -1067,8 +965,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "97cae93a-c1c2-46ee-8689-670b34a749ce")
-		(property "Reference" "#PWR063"
+		(uuid "2109e038-06ae-4773-92f4-952ce4a59882")
+		(property "Reference" "#PWR0944"
 			(at 157.48 91.44 0)
 			(hide yes)
 			(show_name no)
@@ -1123,24 +1021,24 @@
 			)
 		)
 		(pin "1"
-			(uuid "88e66cbd-89a2-447e-a241-a71be140be93")
+			(uuid "bf3221e8-5697-4d7a-9022-515c5339c9bf")
 		)
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/9a0ff1fd-56df-553c-bc01-68733f1ba617"
-					(reference "#PWR15163")
+					(reference "#PWR151944")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/4ac590b1-1fdc-5edc-a641-9c494657dc5e"
-					(reference "#PWR15263")
+					(reference "#PWR152944")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/084570ba-a12c-56e6-ace0-a02d0503a22e"
-					(reference "#PWR15363")
+					(reference "#PWR153944")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/6e023d3e-f06c-56ba-bea6-9ed7d6d39ef9"
-					(reference "#PWR15463")
+					(reference "#PWR154944")
 					(unit 1)
 				)
 			)
@@ -1156,7 +1054,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "e3124c47-fd36-439d-931d-592d3538826b")
+		(uuid "4ac86742-d37c-4990-a99d-fce8f47e9c29")
 		(property "Reference" "U1"
 			(at 135.89 92.71 0)
 			(show_name no)
@@ -1222,28 +1120,28 @@
 			)
 		)
 		(pin "1"
-			(uuid "0ad42740-d4f2-406f-b268-5e2e7f8e1c2d")
+			(uuid "c1b59469-c769-4bf0-8c42-180cc30713a1")
 		)
 		(pin "2"
-			(uuid "d833d4b7-29ba-4b08-bf44-69248144aa99")
+			(uuid "f6aa51e7-fbe3-4f70-9932-bb265bb2ce1f")
 		)
 		(pin "3"
-			(uuid "f5bba969-bb87-4e93-809c-127790d01b43")
+			(uuid "35975083-ae37-46e6-a759-73ca63ef2c08")
 		)
 		(pin "4"
-			(uuid "2d7d4596-eda8-4999-9d84-50e1d89b3f13")
+			(uuid "f618c558-7d75-4076-87b8-8fd696d239c3")
 		)
 		(pin "5"
-			(uuid "c7af867e-e9d3-4563-b197-443fedc9063f")
+			(uuid "cca2c989-52e8-4b80-8fcd-cddc2dbe01b9")
 		)
 		(pin "6"
-			(uuid "968c62d9-f1c4-48ac-987c-180339b5bab8")
+			(uuid "9354fbcd-991b-4c4e-b60b-410be91ff798")
 		)
 		(pin "7"
-			(uuid "b67cd4e5-391b-413b-8bce-af6b38f41b16")
+			(uuid "fd2a2337-22f2-466a-80eb-df3ade4c88d1")
 		)
 		(pin "8"
-			(uuid "5921060a-3ce9-4f30-b242-8b96cf35bf6e")
+			(uuid "ec000bc9-ed3d-4c2a-bf00-cddd35a1c1ea")
 		)
 		(instances
 			(project "aesa"
@@ -1276,8 +1174,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "f110ab0b-ca50-405b-8053-f00cb9f03851")
-		(property "Reference" "#PWR057"
+		(uuid "838e1b97-9a78-4e14-9210-7f0ef13cd2f4")
+		(property "Reference" "#PWR0938"
 			(at 120.65 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -1333,24 +1231,126 @@
 			)
 		)
 		(pin "1"
-			(uuid "ba6275aa-5ad6-403a-a8b8-275b9214cc42")
+			(uuid "26d1dde4-4d9c-418f-ad13-92668b64e538")
 		)
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/9a0ff1fd-56df-553c-bc01-68733f1ba617"
-					(reference "#PWR15157")
+					(reference "#PWR151938")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/4ac590b1-1fdc-5edc-a641-9c494657dc5e"
-					(reference "#PWR15257")
+					(reference "#PWR152938")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/084570ba-a12c-56e6-ace0-a02d0503a22e"
-					(reference "#PWR15357")
+					(reference "#PWR153938")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/6e023d3e-f06c-56ba-bea6-9ed7d6d39ef9"
-					(reference "#PWR15457")
+					(reference "#PWR154938")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 157.48 101.6 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "b31aca60-f143-4da6-b89a-2c152723d179")
+		(property "Reference" "C1"
+			(at 160.02 100.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100n 50V X7R"
+			(at 160.02 102.87 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 158.445 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 157.48 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 157.48 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C14663"
+			(at 157.48 101.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "21427e39-de0e-4b6b-93d0-9c9957fd8c5a")
+		)
+		(pin "2"
+			(uuid "396c073a-d234-4183-be85-736900ecdd1d")
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/9a0ff1fd-56df-553c-bc01-68733f1ba617"
+					(reference "C15101")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/4ac590b1-1fdc-5edc-a641-9c494657dc5e"
+					(reference "C15201")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/084570ba-a12c-56e6-ace0-a02d0503a22e"
+					(reference "C15301")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/6e023d3e-f06c-56ba-bea6-9ed7d6d39ef9"
+					(reference "C15401")
 					(unit 1)
 				)
 			)
@@ -1366,8 +1366,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "f20f7d27-2135-4f9a-a8ed-03d9a11f5802")
-		(property "Reference" "#PWR054"
+		(uuid "c5cf029f-ae94-49ce-8f49-5406887642ba")
+		(property "Reference" "#PWR063"
 			(at 127 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -1422,24 +1422,24 @@
 			)
 		)
 		(pin "1"
-			(uuid "1730c341-fe49-4f94-970b-6d7c7506e25c")
+			(uuid "71151ecc-d56c-48c0-b49f-6436e7418938")
 		)
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/9a0ff1fd-56df-553c-bc01-68733f1ba617"
-					(reference "#PWR15154")
+					(reference "#PWR15163")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/4ac590b1-1fdc-5edc-a641-9c494657dc5e"
-					(reference "#PWR15254")
+					(reference "#PWR15263")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/084570ba-a12c-56e6-ace0-a02d0503a22e"
-					(reference "#PWR15354")
+					(reference "#PWR15363")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/6e023d3e-f06c-56ba-bea6-9ed7d6d39ef9"
-					(reference "#PWR15454")
+					(reference "#PWR15463")
 					(unit 1)
 				)
 			)
@@ -1455,8 +1455,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "f29ae2cc-2b26-4b9f-9bcf-16db67e8b319")
-		(property "Reference" "#PWR060"
+		(uuid "c80c7b0d-e9e7-4959-b0d3-3968bfe92fe6")
+		(property "Reference" "#PWR0941"
 			(at 127 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -1511,24 +1511,24 @@
 			)
 		)
 		(pin "1"
-			(uuid "d6a704fa-4895-419f-bb68-b7f1cb7d6276")
+			(uuid "8928adc8-4279-43c9-b91a-75d94471b065")
 		)
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/9a0ff1fd-56df-553c-bc01-68733f1ba617"
-					(reference "#PWR15160")
+					(reference "#PWR151941")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/4ac590b1-1fdc-5edc-a641-9c494657dc5e"
-					(reference "#PWR15260")
+					(reference "#PWR152941")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/084570ba-a12c-56e6-ace0-a02d0503a22e"
-					(reference "#PWR15360")
+					(reference "#PWR153941")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/ac1ff18e-fbac-5083-a190-466dcfcb743d/6e023d3e-f06c-56ba-bea6-9ed7d6d39ef9"
-					(reference "#PWR15460")
+					(reference "#PWR154941")
 					(unit 1)
 				)
 			)

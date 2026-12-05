@@ -37,7 +37,7 @@ tx_clr_n = Net("TX_CLR_N")
 tx_control(tx_en_fpga, tx_en, tx_oe_n, tx_clr_n, v5, v3, gnd, tag="txctl")
 
 # VDRV bulk, once per board (size the supply for >= 0.25 A).
-vdrv & lcsc(Part("Device", "C_Polarized", value="47u 35V",
+vdrv & lcsc(Part("Device", "C_Polarized", value="47u 50V",
                  footprint="Capacitor_SMD:CP_Elec_6.3x7.7", tag="c_vdrv"), "TBD") & gnd
 
 tx_bits = [Net(f"TX_BIT{i}") for i in range(4)]

@@ -1,6 +1,6 @@
 """Circuit blocks of the hybrid ultrasonic AESA: transceiver channel, MEMS mics, shared parts.
 
-Transceiver channel (front-end board; DESIGN_BRIEF.md section 4a):
+Transceiver channel (front-end board; DESIGN_BRIEF.md section 5.2):
 
   595 Qx --> UCC27524 half --R_DRV--> BAV99 crossed diodes --+-- XD --> transducer (array panel)
                                                              |

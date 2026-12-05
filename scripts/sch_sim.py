@@ -49,9 +49,13 @@ SUBCKT = {  # lib_id -> (library, model name, symbol pin -> model pin)
 DIODE = {  # lib_id -> (library, model name); pin 1 = cathode, 2 = anode
     "Device:D_Schottky": (PLIB, "SS14"),
     "Device:LED": (PLIB, "LED_GREEN"),
+    "Device:D_Zener": (PLIB, "DZ16"),
 }
 DIODE_BY_VALUE = {  # value -> (library, model name), ahead of DIODE: parts that share a symbol but not a model
     "SS54": (PLIB, "SS54"),
+    "green": (PLIB, "LED_GREEN"),
+    "red": (PLIB, "LED_RED"),
+    "BZT52C16": (PLIB, "DZ16"),
 }
 FIXED_R = {  # parts simulated as a resistor: lib_id -> ohms (from their datasheets / fitted state)
     "Jumper:SolderJumper_2_Bridged": "1m",      # bridged solder jumper

@@ -7267,7 +7267,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n 16V X7R"
+		(property "Value" "100n 50V X7R"
 			(at 160.02 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9395,7 +9395,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n 16V X7R"
+		(property "Value" "100n 50V X7R"
 			(at 116.84 95.25 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12209,7 +12209,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n 16V X7R"
+		(property "Value" "100n 50V X7R"
 			(at 137.16 105.41 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12613,7 +12613,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C4210"
+		(property "LCSC" "C3016344"
 			(at 175.26 55.88 0)
 			(hide yes)
 			(show_name no)

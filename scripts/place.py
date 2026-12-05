@@ -55,7 +55,12 @@ MARGIN = 16.0               # left/right margin (mics, mounting holes)
 W = 8 * P + 2 * MARGIN      # board width
 HDR_W, HDR_GAP = 60.0, 6.0  # ribbon header body length, gap between the two headers
 HDR_X = (W - 2 * HDR_W - HDR_GAP) / 2
-ADC_Y = 27.5                # top of the ADC rows (1.5 mm below the clock buffers: room for vias and bus stubs)
+# Board-to-board buffer strip (user, 2026-12-05): one row of the 6 SN74LVC8T245 and 3 TCA9517A blocks right under the
+# ribbon headers' pull resistors; everything below it (and the input and LDO sections at the top corners) sits
+# ISO_BAND_H lower than before. The FPGA-side lines stay a few mm long; only the 5 FPGA clocks cross the strip.
+ISO_BAND_H = 20.0
+ISO_BAND_Y = 20.5            # top of the strip (the header row ends at y 19.5)
+ADC_Y = 27.5 + ISO_BAND_H     # top of the ADC rows (1.5 mm below the clock buffers: room for vias and bus stubs)
 ADC_H = 18.0                # ADC block pitch
 ADC_CH = 4.0                # bus channel between the two ADC rows (back copper): the lower row's shared buses
 TOP = ADC_Y + 2 * ADC_H + ADC_CH + 2.0   # top of the array (the lower ADC row's lane fan-out above it)
@@ -66,6 +71,21 @@ TXG_H, TX_CH = 19.8, 4.5    # TX group block height, bus channel under each TX r
 TX_H = TX_TOP + 2 * (TXG_H + TX_CH)
 PWR_H = 30.0
 CLK_W, CLK_H = 13.5, 7.7    # clock-buffer block (74LVC2G34, 2 x 47 R, pull-down, 100 nF)
+ISO_SIZE = (15.0, 17.0)     # board-to-board buffer block (SN74LVC8T245, 16 resistors, 2 x 100 nF)
+I2CB_SIZE = (11.0, 9.0)     # I2C buffer block (TCA9517A, 2 x 100 nF, pull-ups)
+# left to right under the headers: ISO1-3 (TX lines, J9901), ISO6 (mic data, alert), I2CB1-3, ISO4-5 (ADC data, J9902)
+ISO_ROW = [("ISO1", 161), ("ISO2", 162), ("ISO3", 163), ("ISO6", 166), ("I2CB1", 171), ("I2CB2", 172), ("I2CB3", 173),
+           ("ISO4", 164), ("ISO5", 165)]
+ISO_X0, ISO_GAP = 20.0, 1.5
+
+
+def iso_origins():
+    """{block name: (x, y) top-left corner} of the buffer blocks in their strip."""
+    out, x = {}, ISO_X0
+    for name, _ in ISO_ROW:
+        out[name] = (x, ISO_BAND_Y)
+        x += (I2CB_SIZE if name.startswith("I2CB") else ISO_SIZE)[0] + ISO_GAP
+    return out
 CLK_BAND_Y = ARRAY_END + TX_H + 0.5   # TX clock buffers, between the TX rows and the power row
 H = ARRAY_END + TX_H + 1 + PWR_H + EDGE
 GAP = 0.35                  # extra space around each courtyard when placing
@@ -345,7 +365,8 @@ def group(board, name, fps):
 BLOCK_NAMES = {**{n: f"CH{n:02d}" for n in range(1, 65)}, **{70 + k: f"ADC{k:02d}" for k in range(1, 17)},
                **{100 + k: f"TXG{k:02d}" for k in range(1, 17)}, **{120 + j: f"TXEN{j}" for j in range(1, 5)},
                **{130 + j: f"CLKB{j}" for j in range(1, 11)}, **{140 + m: f"MIC{m}" for m in range(1, 9)},
-               99: "Headers"}
+               **{150 + k: f"TEMP{k}" for k in range(1, 5)}, **{160 + k: f"ISO{k}" for k in range(1, 7)},
+               **{170 + k: f"I2CB{k}" for k in range(1, 4)}, 99: "Headers"}
 
 
 def regroup(board):
@@ -502,11 +523,38 @@ def place_block(board, instances, size, label, pulls=None, ic_angle=None):
     _, parts0, (x0, y0) = instances[0]
     for f in parts0:
         to_back(f)
-    place_near(parts0, (x0, y0, size[0], size[1]), label, ic_angle=ic_angle,
-               pulls={k: (x0 + d[0], y0 + d[1]) for k, d in (pulls or {}).items()})
+    left = place_near(parts0, (x0, y0, size[0], size[1]), label, ic_angle=ic_angle,
+                      pulls={k: (x0 + d[0], y0 + d[1]) for k, d in (pulls or {}).items()})
+    if left:
+        print(f"  {label}: did not fit its {size[0]} x {size[1]} mm block: {[f.GetReference() for f in left]}")
     block_copy(instances)
     for name, parts, _ in instances:
         group(board, name, parts)
+
+
+# Board-to-board buffer blocks (offsets from the block's top-left corner in its strip, all on the back): the
+# layouts made 2026-12-05 for ISO1 (iso8_tx: SN74LVC8T245, 16 resistors, 2 caps), ISO4 (iso8_rx) and I2CB1 (TCA9517A)
+ISO_TX = {"C1": (2.45, 9.70, 90), "C2": (12.70, 9.70, 90), "R1": (10.45, 14.70, 270), "R2": (12.70, 13.20, 270),
+          "R3": (8.45, 14.70, 270), "R4": (8.45, 2.45, 90), "R5": (13.20, 2.20, 0), "R6": (10.45, 2.45, 90),
+          "R7": (5.70, 3.20, 180), "R8": (12.70, 4.95, 90), "R9": (5.70, 15.45, 180), "R10": (13.20, 15.95, 0),
+          "R11": (2.20, 15.95, 180), "R12": (1.70, 3.70, 180), "R13": (1.70, 5.70, 180), "R14": (2.20, 1.70, 180),
+          "R15": (2.45, 13.20, 270), "R16": (5.70, 1.20, 180), "U1": (7.57, 8.62, 0)}
+ISO_RX = {"C1": (5.20, 13.95, 0), "C2": (8.95, 13.95, 180), "R1": (5.45, 15.95, 180), "R2": (8.95, 15.95, 180),
+          "R3": (1.70, 10.95, 0), "R4": (2.45, 13.70, 90), "R5": (2.95, 2.20, 270), "R6": (1.70, 8.95, 0),
+          "R7": (1.70, 6.95, 0), "R8": (1.70, 4.95, 0), "R9": (12.70, 9.45, 90), "R10": (12.45, 15.70, 0),
+          "R11": (12.45, 1.95, 90), "R12": (12.70, 12.95, 270), "R13": (10.45, 2.45, 90), "R14": (5.70, 3.20, 180),
+          "R15": (12.70, 5.45, 90), "R16": (8.45, 2.45, 90), "U1": (7.57, 8.62, 0)}
+I2CB = {"C1": (0.95, 4.45, 90), "C2": (5.95, 1.45, 180), "R1": (2.20, 7.45, 180), "R2": (2.20, 1.45, 180),
+        "U1": (5.40, 4.47, 0)}
+
+
+def place_iso_blocks(board, groups):
+    """The 9 board-to-board buffer blocks in their strip (ISO_ROW, iso_origins), each from its template."""
+    org = iso_origins()
+    sid = dict(ISO_ROW)
+    template_blocks(board, [(n, groups.get(sid[n], []), org[n]) for n in ("ISO1", "ISO2", "ISO3")], ISO_TX)
+    template_blocks(board, [(n, groups.get(sid[n], []), org[n]) for n in ("ISO4", "ISO5", "ISO6")], ISO_RX)
+    template_blocks(board, [(n, groups.get(sid[n], []), org[n]) for n in ("I2CB1", "I2CB2", "I2CB3")], I2CB)
 
 
 # Switcher cores (offsets from the section's top-left corner). E = LM2731 VDRV boost: inductor L4 left of
@@ -798,6 +846,40 @@ def labels(board, groups):
     text(board, "<- 12 V in", 16, ADC_Y - 6, 1.0, pcbnew.F_SilkS)
 
 
+# Front waveguide (docs/waveguide.md): its base sockets reach 6.65 mm beyond the outer element centres (can
+# radius 4.9 + 0.25 clearance + 1.5 wall). Its outline and a seal ring around each mic hole (the mic ducts'
+# gaskets) go on the front silkscreen, so the waveguide is fitted the right way round (CH01 top left).
+WG_EXTENT = 6.65
+MIC_RING_R = 3.5
+
+
+def waveguide_silk(board):
+    def seg(x0, y0, x1, y1):
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+        s.SetStart(v(x0, y0))
+        s.SetEnd(v(x1, y1))
+        s.SetLayer(pcbnew.F_SilkS)
+        s.SetWidth(mm(0.15))
+        board.Add(s)
+    x0, y0 = X0 - WG_EXTENT, Y0 - WG_EXTENT
+    x1, y1 = X0 + 7 * P + WG_EXTENT, Y0 + 7 * P + WG_EXTENT
+    for a, b_ in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+        seg(*a, *b_)
+    seg(x0, y0 + 4.0, x0 + 4.0, y0)                       # corner mark at CH01
+    text(board, "waveguide base, CH01 at this corner", x0 + 24.0, y0 - 1.3, 0.8, pcbnew.F_SilkS)
+    for f in board.GetFootprints():
+        port = [p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH]
+        if f.GetReference().startswith("MK") and port:      # centred on the sound port hole, not the origin
+            c = pcbnew.PCB_SHAPE(board)
+            c.SetShape(pcbnew.SHAPE_T_CIRCLE)
+            c.SetCenter(port[0].GetPosition())
+            c.SetEnd(port[0].GetPosition() + v(MIC_RING_R, 0))
+            c.SetLayer(pcbnew.F_SilkS)
+            c.SetWidth(mm(0.15))
+            board.Add(c)
+
+
 # JLCPCB JLC04161H-7628 (1.6 mm): 1 oz outer, 0.5 oz inner copper, one 7628 prepreg each side of a 1.065 mm
 # core; ENIG (user, 2026-10-24: flat pads for the 0.5 mm-pitch QFNs and the hand-soldered transducers).
 STACKUP = [("F.SilkS", "Top Silk Screen", None, None), ("F.Paste", "Top Solder Paste", None, None),
@@ -878,6 +960,11 @@ MODEL_SUBST = {
     "VQFN-24-1EP_4x4mm_P0.5mm_EP2.45x2.45mm_ThermalVias":
         "Package_DFN_QFN.3dshapes/Texas_RGE0024C_VQFN-24-1EP_4x4mm_P0.5mm_EP2.1x2.1mm.step",
     "Knowles_LGA-5_3.5x2.65mm": "Sensor_Audio.3dshapes/Knowles_SPH0645LM4H-6_3.5x2.65mm.step",  # 3.5 x 2.65 x 1
+    # same body, pitch and pad count (KiCad has no model under the thermal-via footprints' own names)
+    "QFN-20-1EP_3.5x3.5mm_P0.5mm_EP2x2mm_ThermalVias":
+        "Package_DFN_QFN.3dshapes/Texas_VQFN-RGR-20-1EP_3.5x3.5mm_Pitch0.5mm.step",
+    "Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias": "Package_SO.3dshapes/HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm.step",
+    "WSON-12-1EP_4x4mm_P0.5mm_EP2.6x3mm_ThermalVias": "Package_DFN_QFN.3dshapes/DFN-12-1EP_4x4mm_P0.5mm_EP2.66x3.38mm.step",
 }
 
 
@@ -972,7 +1059,8 @@ def main(args=()):
     # centred under the 8 TX groups each one drives. So only the two FPGA lines TX_SCK/TX_LATCH (DRIVE 4,
     # slow edges) make the 300 mm run; the buffered 1 ns edges stay within about 60 mm of their loads.
     cw = (2 * HDR_W + HDR_GAP) / 6
-    clk_pos = {j: (HDR_X + k * cw + (cw - CLK_W) / 2, hdr_bottom + 6.0) for k, j in enumerate((9, 5, 7, 6, 8, 10))}
+    clk_pos = {j: (HDR_X + k * cw + (cw - CLK_W) / 2, hdr_bottom + 6.0 + ISO_BAND_H) for k, j in
+               enumerate((9, 5, 7, 6, 8, 10))}
     for j, xc in ((1, MARGIN + 2 * P), (3, MARGIN + 2 * P), (2, MARGIN + 6 * P), (4, MARGIN + 6 * P)):
         clk_pos[j] = (xc - CLK_W - 0.5 if j in (1, 2) else xc + 0.5, CLK_BAND_Y)
     place_block(board, [(f"CLKB{j}", groups.get(130 + j, []), clk_pos[j]) for j in range(1, 11)],
@@ -986,19 +1074,20 @@ def main(args=()):
     sec = power_by_section(pwr)
     jack = next(f for f in sec["A"] if f.GetReference() == "J9501")
     sec["A"].remove(jack)
-    jw, jhh = place_jack(jack, 0.0, 6 + HOLE_KEEP + 0.5)     # below the corner mounting hole
+    jw, jhh = place_jack(jack, 0.0, 6 + HOLE_KEEP + 0.5 + ISO_BAND_H)     # beside the buffer strip
     jb = bbox_mm(jack)
-    rest = place_template(sec["A"], 0.0, 0.0, POWER_A)                  # the input section's fixed layout
+    rest = place_template(sec["A"], 0.0, ISO_BAND_H, POWER_A)           # the input section's fixed layout
     if rest:
         place_near(rest, [(EDGE, ADC_Y - 0.5, MARGIN - EDGE - 0.5, TOP + 0.4 * P - ADC_Y - 0.5)], "power A",
                    [(jb[0] - GAP, jb[1] - GAP, jb[2] + 2 * GAP, jb[3] + 2 * GAP)] + [bbox_mm(f) for f in sec["A"]
                                                                                      if f not in rest])
     xr = HDR_X + 2 * HDR_W + HDR_GAP + 0.5
     wr = (W - EDGE - xr - 4.0) / 2           # +3V3A and +3V3 LDOs in separate halves, 4 mm apart (heat)
-    place_near(sec["I"], (xr, EDGE, wr, ADC_Y - EDGE - 0.5), "power I (+3V3A)")
-    left = place_near(sec["F"], (xr + wr + 4.0, EDGE, wr, ADC_Y - EDGE - 0.5), "power F (+3V3)")
+    yi = EDGE + ISO_BAND_H
+    place_near(sec["I"], (xr, yi, wr, ADC_Y - yi - 0.5), "power I (+3V3A)")
+    left = place_near(sec["F"], (xr + wr + 4.0, yi, wr, ADC_Y - yi - 0.5), "power F (+3V3)")
     if left:                                 # the corner hole and C51 fill F's box: the rest goes in the gap
-        place_near(left, (xr + wr + 0.5, EDGE, 3.5, ADC_Y - EDGE - 0.5), "power F (+3V3), gap",
+        place_near(left, (xr + wr + 0.5, yi, 3.5, ADC_Y - yi - 0.5), "power F (+3V3), gap",
                    [bbox_mm(f) for f in sec["I"] + sec["F"] if f not in left])
     yt = ARRAY_END + TX_TOP
     yp = CLK_BAND_Y + CLK_H + 1.0          # power row below the TX clock-buffer band
@@ -1034,6 +1123,10 @@ def main(args=()):
                          (EDGE if m <= 4 else W - MARGIN + 0.5, TOP + (2 * ((m - 1) % 4) + 0.4) * P))
                         for m in range(1, 9)], (MARGIN - EDGE - 0.5, P * 1.2), "mic")
 
+    # ---- board-to-board buffers (sheets isolation_tx / isolation_rx): one row in the strip under the ribbon
+    # headers; each block laid out once, copied to its other instances and grouped
+    place_iso_blocks(board, groups)
+
     # ---- TX group blocks (2 rows of 8) and the enable buffers in the left margin
     # TX group k drives CH 4k-3 .. 4k = column (k-1)//2; the odd one (rows 0-3) next to the array.
     # Drivers' DRV outputs pulled towards the array (top), the 595's serial inputs towards the bottom.
@@ -1059,6 +1152,7 @@ def main(args=()):
     ref.SetTextAngleDegrees(0)
     ref.SetPosition(v(pcbnew.ToMM(j2.GetPosition().x), bbox_mm(j2)[1] - 1.0))
     labels(board, groups)
+    waveguide_silk(board)
     gnd_planes(board)
     fix_models(board)
     blocks = []

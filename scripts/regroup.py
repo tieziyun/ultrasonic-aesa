@@ -1,5 +1,5 @@
 """Rebuild the KiCad groups of the board in place: one per block instance (CH01..CH64, ADC01..ADC16, TXG01..TXG16,
-TXEN1..4, CLKB1..10, MIC1..8, Headers) and one per power section, named after its number on the power sheets
+TXEN1..4, CLKB1..10, MIC1..8, TEMP1..4, ISO1..6, I2CB1..3, Headers) and one per power section, named after its number on the power sheets
 (PWR1 12 V input .. PWR8 +3V3A, PWR_GND the ground test points). Nothing is moved, added or deleted, so hand
 placement and routing stay as they are. Close the board in KiCad first.
 

@@ -69,17 +69,27 @@ GROUND_PIN = {"TPS26600_TRANS": "RTN", "TPS54302_TRANS": "GND", "LM2731X_TRANS":
 DIODE = {
     "Device:D_Schottky": ("DSS14", ".MODEL DSS14 D(IS=2.2E-6 RS=0.048 N=1.05 CJO=110P M=0.5 VJ=0.35 BV=40 "
                                    "IBV=1E-3 TT=0)  ; SS14 1 A / 40 V Schottky (onsemi MBRS140 parameters)"),
-    "Device:LED": ("DLEDG", ".MODEL DLEDG D(IS=1E-20 N=1.8 RS=10 BV=5 IBV=10U CJO=10P)  ; green LED, 2.0 V at 1 mA"),
+    "Device:D_Zener": ("DZ", ".MODEL DZ D(IS=1E-14 N=1 RS=1 BV=16 IBV=5M)  ; any other Zener (none on the board)"),
+    "Device:LED": ("DLED", ".MODEL DLED D(IS=1E-20 N=1.8 RS=10 BV=5 IBV=10U CJO=10P)  ; any other LED, 2.0 V at 1 mA"),
 }
 # by value, ahead of DIODE: parts that share a symbol but not a model (same parameters as sim/models/power_parts.lib)
 DIODE_BY_VALUE = {
     "SS54": ("DSS54", ".MODEL DSS54 D(IS=1.41E-3 RS=0.0466 N=1.5 CJO=500P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)  ; SS54 "
                       "5 A / 40 V Schottky (MDD), fitted to its datasheet: 0.17 V at 0.1 A and 0.30 V at 1 A typical, "
                       "0.55 V at 5 A maximum; reverse leakage overstated (1.4 mA)"),
+    "BZT52C16": ("DZ16", ".MODEL DZ16 D(IS=1E-14 N=1 RS=1 CJO=150P M=0.4 VJ=0.75 BV=16.0 IBV=5M NBV=1.2 IBVL=10U "
+                         "NBVL=8)  ; BZT52C16: 16 V nominal at 5 mA (15.3-17.1 V), soft knee below 1 mA"),
+    "green": ("DLEDG", ".MODEL DLEDG D(IS=5.8E-16 N=3.5 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603G InGaN green: "
+                       "2.45 V at 0.3 mA, 2.55 V at 1 mA, 2.75 V at 5 mA (datasheet 2.6-3.1 V at 5 mA)"),
+    "red": ("DLEDR", ".MODEL DLEDR D(IS=4.4E-17 N=2.2 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603R AlGaInP red: "
+                     "1.75 V at 1 mA, 1.9 V at 5 mA"),
 }
 # electrolytic ESR (ohms), from the LCSC listing / datasheet of the part ordered
-ESR = {"100u 25V": ("0.34", "C294509 VZH101M1HTR-0810 (100 uF, code 1H = 50 V, 8x10): impedance 0.34 ohm at "
-                            "100 kHz, 20 C (datasheet table)")}
+ESR = {"100u 50V": ("0.34", "C294509 VZH101M1HTR-0810 (100 uF 50 V, 8x10): impedance 0.34 ohm at "
+                            "100 kHz, 20 C (datasheet table)"),
+       "47u 50V": ("1.0", "C970679 RVT1H470M0607 (47 uF 50 V, 6.3x7.7, general-purpose RVT series): the datasheet "
+                          "gives no 100 kHz ESR, only tan d <= 0.14 at 120 Hz (3.9 ohm there); 1 ohm is a worst-case "
+                          "value for this size at the switching frequency (2026-12-02; was a 0.1 ohm default)")}
 
 
 def node(net):
@@ -198,7 +208,9 @@ def build(sheet, kicad_cli, sections=None, corner=None, refs=None, params=None):
                 expr = f"{{{v}*CSCALE}}" if "CSCALE" in corner and big else v
                 net.lines.append(f"C_{ref} {a} {b} {expr}")
             elif k == "C":
-                esr, _ = ESR.get(val, ("0.1", ""))
+                if val not in ESR:  # no silent default: every electrolytic gets its own datasheet value
+                    raise KeyError(f"{ref} '{val}': electrolytic without an ESR in sim/pspnet.py ESR")
+                esr, _ = ESR[val]
                 mid = f"{ref}_esr"
                 net.lines += [f"C_{ref} {a} {mid} {v}", f"RESR_{ref} {mid} {b} {esr}"]
             elif k == "L":

@@ -45,4 +45,4 @@ Voltage at the ADC input pin over time, one colour per strength. The grey band i
 - Gate driver, clock buffers and the FPGA outputs: simple behavioural models (values in each netlist header).
 - The channel circuit is exported from `kicad/channel.kicad_sch` at the start of every run.
 
-Run 2026-10-25 01:31 with LTspice by `sim/run.py rx_overload`. Testbench: `sim/rx_overload.cir`.
+Run 2026-12-05 15:10 with LTspice by `sim/run.py rx_overload`. Testbench: `sim/rx_overload.cir`.

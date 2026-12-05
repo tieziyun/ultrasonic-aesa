@@ -1,0 +1,277 @@
+# FPGA developer notes
+
+Written for: whoever writes the FPGA design (ALINX AXU3EGB, Zynq UltraScale+) that drives this panel. Everything
+the FPGA side must do or must never do, collected from the schematic, the datasheets and the simulations. Each
+point says where it comes from. **Add to this file whenever a design choice puts a rule on the FPGA side.**
+
+Started 2026-12-04.
+
+## 1. Must never
+
+1. **Never drive the 15 grounded header pins high.** On the AXU3EGB, header pins 3–36 are all FPGA I/O. Our board
+   ties 7 of them on J1 and 8 on J2 to its ground, as shields between ribbon conductors (marked **GND** in the pin
+   tables, section 10). Driving one high shorts that FPGA output to ground. Leave them unused (Vivado's default
+   for unused pins is a weak pull-down) or drive them low; driving them low also makes them real ground returns at
+   the FPGA end. *Source: `scripts/pinmap.py`; AXU3EGB user manual Rev 1.0, Part 3.8.*
+2. **Never plug or unplug the ribbon cables while either board is powered.** Contacts mate in no fixed order.
+   *User rule, 2026-12-04.*
+3. **Never power up the MEMS mics' clock straight into ultrasonic mode.** Start MIC_CLK_IN at 1.024–2.475 MHz
+   (standard mode), then raise it to 3.072–4.8 MHz (ultrasonic mode, needed for 40 kHz). Mode change takes up to
+   10 ms. *Source: SPH0641LU4H-1 datasheet ("Do not power up into ultrasonic mode").*
+4. **Never release ADC_SHDNZ before the panel's supplies have settled.** *Source: TLV320ADC5140 datasheet, power-up
+   sequence.*
+
+## 2. Power and the two boards
+
+- **Either board can be powered first, or alone** (board-to-board buffers, added 2026-12-04). Every line between
+  the boards except the five clocks passes a buffer that is high-impedance whenever either board is unpowered:
+  6 × SN74LVC8T245 for the data and control lines, 3 × TCA9517A for the six I²C lines (sheets `isolation_tx` and `isolation_rx`). The
+  clocks go to 74LVC2G34 buffers, which tolerate inputs while unpowered and are pulled down.
+- The buffers' FPGA side is powered from the AXU3EGB's own **+3.3V on header pins 39/40** (net FPGA_3V3 on our
+  board, a few mA). LED D9901 (green) on our board lights when it is present.
+- **ISO_OE_N (J1 pin 4) enables the buffers.** It has a 10 k pull-up to FPGA_3V3, so the buffers stay off while the
+  FPGA configures. Drive it **low** once the design is running; drive it high (or let it float) to cut the panel off.
+- **While the panel is off, the FPGA's inputs from it float** (the buffers are high-impedance): ADC_SDOUT1–16,
+  MIC_DATA0–3, TEMP_ALERT. Enable weak pull-downs on those pins.
+- **The panel can drop out and come back on its own.** Its input eFuse is a circuit breaker with auto-retry: after
+  an overload above 1.6 A it switches off and retries every 540 ms (user decision 2026-12-04, simulated in
+  `sim/reports/pwr_input.md`). Treat a panel that stops answering on I²C as powered down: TX off, and re-run the
+  whole bring-up (section 3) when it answers again, since the ADCs lose their configuration.
+- Header pin 2 (+5V) of the AXU3EGB is not connected on our board. Pins 1, 37, 38 are GND.
+- **Cables: two standard 40-way IDC ribbons, straight through (pin n to pin n), at most 15 cm.** Both ends are
+  keyed box headers (the AXU3EGB's are BH2x20P, ours XDFH-0254-2×20P), so a socket fits only the right way
+  round. Both sockets crimped on the same face of the cable, red stripe at pin 1; no crossed (pin 1 ↔ 2) cable.
+  Folding or half-twisting the flat cable to suit the boards' positions changes nothing. The timing and signal
+  simulations assume 15 cm. Our J9901 goes to the AXU3EGB's J46 (its schematic calls it J15: EX_IO1, banks
+  43/44), J9902 to J45 (schematic J16: EX_IO2, banks 45/46). *Source: AXU3EGB user manual Rev 1.0 Part 3.8;
+  AXU3EGB schematic Rev 1.0 page 18.*
+
+## 3. Bring-up order
+
+1. **Reset state, first thing in the design:** ISO_OE_N = 1 (buffers off), TX_EN_FPGA = 0, TX_OE_N = 1,
+   TX_CLR_N = 0, ADC_SHDNZ = 0, all clocks low. Behind the buffers the panel holds the same states with its own
+   resistors whenever the buffers are off (10 k: TX_EN_FPGA and TX_CLR_N to GND, TX_OE_N to +3V3, ADC_SHDNZ to GND;
+   100 k pull-downs on every panel-side buffer pin and on the clocks).
+2. **During FPGA configuration** ISO_OE_N is held high by its pull-up, so no FPGA pin state reaches the panel's
+   control lines; only the clocks are direct, and they are pulled down.
+3. Drive ISO_OE_N = 0. Wait until the panel answers on I²C (it is powered), then raise **ADC_SHDNZ** and configure
+   the 16 ADCs (section 5), then start BCLK and FSYNC.
+4. Configure the four temperature sensors and write their alert limit (section 7).
+5. TX: TX_CLR_N = 1, shift an all-zero frame into all 16 595s, latch it, then TX_OE_N = 0, then TX_EN_FPGA = 1.
+
+## 4. I/O settings
+
+- All four banks on the headers (43–46) run at **3.3 V**: use **LVCMOS33**. *Source: AXU3EGB manual ("the IO level
+  standard of BANK43~46 is 3.3V").*
+- Every output to the ribbon: **DRIVE 4, SLEW SLOW**. That roughly matches the 100 Ω ribbon, so clocks arrive at
+  3.32 V / −0.02 V with no termination parts. At DRIVE 8 they overshoot to 3.7 V and dip to −0.42 V, near the
+  buffers' −0.5 V limit, so do not use DRIVE 8: the board has no termination parts for it.
+  *Source: `sim/reports/clock_si_drive.md`.*
+- Odd header pins are the N side, even pins the P side of a pair. All signals are single-ended.
+- **Timing through the buffers** (datasheet maximums, 3.3 V both sides): SN74LVC8T245 6.3 ns to the panel,
+  6.1 ns to the FPGA, plus its 47 Ω / 100 Ω series resistor; TCA9517A about 100–200 ns (irrelevant at 100 kHz).
+  The clocks are not buffered this way: 74LVC2G34, 4.2 ns. Signal quality simulated: `sim/reports/iso_sdout.md`,
+  `iso_sdi.md`, `iso_i2c.md`.
+
+## 5. ADCs (16 × TLV320ADC5140)
+
+- **TDM, ADC as slave:** the FPGA makes **BCLK 18.432 MHz** and **FSYNC 192 kHz** (one each, fanned out on the panel
+  to four groups A–D). All 64 channels sample at the same instant.
+- **Data:** ADC k (1–16) sends on **ADC_SDOUTk**: 4 slots × 24 bits per frame. Set TX_EDGE = 1; the FPGA latches
+  SDOUT one BCLK after the ADC launches it.
+- **SDOUT timing budget** (worst case, from the FPGA's BCLK pin back to its SDOUT pin, `sim/reports/iso_sdout.md`):
+  ribbon and AXU3EGB trace 1.1 ns + clock buffer 4.2 ns + board 1 ns + ADC BCLK-to-SDOUT 18 ns + ADC to buffer 1.5 ns
+  + board-to-board buffer 6.1 ns + simulated flight through its 100 Ω, our trace and the ribbon (slow corner) ≈ **35 ns**,
+  against one BCLK period of 54.25 ns: about **19 ns** left for the FPGA's own input delay and setup.
+- **Channel map:** ADC k takes elements 4(k−1)+1 … 4k. TDM channel c of ADC k carries element **4(k−1)+5−c**
+  (channel 1 = the last element of its group). *Source: `DESIGN_BRIEF.md`, adc sheet.*
+- **I²C:** ADC_SCL is shared; **ADC_SDA1–4** each serve one group of four ADCs: SDAg → ADC 4g−3 … 4g. Inside a group
+  the addresses are **0x4C, 0x4D, 0x4E, 0x4F** (7-bit) for ADC 4g−3, 4g−2, 4g−1, 4g. Configuration can use I²C
+  broadcast (I2C_BRDCAST_EN, page 0 register 2).
+- **Boot settings per channel:** CHx_INSRC = single-ended (01), CHx_IMP = 10 k (01), AC-coupled, fixed 0 dB gain,
+  **DRE and AGC off** (they change gain on the fly and break channel matching). Also ADC_FSCALE 2.75 V (1 Vrms
+  single-ended full scale), AREG_SELECT = 1, TX_EDGE = 1. *Source: adc sheet notes.*
+- **I²C speed: 100 kHz.** ADC_SCL carries 20 devices (16 ADCs, 4 sensors) with a 2.2 kΩ pull-up: it rises in
+  344 ns (30–70 %, simulated in `sim/reports/iso_i2c.md`), over the 300 ns that 400 kHz allows.
+- **Hold SDA at least 300 ns after SCL falls** before changing it. ADC_SCL and the SDA lines pass different
+  TCA9517A buffers (SCL through I2CB1; SDA2–4 and TEMP_SDA through I2CB2–3), so they reach the panel with tens of
+  ns of skew, and each buffer adds about 100–200 ns. At 100 kHz this costs nothing. *Source: schematic review
+  2026-12-05; TCA9517A datasheet.*
+- Keep I²C traffic out of the receive window (read the sensors between captures).
+
+## 6. Transmit (16 × 74HCT595 → 64 drivers)
+
+- **TX_SDI0–15:** line k drives TX group k+1, which drives elements 4k+1 … 4k+4 on its outputs QA–QD, in order.
+  Each frame is 4 bits per line. In a 595 the bit shifted first ends up furthest along, so after 4 clocks the
+  **first** bit is on QD (element 4k+4) and the **last** on QA (element 4k+1).
+- **Change TX_SDI on the falling edge of TX_SCK.** The data lines pass a board-to-board buffer (up to 6.3 ns), the
+  clock only its 74LVC2G34 (1.4–4.2 ns), so data arrives up to about 6 ns after the clock; half a 10 MHz period
+  (50 ns) covers it: 44 ns of set-up (the 595 needs 24 ns at 125 °C) and 46 ns of hold (needs 3 ns),
+  `sim/reports/iso_sdi.md`.
+- **TX_SCK** (shift clock) 10 MHz, **TX_LATCH** (store clock) every 0.4 µs (2.5 MHz frames): every element updates on
+  the same edge, so each element's drive is a 1-bit waveform with 0.4 µs resolution (about 6° at 40 kHz).
+- **Per element:** transmit = toggle its bit at the drive frequency; listen = hold 0. This gives split mode and
+  continuous wave (CW) with no extra lines.
+- **TX_EN_FPGA** (through a board-to-board buffer, then four 74AHCT1G125 on the panel) enables the drivers; **TX_OE_N** high puts all 595 outputs
+  in high-Z (driver inputs then pulled low); **TX_CLR_N** low clears the shift registers.
+- **Limit continuous CW until the board's temperatures are measured.** The VDRV boost (LM2731) is estimated at
+  135 °C in continuous CW with all 64 elements at the worst case. Watch TEMP2 (section 7). *Source:
+  `docs/power_budget.md`.*
+
+## 7. Temperature sensors (4 × TMP1075)
+
+- On **TEMP_SDA** (separate from the ADCs' data lines, so a faulty sensor cannot block ADC configuration), clock on
+  the shared **ADC_SCL**. Addresses 0x48–0x4B:
+
+  | Sensor | Address | Where |
+  |---|---|---|
+  | TEMP1 (U15101) | 0x48 | beside the +5V buck (TPS54302) |
+  | TEMP2 (U15201) | 0x49 | beside the VDRV boost (LM2731) |
+  | TEMP3 (U15301) | 0x4A | beside the +3V3A LDO (TPS7A8400A) |
+  | TEMP4 (U15401) | 0x4B | in the array area |
+
+- **TEMP_ALERT** (open drain, 10 k pull-up, the four ALERT pins tied together): write a limit at boot and drop
+  TX_EN_FPGA at once when it asserts.
+- A sensor reads the board next to its chip; the chip's junction runs P × ψJB hotter (LM2731 37.5 °C/W, TPS54302
+  34.8 °C/W). Read them about once a second, between captures.
+
+## 8. MEMS microphones (8 × SPH0641LU4H-1, PDM)
+
+- **MIC_CLK_IN** is one FPGA output, buffered on the panel into four clocks (one per mic pair).
+- Each pair shares one data line. The mic with SELECT = VDD drives DATA after the **rising** edge (latch it on the
+  falling edge); the mic with SELECT = GND drives after the **falling** edge (latch it on the rising edge).
+
+  | Data line | SELECT = VDD (latch on falling edge) | SELECT = GND (latch on rising edge) |
+  |---|---|---|
+  | MIC_DATA0 | MIC1 | MIC2 |
+  | MIC_DATA1 | MIC3 | MIC4 |
+  | MIC_DATA2 | MIC5 | MIC6 |
+  | MIC_DATA3 | MIC7 | MIC8 |
+
+- Clock range and start-up: see section 1, rule 3.
+- **Ignore the mic data while the array transmits** and for the ring-down after it (about 2 ms). The mics sit
+  beside the transmit outlets (closer still with the waveguide's mic ducts) and overload on every ping.
+  *Source: docs/waveguide.md section 6.*
+
+## 9. Front waveguide
+
+With the waveguide fitted (docs/waveguide.md, recommended design: option B), every element sits behind its own
+duct, 96 mm (centre) to 133 mm (corner) long.
+
+- **Subtract each duct's delay** on transmit and receive before beamforming: delay = path length / c. Corner
+  against centre differs by about 109 µs. Take the 64 path lengths from the waveguide's CAD, then replace them
+  with the per-channel calibration against a far reflector (print tolerance alone is ±8° of phase).
+- **Correct the delays for temperature:** c = 331.3 × √(1 + T/273.15) m/s with T from TEMP4 (array area). Corner
+  against centre drifts 2.7° of phase per °C if left uncorrected.
+- **Range:** subtract the duct delay (both ways) from every echo time.
+- **Blind zone:** part of the ring-down passes inside the ducts, so echoes count from about 0.2 m in front of the
+  face instead of 0.31 m.
+- Steering: with the 4.1 mm outlet pitch any angle up to ±90° is free of ghosts (±76° at 0 °C). Use far-field
+  steering delays beyond about 0.13 m from the face (its far field begins at D²/λ).
+- Without the waveguide (it is removable), the delays above are zero and the 20 mm pitch gives ghosts at ±25°
+  and ±59°.
+
+*Source: sim/reports/wg_ducts.md (duct model), docs/waveguide.md sections 2 and 5.*
+
+## 10. Header pin tables
+
+The AXU3EGB user manual Rev 1.0 (2021-03-27, Part 3.8) names the board's headers **J45** (banks 45/46) and **J46**
+(banks 43/44): **our J1 plugs into J46, our J2 into J45** (our sheets use the same names since 2026-12-04). FPGA
+balls are from the manual's tables; check them against ALINX's own constraint file and the silkscreen on your board
+before relying on them. Our pin map: `scripts/pinmap.py`. On our board the header-side nets of buffered signals are
+named F_<signal>.
+
+**J1 (our board) → AXU3EGB J46**
+
+| Pin | Our signal | FPGA direction | AXU3EGB pin | FPGA ball | Note |
+|---|---|---|---|---|---|
+| 1 | GND | — | GND | — | ground |
+| 2 | open | — | +5V | — | not connected on our side |
+| 3 | **GND** | **never drive high** | B43_L2_N | AG11 | FPGA I/O tied to our ground (ribbon shield) |
+| 4 | **ISO_OE_N** | out, **drive low once configured** | B43_L2_P | AF11 | enables our board-to-board buffers (10 k pull-up to FPGA_3V3 keeps them off) |
+| 5 | TX_SDI1 | out | B44_L8_N | AB14 | through a buffer |
+| 6 | TX_SDI0 | out | B44_L8_P | AB15 | through a buffer |
+| 7 | TX_SDI3 | out | B44_L9_N | W13 | through a buffer |
+| 8 | TX_SDI2 | out | B44_L9_P | W14 | through a buffer |
+| 9 | TX_SDI5 | out | B44_L11_N | W11 | through a buffer |
+| 10 | TX_SDI4 | out | B44_L11_P | W12 | through a buffer |
+| 11 | TX_SDI7 | out | B43_L10_N | Y10 | through a buffer |
+| 12 | TX_SDI6 | out | B43_L10_P | W10 | through a buffer |
+| 13 | TX_SDI9 | out | B43_L12_N | AB9 | through a buffer |
+| 14 | TX_SDI8 | out | B43_L12_P | AB10 | through a buffer |
+| 15 | TX_SDI11 | out | B44_L3_N | AH13 | through a buffer |
+| 16 | TX_SDI10 | out | B44_L3_P | AG13 | through a buffer |
+| 17 | TX_SDI13 | out | B44_L12_N | AA12 | through a buffer |
+| 18 | TX_SDI12 | out | B44_L12_P | Y12 | through a buffer |
+| 19 | TX_SDI15 | out | B44_L1_N | AE14 | through a buffer |
+| 20 | TX_SDI14 | out | B44_L1_P | AE15 | through a buffer |
+| 21 | TX_CLR_N | out | B44_L5_N | AD14 | through a buffer |
+| 22 | TX_OE_N | out | B44_L5_P | AD15 | through a buffer |
+| 23 | **GND** | **never drive high** | B44_L6_N | AC13 | FPGA I/O tied to our ground (ribbon shield) |
+| 24 | TX_EN_FPGA | out | B44_L6_P | AC14 | through a buffer |
+| 25 | MIC_DATA0 | in | B44_L10_N | Y13 | through a buffer |
+| 26 | **GND** | **never drive high** | B44_L10_P | Y14 | FPGA I/O tied to our ground (ribbon shield) |
+| 27 | MIC_DATA2 | in | B44_L2_N | AH14 | through a buffer |
+| 28 | MIC_DATA1 | in | B44_L2_P | AG14 | through a buffer |
+| 29 | **GND** | **never drive high** | B43_L8_N | AC11 | FPGA I/O tied to our ground (ribbon shield) |
+| 30 | MIC_DATA3 | in | B43_L8_P | AB11 | through a buffer |
+| 31 | **GND** | **never drive high** | B43_L7_N | AD10 | FPGA I/O tied to our ground (ribbon shield) |
+| 32 | TX_SCK | out | B43_L7_P | AD11 | direct (clock buffer) |
+| 33 | **GND** | **never drive high** | B43_L6_N | AD12 | FPGA I/O tied to our ground (ribbon shield) |
+| 34 | MIC_CLK_IN | out | B43_L6_P | AC12 | direct (clock buffer) |
+| 35 | **GND** | **never drive high** | B44_L7_N | AB13 | FPGA I/O tied to our ground (ribbon shield) |
+| 36 | TX_LATCH | out | B44_L7_P | AA13 | direct (clock buffer) |
+| 37 | GND | — | GND | — | ground |
+| 38 | GND | — | GND | — | ground |
+| 39 | FPGA_3V3_HDR | — | +3.3V | — | powers the FPGA side of our buffers (a few mA) |
+| 40 | FPGA_3V3_HDR | — | +3.3V | — | powers the FPGA side of our buffers (a few mA) |
+
+**J2 (our board) → AXU3EGB J45**
+
+| Pin | Our signal | FPGA direction | AXU3EGB pin | FPGA ball | Note |
+|---|---|---|---|---|---|
+| 1 | GND | — | GND | — | ground |
+| 2 | open | — | +5V | — | not connected on our side |
+| 3 | **GND** | **never drive high** | B45_L9_N | B10 | FPGA I/O tied to our ground (ribbon shield) |
+| 4 | **GND** | **never drive high** | B45_L9_P | C11 | FPGA I/O tied to our ground (ribbon shield) |
+| 5 | ADC_SHDNZ | out | B45_L5_N | F10 | through a buffer |
+| 6 | **GND** | **never drive high** | B45_L5_P | G11 | FPGA I/O tied to our ground (ribbon shield) |
+| 7 | ADC_SCL | out (open drain) | B45_L12_N | C12 | through a buffer |
+| 8 | ADC_SDA1 | bidir (open drain) | B45_L12_P | D12 | through a buffer |
+| 9 | ADC_SDOUT1 | in | B45_L11_N | A11 | through a buffer |
+| 10 | ADC_SDOUT2 | in | B45_L11_P | A12 | through a buffer |
+| 11 | ADC_SDOUT3 | in | B45_L6_N | F11 | through a buffer |
+| 12 | ADC_SDOUT4 | in | B45_L6_P | F12 | through a buffer |
+| 13 | ADC_SDOUT5 | in | B46_L6_N | E13 | through a buffer |
+| 14 | ADC_SDOUT6 | in | B46_L6_P | E14 | through a buffer |
+| 15 | ADC_SDOUT7 | in | B46_L3_N | A13 | through a buffer |
+| 16 | ADC_SDOUT8 | in | B46_L3_P | B13 | through a buffer |
+| 17 | ADC_SDOUT9 | in | B46_L2_N | A14 | through a buffer |
+| 18 | ADC_SDOUT10 | in | B46_L2_P | B14 | through a buffer |
+| 19 | ADC_SDOUT11 | in | B46_L4_N | C13 | through a buffer |
+| 20 | ADC_SDOUT12 | in | B46_L4_P | C14 | through a buffer |
+| 21 | ADC_SDOUT13 | in | B46_L12_N | L13 | through a buffer |
+| 22 | ADC_SDOUT14 | in | B46_L12_P | L14 | through a buffer |
+| 23 | ADC_SDOUT15 | in | B45_L4_N | H12 | through a buffer |
+| 24 | ADC_SDOUT16 | in | B45_L4_P | J12 | through a buffer |
+| 25 | ADC_SDA2 | bidir (open drain) | B46_L11_N | J14 | through a buffer |
+| 26 | ADC_SDA3 | bidir (open drain) | B46_L11_P | K14 | through a buffer |
+| 27 | ADC_SDA4 | bidir (open drain) | B46_L10_N | H13 | through a buffer |
+| 28 | TEMP_SDA | bidir (open drain) | B46_L10_P | H14 | through a buffer |
+| 29 | TEMP_ALERT | in (open drain, active low) | B46_L7_N | F13 | through a buffer |
+| 30 | **GND** | **never drive high** | B46_L7_P | G13 | FPGA I/O tied to our ground (ribbon shield) |
+| 31 | **GND** | **never drive high** | B46_L9_N | G14 | FPGA I/O tied to our ground (ribbon shield) |
+| 32 | ADC_BCLK | out | B46_L9_P | G15 | direct (clock buffer) |
+| 33 | **GND** | **never drive high** | B46_L5_N | D14 | FPGA I/O tied to our ground (ribbon shield) |
+| 34 | ADC_FSYNC | out | B46_L5_P | D15 | direct (clock buffer) |
+| 35 | **GND** | **never drive high** | B46_L1_N | A15 | FPGA I/O tied to our ground (ribbon shield) |
+| 36 | **GND** | **never drive high** | B46_L1_P | B15 | FPGA I/O tied to our ground (ribbon shield) |
+| 37 | GND | — | GND | — | ground |
+| 38 | GND | — | GND | — | ground |
+| 39 | FPGA_3V3_HDR | — | +3.3V | — | powers the FPGA side of our buffers (a few mA) |
+| 40 | FPGA_3V3_HDR | — | +3.3V | — | powers the FPGA side of our buffers (a few mA) |
+
+## 11. Open items that will change this file
+
+- The AXU3EGB's PUDC_B setting (pull-ups during configuration). With ISO_OE_N it no longer matters for the panel's
+  control lines, only for the five clocks, which are pulled down on our side.

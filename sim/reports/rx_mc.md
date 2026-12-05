@@ -38,4 +38,4 @@ Two histograms: how many of the 200 channels have a given gain (left) and phase 
 - Gate driver, clock buffers and the FPGA outputs: simple behavioural models (values in each netlist header).
 - The channel circuit is exported from `kicad/channel.kicad_sch` at the start of every run.
 
-Run 2026-10-25 01:31 with LTspice by `sim/run.py rx_mc`. Testbench: `sim/rx_mc.cir (generated)`.
+Run 2026-12-05 15:09 with LTspice by `sim/run.py rx_mc`. Testbench: `sim/rx_mc.cir (generated)`.

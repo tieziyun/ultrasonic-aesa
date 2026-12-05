@@ -37,10 +37,19 @@
 	(condition "A.Type == 'Track'")
 	(constraint track_width (min 0.127mm)))
 
-# the TPS61085 (U9502, VSSOP-8, 0.65 mm pitch): its own pads are 0.15 mm apart in the KiCad/TI land pattern,
-# below the net-class clearances; between its pads the JLCPCB minimum spacing applies
+# VSSOP-8 parts (0.65 mm pitch): the TPS61085 (U9502), the four TMP1075 (U15101-U15401) and the three TCA9517A
+# (U17101-U17301). Their own pads are 0.15-0.2 mm apart in the KiCad/TI land pattern, below the net-class clearances;
+# between the pads of one part the JLCPCB minimum spacing applies
 (rule "U9502 pad to pad: 0.127 mm (JLCPCB minimum)"
 	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('U9502') && B.memberOfFootprint('U9502')")
+	(constraint clearance (min 0.127mm)))
+
+(rule "TMP1075 pad to pad: 0.127 mm (JLCPCB minimum)"
+	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('U15?01') && B.memberOfFootprint('U15?01')")
+	(constraint clearance (min 0.127mm)))
+
+(rule "TCA9517A pad to pad: 0.127 mm (JLCPCB minimum)"
+	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('U17?01') && B.memberOfFootprint('U17?01')")
 	(constraint clearance (min 0.127mm)))
 
 # silkscreen: JLCPCB clips silk off pads itself; the library footprints keep about 0.14 mm

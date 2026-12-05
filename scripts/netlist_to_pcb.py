@@ -6,7 +6,7 @@ and lays the parts out on a simple grid inside a board outline, ready for script
 or manual placement. Run with KiCad's Python:
 
   C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\netlist_to_pcb.py ^
-      build\\hybrid_test.net kicad\\aesa_test.kicad_pcb
+      build\\aesa.net build\\from_netlist.kicad_pcb
 """
 
 import os

@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 _trapz = getattr(np, "trapezoid", None) or np.trapz  # NumPy 2 renamed trapz
+T_RETRY = 0.540  # s, TPS26600 retry delay in circuit-breaker mode, MODE open (datasheet tCBretry(dly); in_retry: 547 ms)
 
 import psp_benches as PB
 import psp_queue as Q
@@ -142,6 +143,12 @@ def step_metrics(r, k, t_step, t_end, v_ref):
         segs = np.split(rest, cross)
         ext = [float(np.max(np.abs(s))) for s in segs if len(s)]
         ext = [x for x in ext if x > 0.1 * band] or [abs(es[i1])]
+        # ringing ends at the first swing inside the ±1 % band: what follows is the switching ripple or an isolated
+        # pulse (reported in the 'lowest anywhere' rows), not the loop, and its ratio to a tiny swing means nothing
+        for i, x in enumerate(ext[1:], 1):
+            if x <= band:
+                ext = ext[:i + 1]
+                break
         first = ext[1] / ext[0] if len(ext) > 1 else 0.0
         decay = ext[2] / ext[1] if len(ext) > 2 else 0.0
         ring = (first, decay)
@@ -231,7 +238,7 @@ def plot(fig_rows, names, groups):
 
 # ---- per block --------------------------------------------------------------------------------------------
 def block_input():
-    names = ["in_hotplug", "in_overload", "in_ovp", "in_reverse"]
+    names = ["in_hotplug", "in_overload", "in_ovp", "in_reverse", "in_retry", "in_retry_latch", "in_retry_26601"]
     rows = not_run(names)
     r = Res("in_hotplug")
     if r.ok:
@@ -254,7 +261,7 @@ def block_input():
         off = r.avg("V(VIN)", 0.038, 0.040)
         rows += [_row("Overload 2.5 A: VIN before", on, "V", lo=11.0),
                  _row("Overload 2.5 A: VIN at the end (eFuse off)", off, "V", hi=1.0,
-                      why="circuit-breaker mode (MODE open): off after the overload timeout, latched"),
+                      why="circuit-breaker mode (MODE open): off after the overload timeout; it retries 540 ms later (in_retry)"),
                  _row("Overload: peak input current", np.abs(r.w("I(LCABLE)", 0.025)).max(), "A",
                       why="the eFuse limits it until the breaker opens"),
                  _row("Overload: eFuse OUT lowest at turn-off", r.w("V(VIN_PROT)").min(), "V", lo=-0.3,
@@ -265,6 +272,34 @@ def block_input():
         tt = r.t[r.t >= 0.025]
         rows.append(_row("Overload: time to switch off", (tt[trip[0]] - 0.025) * 1e3 if len(trip) else None, "ms",
                          hi=10, why="datasheet: circuit-breaker timeout 4 ms typical"))
+    for n, lab in (("in_retry", "Lasting overload, MODE open"), ("in_retry_latch", "Lasting overload, 402 kΩ MODE"),
+                   ("in_retry_26601", "Lasting overload, TPS26601")):
+        r = Res(n)
+        if not r.ok:
+            continue
+        v, t = r.w("V(VIN)", 0.03), r.t[r.t >= 0.03]
+        ups = [t[k] for k in range(1, len(v)) if v[k - 1] < 5.0 <= v[k]]     # VIN coming back: a restart
+        gaps = np.diff([0.025] + ups) if ups else []
+        rows += [_row(f"{lab}: restarts in 1.3 s", float(len(ups)), "",
+                      hi=0 if n in ("in_retry_latch", "in_retry_26601") else None,
+                      why="VIN rising back through 5 V after the eFuse switched off" +
+                          ("; latch: none allowed" if n in ("in_retry_latch", "in_retry_26601") else "")),
+                 *([_row(f"{lab}: time from switch-off to the first restart", gaps[0] * 1e3, "ms",
+                         why="datasheet: 540 ms retry delay in circuit-breaker mode (from the overload)")]
+                   if len(gaps) else []),
+                 _row(f"{lab}: eFuse dissipation, average after the overload starts",
+                      float(_trapz(np.abs((12.0 - r.w("V(VIN_PROT)", 0.03)) * r.w("I(LCABLE)", 0.03)), t)
+                            / (t[-1] - t[0])), "W",
+                      why="(12 V − eFuse OUT) × input current, averaged over time: the heat in its HTSSOP-16"),
+                 _row(f"{lab}: input current peak during restarts", np.abs(r.w("I(LCABLE)", 0.03)).max(), "A",
+                      why="each restart soft-starts into the overload, then the breaker opens again"),
+                 _row(f"{lab}: average input current over the run after the first trip",
+                      abs(r.avg("I(LCABLE)", 0.05, r.end)), "A",
+                      why="what a lasting short costs on average (heat in the eFuse and the load)"),
+                 _row(f"{lab}: VIN lowest", r.w("V(VIN)").min(), "V", lo=-0.3, why="every IC on VIN: −0.3 V minimum"),
+                 _row(f"{lab}: eFuse OUT lowest", r.w("V(VIN_PROT)").min(), "V", lo=-0.3,
+                      why="TPS26600 OUT to RTN −0.3 V minimum"),
+                 _row(f"{lab}: VIN at the end", r.avg("V(VIN)", r.end - 5e-3, r.end), "V")]
     r = Res("in_ovp")
     if r.ok:
         rows += [_row("Input 16 V: VIN peak", r.w("V(VIN)").max(), "V", hi=ABS["VIN"][0], why=ABS["VIN"][1]),
@@ -277,8 +312,12 @@ def block_input():
                       why="80 % of the 50 V jack capacitor; TPS26600 IN −60 V"),
                  _row("Reversed adapter: VIN lowest", r.w("V(VIN)").min(), "V", lo=-0.3,
                       why="every IC on VIN: -0.3 V minimum"),
-                 _row("Reversed adapter: current drawn", np.abs(r.avg("I(LCABLE)", r.end - 2e-3, r.end)) * 1e3, "mA",
-                      hi=1.0, why="the eFuse's reverse blocking")]
+                 _row("Reversed adapter: current past the jack indicator",
+                      abs(abs(r.avg("I(LCABLE)", r.end - 2e-3, r.end)) - abs(r.avg("I(R_R9539)", r.end - 2e-3, r.end)))
+                      * 1e3, "mA", hi=1.0, why="the eFuse's reverse blocking: adapter current minus the indicator's"),
+                 _row("Reversed adapter: jack indicator current (red D9519 lit)",
+                      abs(r.avg("I(R_R9539)", r.end - 2e-3, r.end)) * 1e3, "mA",
+                      why="expected (12.6 - 1.8 V) / 10 k = 1.1 mA: the red LED shows the reversed adapter")]
     return names, rows
 
 
@@ -320,16 +359,17 @@ def short_time(name):
 
 def _short_l(r, lab, ind, t0, t1, one_shot=False):
     """Inductor in a boost's output short: the brief peak (information) and the current it carries during the
-    short (heating), against its rated (RMS heating) current. one_shot: the eFuse ends the short for good, so the
-    heat is a single pulse; it is spread over 1 s, well inside a power inductor's thermal time constant."""
+    short (heating), against its rated (RMS heating) current. one_shot: the eFuse switches the short off and retries
+    after its 540 ms delay (circuit breaker with auto-retry, MODE open; simulated in in_retry), so the heat is one
+    pulse per retry period, far shorter than a power inductor's thermal time constant."""
     i = r.w(f"I(L_{ind})", t1)
     i2t = float(_trapz(i ** 2, r.t[r.t >= t1]))
     if one_shot:
         return [_row(f"{lab}: {ind} peak", np.abs(r.w(f"I(L_{ind})", t0)).max(), "A", why=PEAK_WHY),
-                _row(f"{lab}: {ind} heating, RMS over 1 s", float(np.sqrt(i2t / 1.0)), "A", hi=L_RATED[ind],
-                     why=f"the eFuse latches off, so the short is one pulse (I²t {i2t:.3f} A²s); spread over 1 s, "
-                         f"far shorter than the inductor's thermal time constant, against its rated current "
-                         f"({L_RATED[ind]} A)")]
+                _row(f"{lab}: {ind} heating, RMS over the eFuse's retry period", float(np.sqrt(i2t / T_RETRY)),
+                     "A", hi=L_RATED[ind],
+                     why=f"one pulse (I²t {i2t:.3f} A²s) every {T_RETRY * 1e3:.0f} ms, the eFuse's retry delay, "
+                         f"against the inductor's rated current ({L_RATED[ind]} A)")]
     rms = float(np.sqrt(i2t / (r.end - t1))) if r.end > t1 else float("nan")
     return [_row(f"{lab}: {ind} peak", np.abs(r.w(f"I(L_{ind})", t0)).max(), "A", why=PEAK_WHY),
             _row(f"{lab}: {ind} RMS current during the short", rms, "A", hi=L_RATED[ind],
@@ -379,9 +419,22 @@ def block_buck5():
 
 
 def block_vdrv():
-    names = ["vd_start", "vd_step", "vd_step_wc", "vd_short", "vd_train"]
+    names = ["vd_start", "vd_fbopen", "vd_fbopen_hi", "vd_step", "vd_step_wc", "vd_short", "vd_train"]
     rows = not_run(names)
     _start(rows, "vd_start", "VDRV", 15.4, "Start-up, 0.24 A", lim_key="VDRV", ind="L9504", diode="D9508")
+    for nm, lab, lim in (("vd_fbopen", "R9517 open", 18.0), ("vd_fbopen_hi", "R9517 open, Zener at 17.1 V", 19.0)):
+        r = Res(nm)
+        if not r.ok:
+            continue
+        rows += [_row(f"{lab}: VDRV highest", r["V(VDRV)"].max(), "V", hi=lim,
+                      why="UCC27524 VDD: 18 V recommended maximum, 20 V absolute; the clamp D9530 + R9543 into FB "
+                          "replaces the open divider"),
+                 _row(f"{lab}: VDRV at the end", r.avg("V(VDRV)", r.end - 1e-3, r.end), "V", hi=lim),
+                 _row(f"{lab}: LM2731 SW highest", r["V(SW_VDRV)"].max(), "V", hi=22.0 * 0.95,
+                      why="LM2731 SW pin: 22 V absolute maximum (5 % margin)"),
+                 _row(f"{lab}: D9530 average power", abs(r.avg("I(D_D9530)", r.end - 1e-3, r.end))
+                      * r.avg("V(VDRV_REG)", r.end - 1e-3, r.end), "W", hi=0.15,
+                      why="BZT52C16: 300-500 mW rating (SOD-123); half of the lower one")]
     for n, lab in (("vd_step", "VIN 11.4 V"), ("vd_step_wc", "11.4 V, worst parts")):
         _step(rows, n, "VDRV", 15.4, 1.5e-3, 2.3e-3, f"TX burst 0↔0.24 A, {lab}", 0.05)
     for nm, lab in (("vd_short", "VDRV short"),):
@@ -396,7 +449,10 @@ def block_vdrv():
                       why="L9504's current plus the boost output capacitors (C9533, C9534) emptying into the short"),
                  _row(f"{lab}: R9535 peak power", float((i ** 2).max()) * 0.47, "W", why="for microseconds"),
                  _row(f"{lab}: R9535 energy", float(_trapz(i ** 2, r.t[r.t >= ts])) * 0.47 * 1e3, "mJ",
-                      why="one pulse: metal-alloy 2512 (its element heats by a few kelvin)"),
+                      why="per pulse: metal-alloy 2512 (its element heats by a few kelvin)"),
+                 _row(f"{lab}: R9535 average power while the short lasts",
+                      float(_trapz(i ** 2, r.t[r.t >= ts])) * 0.47 / T_RETRY * 1e3, "mW", hi=0.5 * 3000,
+                      why=f"one pulse per eFuse retry ({T_RETRY * 1e3:.0f} ms): against half its 3 W rating"),
                  _row(f"{lab}: SS14 (D9508) peak (= L9504)", np.abs(il).max(), "A", hi=SS14_IFSM,
                       why="below the surge rating even though the pulse is far shorter than its 8.3 ms"),
                  _row(f"{lab}: SS14 (D9508) I²t", float(_trapz(il ** 2, r.t[r.t >= ts])), "A²s",
@@ -652,13 +708,12 @@ def sheet_analog():
                  _row("+3V3A peak", r.w("V(P3V3A)").max(), "V", hi=3.3 * 1.05),
                  _row("+5VA settled", r.avg("V(P5VA)", r.end - 1e-3, r.end), "V", lo=4.9, hi=5.1,
                       why="+5VA is up by the end of the run"),
-                 _row("−6V5 settled", r.avg("V(N6V5)", r.end - 1e-3, r.end), "V", lo=-6.47 * 1.03, hi=-6.47 * 0.97,
-                      why="the inverter is up by the end of the run"),
-                 _row("−5VA on its way down at the end", r.avg("V(N5VA)", r.end - 0.5e-3, r.end), "V", hi=-0.5,
-                      why="the −5VA LDO is starting (it settles at about 21 ms on its own bench, l5_start; the run "
-                          "stops at 8 ms, at about 1 ms of simulation per hour)"),
-                 _row("+3V3A rising at the end", r.avg("V(P3V3A)", r.end - 0.5e-3, r.end), "V", lo=0.05,
-                      why="its soft start is about 120 ms (l3a_start); here only its start is checked")]
+                 _row("−6V5 on its way down at the end", r.avg("V(N6V5)", r.end - 0.2e-3, r.end), "V", hi=-2.0,
+                      why="the inverter is running (about −2.9 V expected at 2.5 ms); it settles by about 4.6 ms on "
+                          "its own bench, n6_start. The run stops at 2.5 ms, before the −5VA LDO turns on, where "
+                          "TI's model cannot converge"),
+                 _row("+3V3A rise from 1.5 ms to the end", r.at("V(P3V3A)", r.end) - r.at("V(P3V3A)", 1.5e-3), "V",
+                      lo=0.005, why="its soft start is about 120 ms (l3a_start); here only that it starts is checked")]
     return names, rows
 
 

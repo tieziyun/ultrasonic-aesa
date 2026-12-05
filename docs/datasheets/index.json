@@ -10,17 +10,6 @@
    "600R@100MHz 0603"
   ]
  },
- "C106027": {
-  "date": "2026-11-30",
-  "file": "C1206X106K025T_C106027.pdf",
-  "maker": "IHHEC",
-  "mpn": "C1206X106K025T",
-  "sha1": "c22695adf9bb63c18ffd1473b41538e6c341cd05",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/afe9bde81f2ad6b0c3ca293b5a59fecd.pdf?productCode=C106027",
-  "used_as": [
-   "10u 25V X7R 1206"
-  ]
- },
  "C113659": {
   "date": "2026-11-28",
   "file": "tps61085.pdf",
@@ -62,7 +51,6 @@
   "sha1": "974199eac47a3f2d0ac9504d09e395ad4de4400f",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/23ccee80ee542e7cf156a772bb589942.pdf?productCode=C14663",
   "used_as": [
-   "100n 16V X7R",
    "100n 50V X7R"
   ]
  },
@@ -143,16 +131,60 @@
    "100n 50V C0G 1206"
   ]
  },
+ "C173426": {
+  "date": "2026-12-05",
+  "file": "BZT52C16_C173426.pdf",
+  "maker": "MDD(Microdiode Semiconductor)",
+  "mpn": "BZT52C16",
+  "sha1": "fe8e898695ce40b2decbd4ecbacccee5d277d9b1",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/61190d79e0f948958471ae8476bcd111.pdf?productCode=C173426",
+  "used_as": [
+   "BZT52C16"
+  ]
+ },
+ "C17902": {
+  "date": "2026-12-05",
+  "file": "0603WAF1001T5E_C21190.pdf",
+  "maker": "UNI-ROYAL",
+  "mpn": "1206W4F1002T5E",
+  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C17902",
+  "used_as": [
+   "10k 1%"
+  ]
+ },
+ "C17936": {
+  "date": "2026-12-05",
+  "file": "0603WAF1001T5E_C21190.pdf",
+  "maker": "UNI-ROYAL",
+  "mpn": "1206W4F4701T5E",
+  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C17936",
+  "used_as": [
+   "4.7k 1%"
+  ]
+ },
+ "C17944": {
+  "date": "2026-12-05",
+  "file": "0603WAF1001T5E_C21190.pdf",
+  "maker": "UNI-ROYAL",
+  "mpn": "1206W4F2001T5E",
+  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C17944",
+  "used_as": [
+   "2k 1%"
+  ]
+ },
  "C19193815": {
-  "date": "2026-10-23",
+  "date": "2026-12-04",
   "file": "XDFH-0254-2_20P_C19193815.pdf",
   "maker": "Lian Xin Technology",
   "mpn": "XDFH-0254-2*20P",
   "sha1": "ad65c8cba67aa90acdec29111e389b51bbfdb345",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/bb0b4a7fe0686e604bac904e3d0ba20d.pdf?productCode=C19193815",
   "used_as": [
-   "EX_IO1 (AXU3EGB J15)",
-   "EX_IO2 (AXU3EGB J16)"
+   "EX_IO1 (AXU3EGB J46)",
+   "EX_IO2 (AXU3EGB J45)"
   ]
  },
  "C192421": {
@@ -164,6 +196,17 @@
   "url": "https://www.ti.com/lit/ds/symlink/opa1678.pdf",
   "used_as": [
    "OPA1678IDR"
+  ]
+ },
+ "C201698": {
+  "date": "2026-12-04",
+  "file": "TCA9517ADGKR_C201698.pdf",
+  "maker": "TI",
+  "mpn": "TCA9517ADGKR",
+  "sha1": "4978fa034df781f7dbc25aa6a80549d44ba0afe2",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/3f572a42ff67a5aba5633026edcf6fd0.pdf?productCode=C201698",
+  "used_as": [
+   "TCA9517ADGKR"
   ]
  },
  "C2044906": {
@@ -276,6 +319,17 @@
    "15k 1%"
   ]
  },
+ "C2286": {
+  "date": "2026-12-05",
+  "file": "KT-0603R_C2286.pdf",
+  "maker": "Hubei KENTO Elec",
+  "mpn": "KT-0603R",
+  "sha1": "dafbb1d71cb8c1bf9a877f42ca10ff26fff1eb78",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/011ec3e8cb1e825f6961d29bc4db4c7a.pdf?productCode=C2286",
+  "used_as": [
+   "red"
+  ]
+ },
  "C22936": {
   "date": "2026-11-28",
   "file": "0603WAF1001T5E_C21190.pdf",
@@ -307,17 +361,6 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C22975",
   "used_as": [
    "2k 1%"
-  ]
- },
- "C22978": {
-  "date": "2026-10-23",
-  "file": "0603WAF1001T5E_C21190.pdf",
-  "maker": "UNI-ROYAL",
-  "mpn": "0603WAF3301T5E",
-  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C22978",
-  "used_as": [
-   "3.3k 1%"
   ]
  },
  "C23140": {
@@ -485,6 +528,17 @@
    "18k 1%"
   ]
  },
+ "C27643": {
+  "date": "2026-12-04",
+  "file": "SN74LVC8T245PWR_C27643.pdf",
+  "maker": "TI",
+  "mpn": "SN74LVC8T245PWR",
+  "sha1": "57b949d08654690b3ab0d9e197f18ad324ac55ab",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/5c1f31a43a624cd9bcb375284dcd89fb.pdf?productCode=C27643",
+  "used_as": [
+   "SN74LVC8T245PWR"
+  ]
+ },
  "C282339": {
   "date": "2026-10-23",
   "file": "74HCT595D_118_C282339.pdf",
@@ -559,7 +613,18 @@
   "sha1": "a5db5cd88ef9a64f99b1e91b38f42bd8fce6c95f",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/9c518b974023d2e931e6999e9308d994.pdf?productCode=C294509",
   "used_as": [
-   "100u 25V"
+   "100u 50V"
+  ]
+ },
+ "C3016344": {
+  "date": "2026-12-04",
+  "file": "SCR0603F16K_C3016344.pdf",
+  "maker": "VO",
+  "mpn": "SCR0603F16K",
+  "sha1": "da99b5b94f55de7864cd7464f312b4ef1a5a318b",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/dfc341bc55ccd2ccb4cdebe7ede649f5.pdf?productCode=C3016344",
+  "used_as": [
+   "16k 1%"
   ]
  },
  "C304775": {
@@ -574,7 +639,7 @@
   ]
  },
  "C309468": {
-  "date": "2026-10-24",
+  "date": "2026-12-05",
   "file": "CC0603FRNPO9BN102_C309468.pdf",
   "maker": "YAGEO",
   "mpn": "CC0603FRNPO9BN102",
@@ -639,8 +704,19 @@
    "10u 16V X7R 1206"
   ]
  },
+ "C380364": {
+  "date": "2026-12-04",
+  "file": "TCC0603COG181J500CT_C376771.pdf",
+  "maker": "CCTC",
+  "mpn": "TCC1206X7R106K250HT",
+  "sha1": "fa1fe6bfa7556eba0879b3005ae279e34fbe5b7e",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/71a9f8eccc4da164324d4a716182c5e3.pdf?productCode=C380364",
+  "used_as": [
+   "10u 25V X7R 1206"
+  ]
+ },
  "C388002": {
-  "date": "2026-10-23",
+  "date": "2026-12-05",
   "file": "0603B105K250CT_C388002.pdf",
   "maker": "Walsin",
   "mpn": "0603B105K250CT",
@@ -681,17 +757,6 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C4190",
   "used_as": [
    "2.2k 1%"
-  ]
- },
- "C4210": {
-  "date": "2026-10-24",
-  "file": "0603WAF1001T5E_C21190.pdf",
-  "maker": "UNI-ROYAL",
-  "mpn": "0603WAF1602T5E",
-  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C4210",
-  "used_as": [
-   "16k 1%"
   ]
  },
  "C4216": {
@@ -804,6 +869,18 @@
    "10u 50V X7R 1210"
   ]
  },
+ "C53200688": {
+  "date": "2026-12-05",
+  "file": "XY-PZ254V-12-8P_C53200688.pdf",
+  "maker": "XYECONN",
+  "mpn": "XY-PZ254V-12-8P",
+  "sha1": "64327fc7984df640c7aca81b5989ebfb6a53b6d6",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/1195cb2dff335e1ee8920d7d7c5d4c31.pdf?productCode=C53200688",
+  "used_as": [
+   "mic bus left (DNP)",
+   "mic bus right (DNP)"
+  ]
+ },
  "C544370": {
   "date": "2026-11-28",
   "file": "lmr33630.pdf",
@@ -911,7 +988,7 @@
   "sha1": "9854164e27ddf2f5942a3a71dd6b21782c36818c",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/f0a865b841864fb1f67292a6eb3bf84a.pdf?productCode=C970679",
   "used_as": [
-   "47u 35V"
+   "47u 50V"
   ]
  },
  "CUSP-TR80-15-2500-TH": {

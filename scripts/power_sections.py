@@ -25,7 +25,7 @@ BOXES = {
 }
 # how far each section's circuit sits below its usual place, to leave room for its notes (mm, multiples of 2.54);
 # scripts/sch_note_check.py checks that no note overlaps the drawing
-CIRCUIT_SHIFT = {"B": 15.24, "D": 10.16, "E": 10.16, "I": 5.08}
+CIRCUIT_SHIFT = {"B": 15.24, "D": 10.16, "E": 10.16, "I": 5.08, "G": 10.16}
 SECTIONS = [k for k in BOXES if k != "N"]  # the boxes that hold parts
 SHEET_FILES = ("power", "power_analog")
 # board group of each section: PWRn after the number in its sheet heading (1 12 V input ... 8 +3V3A), so a

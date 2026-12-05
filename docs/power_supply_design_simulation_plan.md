@@ -6,30 +6,38 @@ The question this document answers: **built exactly as drawn, will the power sup
 at every corner it can meet, without burning anything?** Simulation answers most of it. Design margins and a
 staged first power-up answer the rest, and section 6 says which covers what.
 
-## At a glance (2026-12-02, 15:20)
+## At a glance (2026-12-03, 14:45)
 
 **Legend:** ✅ passes every check · ⚠️ passes, with a margin under 10 % · ❌ fails a check · ⏳ queued or running
 
 | Section | Status | In one line |
 |---|---|---|
-| 1 12 V input, eFuse | ✅ | Hot plug, overload, 16 V and reversed adapter all end safely (15 checks) |
+| 1 12 V input, eFuse | ✅ | Hot plug, overload, 16 V and reversed adapter all end safely. A lasting overload: the eFuse switches off and **retries every 547 ms** (13 mA average, 0.07 W), the fault response chosen on 2026-12-04 (section 8) |
 | 2 +5V buck | ✅ | Load steps at 11.4 V, 12.6 V and with worst parts pass: dips 3.01–3.07 % (limit 5 %; 5.16 % before C9557), no ringing. Short passes (L9501 peaks at 5.0 A, limit 6.8 A). Start-ups at full and no load: overshoot 0.45 % / 0.61 %, L9501 peaks 2.4 A |
 | 3, 5 +3V3, 3V3_MIC | ✅ | 9 checks |
-| 4 VDRV boost | ✅ | The boost now starts after +5V (section 5); start-up and TX bursts pass (dip 1.69 %, limit 5 %). Short: the eFuse limits for 4.4 ms and switches off, L9504 heating 0.17 A RMS (rating 2.45 A). Burst trains at 1–20 kHz: dip ≤ 1.62 %, no growth from burst to burst |
+| 4 VDRV boost | ✅ | All 5 runs re-run with C9535 (47 µF, VDRV bulk) at a worst-case 1 Ω ESR (section 8), all pass. Start-up: no overshoot, settles at 15.26 V. Load steps: dip 1.56 % / 1.62 % with worst parts (limit 5 %). Short: the eFuse limits for 4.4 ms and switches off, VIN lowest +0.11 V, D9508 I²t 0.029 A²s (limit 1.3), L9504 heating 0.17 A RMS (rating 2.45 A). Burst trains at 1–20 kHz: dip ≤ 1.56 %, no growth from burst to burst |
 | 6 +6V5 boost | ✅ | All checks pass; short: SS14 average 0.81 A (rating 1 A), L9502 1.88 A RMS (rating 4.6 A) |
 | 6 −6V5 inverter | ✅ | With the SS54 clamp, −6V5 rises only to +0.15 V at start-up (+0.28 V with the SS14; limit +0.3 V). All 5 runs pass, the short included (hiccup limit: 1.67 A RMS in L9503, rating 3.3 A) |
 | 7 ±5VA LDOs | ⚠️ | Passes with the SS54 clamps (28 checks). −5VA still reaches +0.273 V for 6 µs at power-down (limit +0.3 V): a 1 A spike when the −5VA LDO shuts off, where the SS54 helps little |
 | 8 +3V3A LDO | ✅ | 8 checks |
-| Power 1, whole sheet | ✅ | **Plug-in passes: the board starts.** With the boost now started after +5V, the eFuse raises VIN at its designed 5 V/ms and releases its fault flag at 4.4 ms; +5V settles at 5.09 V, VDRV at 15.27 V. (Before the fix the eFuse tripped and the board never started.) With TX bursts: VDRV dips 1.71 %, +3V3 moves 1 mV; burst 2 moves +5V by 3 mV, but **during burst 1 +5V dipped 57 mV for about 20 µs** (target 51 mV = 1 %; still inside +5V's 4.92–5.22 V band): one skipped cycle of the buck model, accepted 2026-12-02 (section 8) |
-| Power 2, whole sheet | ⏳ | First attempt stopped on a model convergence failure at 0.59 ms (the solver gave up; it says nothing about the circuit yet); now an 8 ms run with adjusted solver settings, since 15:18 (section 8) |
+| Power 1, whole sheet | ✅ | Both runs re-run with C9535 at 1 Ω ESR, both pass. **Plug-in: the board starts.** The eFuse raises VIN at its designed 5 V/ms and releases its fault flag at 4.4 ms; +5V settles at 5.09 V, VDRV at 15.27 V. With TX bursts: VDRV dips 1.56 % / 1.49 %, +3V3 moves under 1 mV, +5V moves 3 mV in one burst and **54 mV for about 20 µs in the other** (57 mV in the run before): one skipped cycle of the buck model, inside +5V's 4.92–5.22 V band and the accepted 60 mV (target 51 mV = 1 %; section 8) |
+| Power 2, whole sheet | ✅ | First 2.5 ms (decided 2026-12-02): both converters, +5VA and +3V3A start together and every rail keeps its polarity: −6V5 at most +0.19 V before it goes negative (limit +0.3 V), −5VA at most +0.005 V, +5VA settled at 5.00 V, −6V5 at −2.72 V by the end. TI's −5VA LDO model cannot converge at its turn-on (2.517 ms), so that and the later settling are proven on their own benches (section 8) |
 
-- **41 of the 42 runs are done and pass.** The +5V dip in burst 1 of Power 1 with TX bursts (57 mV against a 1 % target) was accepted on 2 December (section 8). Power 2 is the last run: running since 15:18, done between about 22:30 tonight and 05:30 on 3 December (section 8). Interruptions on 1 December: a Windows Update restart at 05:17, standby from 15:45 to 17:22 (the queue now keeps Windows awake), and an unexpected shutdown at about 18:55 (Windows restarted at 19:18; the queue was not running again until 00:16). The +5V start-up with no load ran into its 1 h limit at 5.0 of 9 ms (the buck skips pulses at no load, so PSpice takes tiny steps); its limit is now 8 h, like the full-load start-up.
+- **All 42 runs are done and pass: 192 checks (plus 37 information rows) in 10 reports** ([../sim/reports/](../sim/reports/README.md)).
+  The +5V dip during one TX burst of Power 1 (54 mV against a 1 % target of 51 mV, one skipped cycle of the
+  buck's model) was accepted on 2 December (section 8).
+- **The simulated circuit is the schematic, checked twice (section 8):** an independent cross-check of every
+  netlist against KiCad's netlist of the whole design found no difference in connections, values or IC pins.
+  It found one weak model value, C9535's ESR (a 0.1 Ω default); with a worst-case 1 Ω all 7 runs that include
+  it pass again.
+- **Power 2 covers the first 2.5 ms** (decided 2026-12-02): TI's model of the −5VA LDO cannot converge at its
+  turn-on inside the whole sheet; that turn-on passes on the LDO's own benches.
 - **Six problems were found by simulation and fixed on the schematic** (section 5). The latest: Power 1 did not
   start from plug-in, because the VDRV boost loaded VIN while the eFuse was still raising it. The boost now
   starts only after +5V, and the plug-in re-run passes.
 - **The SS54 clamps:** −6V5's start-up peak halved (+0.15 V). −5VA's power-down peak barely moved (+0.273 V,
   a 6 µs spike; section 4, section 7). Both pass.
-- **No design decision is open** (section 8).
+- **No power design decision is open.** The input eFuse retries every 540 ms after an overload: chosen 2026-12-04 over latch-off (section 8, item 0).
 - **What is left** is in section 8.
 
 **Contents**
@@ -78,8 +86,9 @@ The rules the power design follows, and why.
 
 1. **Fail safe first, perform second.** The power supply is the one block whose failure can take every other
    part with it, so fault cases come before performance cases, in the design and in the test order.
-   - A short, a wrong adapter or a reversed plug ends with the input eFuse **latched off**. Re-plug the adapter
-     to reset it.
+   - A short or an overload above 1.6 A switches the input eFuse off; it retries every 540 ms (auto-retry,
+     decided 2026-12-04), 13 mA on average into a lasting fault, and the board comes back by itself once the
+     fault is gone. A wrong (16 V) or reversed adapter keeps it off for as long as it is plugged in.
    - Downstream regulators limit their own current. The +5V buck and the −6V5 inverter do it in hiccup mode, and
      their parts are checked for the heat of that cycle.
    - No part goes past its absolute maximum rating, even for microseconds.
@@ -109,7 +118,12 @@ The rules the power design follows, and why.
    fast spike of about 1 A they drop about 0.3 V, like any small Schottky.
 7. **Every rail can be tested on its own.** Each rail has:
    - a solder jumper after its regulator (bridged as delivered; cut it to isolate the rail);
-   - a test point, a ground test point nearby, and an LED (not on the analog LDO outputs).
+   - a test point and a ground test point nearby;
+   - an indicator on its load side (user, 2026-12-05, every power line including the jack, the analog rails and
+     FPGA_3V3): a 1206 resistor, a green LED (rail up) and a red LED across it the other way round (rail
+     reversed). Each LED holds the other's reverse voltage to its own forward drop, at most about 3 V (rated 5 V), and the resistor keeps both
+     LEDs under 7.1 mA and itself under 101 mW with the rail at its worst single-fault voltage (30 V jack and
+     VIN, 25 V VDRV, 16 V the others). `check_design.py` checks every one.
 
    VDRV goes through a removable shunt (J9502), so the TX drivers can stay unpowered.
 8. **Standard, available, simulatable parts.** All nine power ICs are TI parts in production, with downloadable
@@ -157,7 +171,20 @@ These are the checks of a standard worst-case power review, following the vendor
 - **The circuit is the schematic.** `sim/pspnet.py` builds each netlist from KiCad's own netlist of the power
   sheets: only the parts inside the block's section boxes, at their schematic values. Before each run it reads
   the netlist back against KiCad's. There is no redrawn copy that could drift from the sheets.
-- **Passives** are ideal parts at the schematic's values, plus the electrolytics' ESR. Inductors do not
+- **A second, independent check** (`sim/psp_xcheck.py`, sharing no code with `pspnet.py`) reads each netlist file
+  as written and compares it with KiCad's netlist of the whole hierarchical design:
+  - every schematic net must be exactly one simulation node, and every node one net (GND is node 0, nothing else);
+  - values are compared as numbers, and diode direction by the symbol's pin names;
+  - every IC model pin is checked against the pin table in the IC's datasheet, and the ordered part must use its own TI model;
+  - the bench must hold every fitted part in its block's section boxes, and no part that is not fitted.
+  The queue refuses to run a netlist that fails it; `python sim/psp_xcheck.py` checks every bench.
+- **Model choices that differ from the real part:**
+  - the TPS7A8400A runs on TI's TPS7A84 model (2016, the version before the A; there is no A model): same pinout and function;
+  - the polyfuse is a fixed 0.1 Ω and never trips (the eFuse limits first);
+  - the ferrite is its 0.45 Ω DC resistance only;
+  - jumpers and the VDRV shunt are 1 mΩ.
+- **Passives** are ideal parts at the schematic's values, plus the electrolytics' ESR (100 µF: 0.34 Ω from its
+  datasheet; 47 µF: 1 Ω, a worst case, since its datasheet gives no 100 kHz value). Inductors do not
   saturate in the model (section 6).
 - **The testbench adds only what is outside the board:**
   - an ideal supply, or the adapter behind a 1 µH, 50 mΩ cable;
@@ -214,21 +241,24 @@ adapter; an overload; the input filter's inductor kicking the eFuse output negat
 | Run | Status | Result |
 |---|---|---|
 | Hot plug, 12.6 V through the cable | ✅ | No trip on the inrush; VIN rises cleanly to 12.2 V |
-| 2.5 A overload | ✅ | eFuse limits, then latches off; eFuse OUT stays at 0 V (D9514) |
+| 2.5 A overload | ✅ | eFuse limits, then switches off; eFuse OUT stays at 0 V (D9514) |
+| Lasting overload, 1.3 s (`in_retry`) | ✅ | **The eFuse retries, it does not latch** (MODE open: circuit breaker with auto-retry). It switches off after the overload timeout and restarts 547 ms later (datasheet 540 ms); each restart lasts a few ms at its 1.6 A limit, then it opens again. Average input current 13 mA, eFuse heat 0.07 W; VIN and eFuse OUT never below 0 V |
+| What-if: 402 kΩ from MODE to RTN (`in_retry_latch`) | — | Datasheet: "current limiting with latch". In the model it never switches off within 1.3 s: it holds 1.6 A with VIN sagging to 7.6 V (3.7 V at worst) and about 6.8 W in its HTSSOP-16, until thermal shutdown latches it. Worse than auto-retry on every count (heat, browned-out board), so it is not the way to latch (section 8) |
+| What-if: TPS26601 in place of the TPS26600 (`in_retry_26601`) | — | TI's TPS26601 model, same circuit: **it latches.** Off at the first overload timeout and stays off for the whole 1.3 s, no restart, 0.5 mA left; VIN and eFuse OUT never below 0 V. The TPS26601 comes in VQFN-24 (RHF, 5 × 4 mm) at JLCPCB (C1849471, 92 in stock, $6.36 against $1.54); no HTSSOP stock found |
 | Adapter steps to 16 V | ✅ | Cut off before VIN reaches 14.5 V |
 | Reversed adapter, −12.6 V | ✅ | No current reaches the board |
 
-### Section 2: +5V buck, TPS54302 (`pwr_buck5`) ✅ ⏳
+### Section 2: +5V buck, TPS54302 (`pwr_buck5`) ✅
 
 **Risks:** start-up overshoot past 6 V (the +3V3 LDO's input rating); dips on the ADCs' and LDOs' load steps; a
 +5V short heating the inductor; the SOT-23's junction temperature (section 6).
 
 | Run | Status | Result |
 |---|---|---|
-| Start-up, full load / no load | ⏳ | Queued |
+| Start-up, full load / no load | ✅ | Overshoot 0.45 % / 0.61 % (limit 5 %), peak 5.09 / 5.10 V (limit 6 V); settles at 5.09 / 5.10 V; L9501 peaks at 2.41 / 0.52 A |
 | Load step 0.5 ↔ 1.99 A, worst parts | ✅ | Dips 3.07 % (limit 5 %; 5.16 % before C9557), settles to 1 % in 105 µs, no ringing; lowest 4.94 V |
 | Load step 0.5 ↔ 1.99 A at 11.4 V / 12.6 V | ✅ | Dips 3.02 % / 3.01 % (limit 5 %), settle to 1 % in about 110 µs, no ringing; lowest 4.94 / 4.95 V |
-| +5V short | ⏳ | Queued |
+| +5V short | ✅ | L9501 peaks at 5.02 A (saturation 6.8 A); the buck's current limit and hiccup hold the input current to 17 mA on average |
 
 L9501 saturates at 6.8 A (guaranteed), above the TPS54302's 6 A maximum current limit.
 
@@ -238,25 +268,25 @@ L9501 saturates at 6.8 A (guaranteed), above the TPS54302's 6 A maximum current 
 |---|---|---|
 | Start-up, load step, short, power-down | ✅ | 9 checks: output within ±2 %, current limit on the short, output never above input at power-down |
 
-### Section 4: VDRV boost, LM2731 (`pwr_vdrv`) ✅ ⏳
+### Section 4: VDRV boost, LM2731 (`pwr_vdrv`) ✅
 
 **Risks:** start-up overshoot (18 V recommended for the drivers); TX bursts (0 ↔ 0.24 A); repeated bursts
 exciting the boost's loop or the input filter (about 11 kHz); a VDRV short. A boost cannot limit an output
 short: its inductor and diode connect the input straight to the output, so the eFuse must cut it while the VIN
 capacitors empty into the short.
 
-The boost's SHDN is now divided from 5V_REG (R9516 / R9536, section 5), so every run here is re-running. The
-block benches leave the buck out, so they drive 5V_REG themselves: steady at 5.07 V, or, for the start-up, as
-the buck makes it (from VIN 7.3 V, then its 5 ms soft start). Rows marked "Before" give the result before the change; their re-runs are queued.
+The boost's SHDN is divided from 5V_REG (R9516 / R9536, section 5). The block benches leave the buck out, so
+they drive 5V_REG themselves: steady at 5.07 V, or, for the start-up, as the buck makes it (from VIN 7.3 V,
+then its 5 ms soft start). All runs here have C9535 (47 µF) at a worst-case 1 Ω ESR.
 
 | Run | Status | Result |
 |---|---|---|
-| Start-up, 0.24 A | ✅ | VDRV first charges to VIN through L9504 and D9508, then the boost switches on as 5V_REG rises: peak 15.36 V, no overshoot, settles at 15.26 V; L9504 peaks at 2.03 A (saturation 3.2 A); D9508 averages 0.24 A (limit 0.8 A) |
-| TX burst at 11.4 V / worst parts | ✅ | Dip 1.69 % in both (limit 5 %), settles in 11 µs, no ringing. The dip is now set by R9535 and the 47 µF electrolytic on the drivers' side, which the worst-parts corner does not scale, so both runs give the same figure |
-| VDRV short | ⏳ | Before: VIN lowest +0.11 V (it was −1.11 V before R9535). D9508: 14.7 A peak, I²t 0.029 A²s (limit 1.3). R9535: one 15.7 mJ pulse (324 W peak). The eFuse current-limits for 4.4 ms (86 mJ), then stays off. The re-run stops at 13.5 ms: the earlier run's time step collapsed at 13.6 ms, after the eFuse was off |
-| TX burst trains at 1, 5, 11, 20 kHz (`vd_train`) | ⏳ | Queued. Checks: ringing does not grow from burst to burst (last / first ≤ 1.25), VDRV dip ≤ 5 %, VIN above 11 V, adapter current below the eFuse's 1.6 A, L9504 below saturation |
+| Start-up, 0.24 A | ✅ | VDRV first charges to VIN through L9504 and D9508, then the boost switches on as 5V_REG rises: no overshoot, settles at 15.26 V; L9504 peaks at 2.03 A (saturation 3.2 A); D9508 averages 0.24 A (limit 0.8 A) |
+| TX burst at 11.4 V / worst parts | ✅ | Dip 1.56 % / 1.62 % (limit 5 %), no ringing. The dip is set mostly by R9535 and the 47 µF electrolytic on the drivers' side, which the worst-parts corner does not scale |
+| VDRV short | ✅ | VIN lowest +0.11 V (it was −1.11 V before R9535). D9508: 14.5 A peak (limit 25 A), I²t 0.029 A²s (limit 1.3). R9535: one 15.7 mJ pulse (439 W peak, 30.6 A). The eFuse current-limits for 4.4 ms (87 mJ), then stays off; L9504 heats as 0.17 A RMS would (rating 2.45 A). The run stops at 13.5 ms: an earlier run's time step collapsed at 13.6 ms, after the eFuse was off |
+| TX burst trains at 1, 5, 11, 20 kHz (`vd_train`) | ✅ | VDRV dips 1.10–1.56 % (limit 5 %); no growth from burst to burst (last burst / largest of the first three 0.67–1.0, limit 1.25); VIN stays above 11.6 V (limit 11 V); adapter peaks at 1.30 A (eFuse limit 1.6 A); L9504 at most 0.46 A |
 
-### Section 6: ±6V5 pre-regulators (`pwr_boost6`, `pwr_inv6`) ✅ ⏳
+### Section 6: ±6V5 pre-regulators (`pwr_boost6`, `pwr_inv6`) ✅
 
 **Risks:** a +6V5 short (a boost cannot limit it either; only the +5V buck's current limit does, so it runs
 with the buck in place); −6V5 rising above ground at start-up (D9506 clamps it); the inverter's loop, the
@@ -267,7 +297,7 @@ hardest one here because of its right-half-plane zero.
 | Run | Status | Result |
 |---|---|---|
 | +6V5 start-up full / no load, load step / worst parts | ✅ | 17 checks; settles at 6.47 V, no ringing |
-| +6V5 short, with the +5V buck feeding it | ⏳ | Queued (re-run after C9557 on +5V) |
+| +6V5 short, with the +5V buck feeding it | ✅ | +5V collapses to 0.16 V and the buck's current limit holds the short: D9504 (SS14) averages 0.81 A (rating 1 A), peak 13.9 A (limit 25 A); L9502 1.88 A RMS (rating 4.6 A). L9501 peaks at 9.0 A for a moment, above its 6.8 A saturation (section 6) |
 | −6V5 start-up full / no load | ✅ | −6V5 rises to +0.141 V (full load) and +0.148 V (no load) before it goes negative (limit +0.3 V; with the SS14 it was +0.27 / +0.28 V). Overshoot 0.4 % / 2.9 %; L9503 peaks at 1.8 / 3.5 A (guaranteed saturation 4.97 A) |
 | −6V5 load step / worst parts | ✅ | Dip 1.7 % / 1.9 % (limit 5 %); ringing decays at 0.28 / 0.30 per swing (limit 0.35) |
 | −6V5 short | ✅ | Hiccup current limit: 1.67 A RMS in L9503 over the cycle (rating 3.3 A); inside a burst the valley limit holds it at 3.5 A and up. One 7.8 A peak for about 0.15 ms just after the short, while the IC's ground jumps from −6.5 V to 0: above L9503's 4.97 A guaranteed saturation, which only lowers its inductance for that moment. The short is at 5.2 ms: with it at 8 ms, PSpice's time step collapsed at 5.63 ms in steady running (a solver stall, not the circuit) |
@@ -290,13 +320,13 @@ cut.
 |---|---|---|
 | Start-up, load step 0.45 ↔ 0.8 A, short, power-down | ✅ | 8 checks; settles at 3.30 V, within ±2 % |
 
-### Whole sheets (`power_main`, `power_analog`) ✅ ⏳
+### Whole sheets (`power_main`, `power_analog`) ✅
 
 | Run | Status | What it answers |
 |---|---|---|
-| Power 1 from plug-in, worst-case load | ✅ | **The board starts.** The eFuse raises VIN at its designed 5 V/ms (12.45 V by 3.5 ms) and releases its fault flag at 4.4 ms (end of its soft start); the flag stays high. +5V starts at VIN 7.3 V and ramps over 5 ms; the boost switches on at about 4.5 ms with VIN already at 12.4 V. Peaks: VIN 12.52 V (limit 14.5 V), +5V 5.10 V (limit 5.32 V), VDRV 15.37 V (limit 18 V). At the end: +5V 5.09 V, VDRV 15.27 V. **Before the fix the board did not start:** the boost, enabled from VIN, ran from 1 V of VIN (below its 2.7 V minimum) and drew its full power while the eFuse was still raising VIN; the eFuse sat in its 1.6 A limit with 8–11 V across it (about 15 W), reached thermal shutdown at 5.2 ms and latched off |
-| Power 1, plug-in with TX off, then two TX bursts (`main_tx`) | ⏳ | The real start-up (the FPGA holds the drivers off), then two 0.5 ms bursts with all 64 elements in CW. How much each burst disturbs VIN, +5V and +3V3. +5V feeds the receivers' supplies, so its disturbance (limit 1 %, 51 mV) is what the ±6V5 converters and the low-noise LDOs must reject during the echo window |
-| Power 2 from +5V | ⏳ | +5V rising in 1 ms at worst-case loads; both converters and the three LDOs start together (8 ms). Does every rail keep its polarity and stay within its ratings? |
+| Power 1 from plug-in, worst-case load | ✅ | **The board starts.** The eFuse raises VIN at its designed 5 V/ms (12.45 V by 3.5 ms) and releases its fault flag at 4.4 ms (end of its soft start); the flag stays high. +5V starts at VIN 7.3 V and ramps over 5 ms; the boost switches on at about 4.5 ms with VIN already at 12.4 V. Peaks: VIN 12.51 V (limit 14.5 V), +5V 5.10 V (limit 5.32 V), VDRV 15.27 V (limit 18 V). At the end: +5V 5.09 V, VDRV 15.27 V. **Before the fix the board did not start:** the boost, enabled from VIN, ran from 1 V of VIN (below its 2.7 V minimum) and drew its full power while the eFuse was still raising VIN; the eFuse sat in its 1.6 A limit with 8–11 V across it (about 15 W), reached thermal shutdown at 5.2 ms and switched off |
+| Power 1, plug-in with TX off, then two TX bursts (`main_tx`) | ✅ | The real start-up (the FPGA holds the drivers off), then two 0.5 ms bursts with all 64 elements in CW. VDRV dips 1.56 % / 1.49 % (limit 5 %), VIN 130 / 150 mV, +3V3 under 1 mV. +5V moves 3 mV in burst 1 and 54 mV for about 20 µs in burst 2: one skipped cycle of the buck's model, inside +5V's 4.92–5.22 V band; accepted (limit 60 mV, target 1 % = 51 mV; section 8). +5V feeds the receivers' supplies, so its disturbance is what the ±6V5 converters and the low-noise LDOs must reject during the echo window |
+| Power 2 from +5V, first 2.5 ms | ✅ | +5V rising in 1 ms at worst-case loads; both converters, +5VA and +3V3A start together. −6V5 at most +0.19 V before it goes negative (limit +0.3 V); +5VA never below 0 V and settled at 5.00 V; −5VA at most +0.005 V (limit +0.3 V); −6V5 at −2.72 V by the end; +3V3A rising. The run stops before the −5VA LDO turns on (2.517 ms), where TI's model cannot converge (section 8) |
 
 ## 5. Problems found and fixed
 
@@ -343,18 +373,21 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
    - For a careful first board, cut all seven rail jumpers (JP9501–JP9507; they come bridged). A cut jumper is
      re-bridged with a blob of solder.
 2. **Bench supply at 12 V, current limit 0.3 A.** Check:
+   - the jack LED D9515 green and VIN's LED D9502 green (D9515 green with D9502 dark: the eFuse is off; red
+     D9519: the supply is reversed);
    - VIN at TP9501 (12 V);
    - the eFuse fault pin at TP9515 (high = no fault);
-   - the input current from IMON at TP9514 (1.08 V per A).
+   - the input current from IMON at TP9514 (1.17 V per A typical, 1.08–1.28).
 3. **+5V:** bridge JP9501. Check 5.07 V and its ripple at TP9502. Then raise the current limit to 2 A.
-4. **The other rails**, one jumper at a time, checking each rail's voltage and LED before the next:
+4. **The other rails**, one jumper at a time, checking each rail's voltage and its green LED before the next (a red
+   LED means that rail is reversed: switch off):
    - +3V3 (JP9504, TP9508), then 3V3_MIC (TP9511);
    - +3V3A (JP9507, TP9512);
    - +6V5 and −6V5 (JP9505, JP9506; TP9503, TP9504);
    - +5VA and −5VA (JP9502, JP9503; TP9505, TP9506).
 5. **VDRV.** It starts a few ms after +5V (its SHDN comes from the buck's output, before JP9501). With J9502
    off, measure 15.4 V on J9502 pin 1 (the boost side). TP9507 is after the shunt and
-   reads 0 V until J9502 is fitted. Then fit J9502. The TX drivers stay disabled: TX_EN is pulled low until the
+   reads 0 V until J9502 is fitted. Then switch off, fit J9502 and switch on again (fitted live, the 20 µF behind it would dump into the 47 µF and the drivers' capacitors through the header pins). The TX drivers stay disabled: TX_EN is pulled low until the
    FPGA drives it.
 6. **At worst-case load** (all 64 elements in CW, 10 minutes):
    - measure the case temperatures of the TPS54302, LM2731 and TPS7A8400A, with a thermocouple, or read TEMP1–3
@@ -365,8 +398,18 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
 ## 8. Still to do
 
 **Simulation**
-1. ⏳ **Power 2, the whole analog sheet**, the last run: running since 15:18 on 2 December, done between
-   about 22:30 on 2 December and 05:30 on 3 December (time-out 14 h). Its history:
+0. ✅ **Input eFuse fault response: auto-retry (decided 2026-12-04).** The TPS26600 with MODE open is a circuit
+   breaker with auto-retry (datasheet device table), not latch-off as the docs had said. Simulated for 1.3 s with a
+   lasting overload:
+   - as drawn (`in_retry`): off after the overload timeout, restarts every 547 ms; 13 mA average, 0.07 W in the eFuse;
+   - 402 kΩ MODE to RTN (`in_retry_latch`): holds 1.6 A at 7.6 V for the whole run (6.8 W in the eFuse) until
+     thermal shutdown: not used;
+   - TPS26601 (`in_retry_26601`): latches at the first trip and stays off; VQFN-24 only, $6.36.
+   Kept the TPS26600: both are safe, and auto-retry is cheaper, easier to rework, recovers by itself from a
+   nuisance trip and shows a fault as VIN's LED dark or flickering while the jack's LED stays on. Its cost: an intermittent fault power-cycles the
+   panel repeatedly, which makes the two-board back-powering question more pressing.
+1. ✅ **Power 2, the whole analog sheet**: covers the first 2.5 ms (decided 2026-12-02); passed on 3 December
+   (all 8 checks, 24 min). Its history:
    - The 09:50 attempt stopped at 0.59 ms: the solver failed to converge inside TI's LP38798 model (+5VA LDO),
      while +5V was still near 3 V. pspice.exe then sat idle for 3 h (the queue now ends such a run within
      3 minutes). Cause: the −6V5 converter's model (LMR33630B) needs strict solver settings, so this bench ran
@@ -377,24 +420,52 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
      negative, limit +0.3 V; +5VA up at 5.00 V by 1.5 ms) but simulated only about 1 ms per hour, so 12 ms
      would have overrun its 10 h limit. It also could not have passed its last check, "±5VA settled": −5VA
      takes about 21 ms and +3V3A about 120 ms to settle (their own benches, l5_start and l3a_start).
-   - Now: 8 ms, which covers what only this bench can show (both converters and the LDOs starting together,
+   - Then: 8 ms, to cover what only this bench can show (both converters and the LDOs starting together,
      every rail's polarity and peaks; −6V5 settles by about 5 ms). The checks at the end are: +5VA and −6V5
      settled, −5VA going negative (about −3 V expected), +3V3A rising. Settling of −5VA and +3V3A stays proven
      on their own benches.
-2. ✅ **Accepted 2026-12-02: the +5V dip in burst 1 of Power 1 with TX bursts.** 90 µs into the first TX burst, +5V fell from
+   - That 8 ms run (15:18–18:02) failed at 2.52 ms, inside TI's TPS7A3301 model (U9504, the −5VA LDO), as
+     −6V5 passed −2.9 V: the LDO's turn-on. PSpice's AutoConverge retried with RELTOL down to 0.0018 and gave
+     up. Up to then everything was in range: −6V5 at most +0.20 V before it went negative (limit +0.3 V), +5VA
+     at 5.00 V from 1.5 ms, −5VA at most +0.005 V, +3V3A rising (0.06 V). The −5VA LDO's own benches, fed from
+     ideal ±6V5 ramps, start cleanly. Now: AutoConverge may relax to RELTOL 0.01 (ABSTOL 10 nA, VNTOL 1 mV),
+     still only where a step fails. A solver setting, not a circuit change.
+   - The 18:25 run failed at the same instant, 2.517 ms, three times: at RELTOL 0.0036, at RELTOL 0.01, and
+     after PSpice restarted the whole run from 0 with other settings. Each time one source inside the model
+     (E_U1_U1_ABM5) jumps between +38 mA and −230 mA and the time step falls to 10⁻¹⁵ s. Looser tolerances do
+     not move it, so it is a jump inside the model, met here because −6V5 crosses the LDO's turn-on point
+     slowly and with the converter's ripple. Logs: `build/analog_up_fail_2p52ms.out`,
+     `build/analog_up_fail_3x_2p517ms.out`.
+   - Decision (2026-12-02): the run stops at 2.5 ms. By then +5VA is settled, both converters are running and
+     −6V5 is at about −2.9 V. Checks: the polarity and peak rows as before, +5VA settled, −6V5 below −2.0 V at
+     the end, +3V3A rising. The −5VA LDO's turn-on and settling (`l5_start`, `l5_seq_n`), −6V5's settling
+     (`n6_start`) and +3V3A's (`l3a_start`) are proven on their own benches, fed from ideal ramps. The earlier
+     run's data to 2.5 ms already pass these checks (−6V5 −2.71 V at the end, +3V3A +0.026 V since 1.5 ms).
+2. ✅ **Cross-check of simulation against schematic (2026-12-02).** The independent check above compared all 42
+   netlists with KiCad's netlist of the whole design and found no difference in connections, values, diode
+   direction or IC pins, and every fitted power part is in at least one bench. Changes it led to:
+   - C9535's ESR was a 0.1 Ω default (its datasheet gives no 100 kHz ESR; tan δ ≤ 0.14 at 120 Hz means 3.9 Ω
+     there). It is now 1 Ω, a worst case, and an electrolytic without a datasheet ESR now stops the netlist
+     builder instead of getting a default. The 7 runs that include C9535 (`vd_start`, `vd_step`, `vd_step_wc`,
+     `vd_short`, `vd_train`, `main_plug`, `main_tx`) were re-run on 2–3 December and all pass.
+   - The capacitor values on the schematic now name the parts ordered: 100 µF and 47 µF are both 50 V parts
+     (they read 25 V and 35 V). U9509's description and datasheet link now name the LMR33630B, not the
+     LMR33640A whose symbol it uses.
+   - Three old trial netlists (`smoke_b`, `vd_short_clamp`, `vd_short_r`) were deleted.
+3. ✅ **Accepted 2026-12-02: the +5V dip in burst 1 of Power 1 with TX bursts.** 90 µs into the first TX burst, +5V fell from
    5.090 V to 5.033 V and recovered within about 20 µs; the second, identical burst moved it by only 3 mV, and
    VDRV and VIN behaved the same in both. At that instant VIN jumps up by about 80 mV, so the buck drew no current
    for about one switching period: the TPS54302 model skipped one cycle once. 57 mV is over the 1 % target set
    for +5V (it feeds the receivers' supplies through their LDOs), but +5V stays inside its 4.92–5.22 V band,
    and the LDOs behind it reject a 20 µs dip. Accepted: the check's limit is now 60 mV (target still 1 %), so a
    larger dip in a later run would fail.
-3. **Check changed:** the burst-train growth check now compares the last burst's swing with the largest of the
+4. **Check changed:** the burst-train growth check now compares the last burst's swing with the largest of the
    first three, not with the first alone. At 11 kHz the first burst moved VIN by 10 mV, which is the
    resolution of PSpice's waveform file there, and the later ones by 20 mV: the old ratio said 2.0, but the
    swing does not grow (largest 30 mV, last 20 mV).
-4. **The reports:** `python sim/run.py pwr_input pwr_buck5 pwr_vdrv pwr_ldo3v3 pwr_boost6 pwr_inv6 pwr_ldo5va
+5. **The reports:** `python sim/run.py pwr_input pwr_buck5 pwr_vdrv pwr_ldo3v3 pwr_boost6 pwr_inv6 pwr_ldo5va
    pwr_ldo3v3a power_main power_analog` writes one report per block and per sheet, and the index
-   `sim/reports/README.md`. So far only `pwr_input` and `pwr_ldo3v3a` exist.
+   `sim/reports/README.md`. All ten were written on 3 December: 192 checks, all pass.
 **Decisions made 2026-11-30**
 1. ✅ **The two small margins:** the three rail clamps are now SS54s (schematic, BOM and brief updated). On
    ±5VA the margin grew only from 14 to 27 mV, because the peak is a 6 µs, 1 A spike (section 4, ±5VA

@@ -132,6 +132,12 @@ def switched_load(node, r, t, name="SOVL"):
             f".MODEL {name}_M VSWITCH(RON={r} ROFF=1MEG VON=0.6 VOFF=0.4)"]
 
 
+# the eFuse's element line as pspnet writes it (what-if benches replace it)
+EFUSE_X = ("X_U9508 Net__U9508___FLT__ EFUSE_RTN U9508_SHDN_N U9508_MODE Net__U9508_ILIM_ U9508_NC_0 U9508_NC_1 "
+           "Net__U9508_dVdT_ Net__U9508_IMON_ Net__U9508_UVLO_ Net__U9508_OVP_ EFUSE_RTN VIN_PROT VIN_PROT VIN_JACK "
+           "VIN_JACK 0 TPS26600_TRANS")
+
+
 def B(name, block, what, src, load=(), tran="0 2m", probes=(), ic=(), params=None, corner=None, timeout=3600, edits=None,
       extra_opts=()):
     """edits: {schematic netlist line: [replacement lines]}, only for what-if benches (a part not yet on the sheet).
@@ -157,18 +163,40 @@ BENCHES = [
       ["VADP ADP 0 PWL(0 0 1u 12.6)"] + CABLE, [f"RLOAD VIN 0 {R_VIN}"], "0 30m",
       ["V([VIN_JACK])", "V([VIN])", "I(LCABLE)", "V([Net__U9508___FLT__])"]),
     B("in_overload", "input", "An overload: 2.5 A drawn from VIN once it is up. The eFuse must limit the current "
-      "and switch off (circuit-breaker mode with MODE open), and stay off.",
+      "and switch off (circuit-breaker mode with MODE open; it retries 540 ms later, see in_retry).",
       ["VADP ADP 0 12"] + CABLE, [f"RLOAD VIN 0 {R_VIN}"] + switched_load("VIN", 9.6, "25m"), "0 40m",
       ["V([VIN_PROT])", "V([VIN])", "I(LCABLE)", "V([Net__U9508___FLT__])"],
       ic=["V(VIN_PROT)=12", "V(VIN_F)=12", "V(VIN)=12"]),
+    # in_overload stops at 40 ms; the datasheet gives a 540 ms retry delay in circuit-breaker mode (MODE open,
+    # TPS26600: "circuit breaker with auto-retry"), so these two run 1.3 s with the overload left on (2026-12-03)
+    B("in_retry", "input", "A lasting overload (2.5 A from VIN from 25 ms on), for 1.3 s: does the eFuse retry "
+      "(datasheet: 540 ms in circuit-breaker mode with MODE open) or stay off, and what does each retry put "
+      "through the board?",
+      ["VADP ADP 0 12"] + CABLE, [f"RLOAD VIN 0 {R_VIN}"] + switched_load("VIN", 9.6, "25m"), "0 1.3",
+      ["V([VIN_PROT])", "V([VIN])", "I(LCABLE)", "V([Net__U9508___FLT__])"],
+      ic=["V(VIN_PROT)=12", "V(VIN_F)=12", "V(VIN)=12"], timeout=14400),
+    B("in_retry_latch", "input", "What-if: the same lasting overload with 402 kΩ from MODE to RTN (datasheet: "
+      "current limiting with latch). Does the eFuse stay off for the whole 1.3 s?",
+      ["VADP ADP 0 12"] + CABLE, [f"RLOAD VIN 0 {R_VIN}"] + switched_load("VIN", 9.6, "25m"), "0 1.3",
+      ["V([VIN_PROT])", "V([VIN])", "I(LCABLE)", "V([Net__U9508___FLT__])"],
+      ic=["V(VIN_PROT)=12", "V(VIN_F)=12", "V(VIN)=12"], timeout=14400,
+      edits={"RNC_U9508_MODE U9508_MODE EFUSE_RTN 100MEG": ["R_MODE U9508_MODE EFUSE_RTN 402k"]}),
+    B("in_retry_26601", "input", "What-if: the same lasting overload with a TPS26601 in place of the TPS26600 "
+      "(same model pins; datasheet: MODE open = circuit breaker with latch). Does it stay off for the whole 1.3 s?",
+      ["VADP ADP 0 12"] + CABLE, [f"RLOAD VIN 0 {R_VIN}"] + switched_load("VIN", 9.6, "25m"), "0 1.3",
+      ["V([VIN_PROT])", "V([VIN])", "I(LCABLE)", "V([Net__U9508___FLT__])"],
+      ic=["V(VIN_PROT)=12", "V(VIN_F)=12", "V(VIN)=12"], timeout=14400,
+      edits={EFUSE_X: ['.LIB "C:/cds_spb_home/cdssetup/pspTILibDir/TPS26601_TRANS.LIB"',
+                       EFUSE_X.replace("TPS26600_TRANS", "TPS26601_TRANS")]}),
     B("in_ovp", "input", "Adapter fault: the input steps from 12 V to 16 V. VIN must be cut off before it passes "
       "14.5 V (the LM2731's absolute maximum).",
       ["VADP ADP 0 PWL(0 12 25m 12 25.1m 16)"] + CABLE, [f"RLOAD VIN 0 {R_VIN}"], "0 30m",
       ["V([VIN_JACK])", "V([VIN_PROT])", "V([VIN])", "I(LCABLE)"],
       ic=["V(VIN_PROT)=12", "V(VIN_F)=12", "V(VIN)=12"]),
-    B("in_reverse", "input", "A reversed adapter (−12.6 V): no current may reach the board, VIN stays at 0.",
+    B("in_reverse", "input", "A reversed adapter (−12.6 V): no current may pass the eFuse, VIN stays at 0; the jack "
+      "indicator's red LED (D9519, through R9539) lights.",
       ["VADP ADP 0 PWL(0 0 1u -12.6)"] + CABLE, [f"RLOAD VIN 0 {R_VIN}"], "0 10m",
-      ["V([VIN_JACK])", "V([VIN_PROT])", "V([VIN])", "I(LCABLE)"]),
+      ["V([VIN_JACK])", "V([VIN])", "I(LCABLE)", "I(R_R9539)"]),  # PSpice for TI: at most 4 probes here
     # ---- 2. +5V buck --------------------------------------------------------------------------------------
     B("b5_start", "buck5", "Start-up at the full 1.99 A load, VIN rising in 1 ms: soft start, overshoot, "
       "inductor peak.", ramp("VSUP", "VIN", 12, "1m"), [f"RLOAD P5V 0 {R_5V}"], "0 9m",
@@ -197,6 +225,21 @@ BENCHES = [
       "5V_REG, crosses its threshold: 5V_REG follows the buck, which starts at VIN 7.3 V and soft-starts in 5 ms.",
       ramp("VSUP", "VIN", 12, "1m") + [V5_BUCK], [f"RLOAD VDRV 0 {R_VDRV}"], "0 7m",
       ["V([VDRV])", "I(L_L9504)", "I(D_D9508)", "I(VSUP)"]),
+    # Fault: the top feedback resistor R9517 open (a cracked part or a dry joint). FB falls to GND and the LM2731,
+    # which has no over-voltage protection, runs at full duty; the clamp D9530 + R9543 into FB must hold VDRV under
+    # the UCC27524s' 20 V. No load (only the indicators) and VIN at +5 % give the highest VDRV.
+    B("vd_fbopen", "vdrv", "Fault: R9517 open, start-up at VIN 12.6 V with no load. The Zener clamp D9530 + R9543 "
+      "must hold VDRV below 18 V (the gate drivers' recommended maximum; 20 V absolute).",
+      ramp("VSUP", "VIN", 12.6, "1m") + [V5_BUCK], [], "0 12m",
+      ["V([VDRV])", "V([VDRV_REG])", "V([SW_VDRV])", "I(D_D9530)"],
+      edits={"R_R9517 VDRV_REG FB_VDRV 150k": ["R_R9517 VDRV_REG FB_VDRV 1G  ; what-if: R9517 open"]}),
+    B("vd_fbopen_hi", "vdrv", "The same fault with the Zener at its 17.1 V maximum (BZT52C16 tolerance): VDRV must "
+      "stay below the gate drivers' 20 V absolute maximum.",
+      ramp("VSUP", "VIN", 12.6, "1m") + [V5_BUCK], [], "0 12m",
+      ["V([VDRV])", "V([VDRV_REG])", "V([SW_VDRV])", "I(D_D9530)"],
+      edits={"R_R9517 VDRV_REG FB_VDRV 150k": ["R_R9517 VDRV_REG FB_VDRV 1G  ; what-if: R9517 open"],
+             "D_D9530 Net__D9530_A_ VDRV_REG DZ16": ["D_D9530 Net__D9530_A_ NZMAX DZ16",
+                                                     "VZMAX VDRV_REG NZMAX 1.1  ; what-if: 16 V + 1.1 V = Vz maximum"]}),
     B("vd_step", "vdrv", "TX burst: VDRV load 0 → 0.24 A → 0 at 1 A/µs, VIN 11.4 V.",
       ["VSUP VIN 0 11.4", V5_ON], step("VDRV", 0, 0.24, "1.5m", "2.3m"), "0 3m", ["V([VDRV])", "I(L_L9504)"],
       ic=["V(VDRV)=15.4", "V(VDRV_REG)=15.4", "V(FB_VDRV)=1.23"]),
@@ -338,26 +381,29 @@ BENCHES = [
       [f"RLOAD P5V 0 {R_5V_REST}", f"RL33 P3V3 0 {R_3V3}", f"RMIC 3V3_MIC 0 {R_MIC}", "RIDLE VDRV 0 15.4k"]
       + step("VDRV", 0, I_TX, "10m", "10.5m", name="IBURST1") + step("VDRV", 0, I_TX, "12m", "12.5m", name="IBURST2"),
       "0 13.5m", ["V([VIN])", "V([P5V])", "V([VDRV])", "V([P3V3])"], timeout=36000),
-    B("analog_up", "analog", "Power 2, the whole sheet, from +5V rising in 1 ms at the worst-case loads: both "
-      "converters and the three LDOs starting together. Do the rails keep their polarity (no +5VA below "
+    B("analog_up", "analog", "Power 2, the whole sheet, from +5V rising in 1 ms at the worst-case loads, for the first "
+      "2.5 ms: both converters, +5VA and +3V3A starting together. Do the rails keep their polarity (no +5VA below "
       "−0.3 V, no −6V5 or −5VA above +0.3 V) and stay within their parts' ratings?",
       ramp("VSUP", "P5V", 5.07, "1m"), [f"RRAIL P5VA N5VA {R_RAIL}", f"RLA P3V3A 0 {R_3V3A}"],
-      # 8 ms: both converters and +5VA are settled by about 5 ms; −5VA (about 21 ms) and +3V3A (about 120 ms) settle
-      # on their own benches (l5_start, l3a_start). The run simulates about 1 ms per hour.
-      "0 8m", ["V([N6V5])", "V([P5VA])", "V([N5VA])", "V([P3V3A])"], timeout=50400,
+      # 2.5 ms (user decision 2026-12-02): at 2.517 ms, as -6V5 passes -2.9 V and the -5VA LDO (TPS7A3301) turns on,
+      # TI's model fails to converge every time (three tries, RELTOL 0.0018 to 0.01 and a full restart: a jump inside
+      # the model, not a tolerance). By 2.5 ms +5VA is settled, both converters are running and -6V5 is at -2.9 V.
+      # The -5VA turn-on and settling (l5_start, l5_seq_n), -6V5 settling (n6_start) and +3V3A (l3a_start) are
+      # covered by their own benches. The run simulates about 1 ms per hour.
+      "0 2.5m", ["V([N6V5])", "V([P5VA])", "V([N5VA])", "V([P3V3A])"], timeout=21600,
       # the LMR33630B forces strict options (no GMIN, no AutoConverge); with them the LP38798 model diverged at
       # 0.59 ms (+5V near 3 V, before the boost starts). A mild AutoConverge, used only where a step fails to
-      # converge, relaxes RELTOL to at most 0.003 (the setting the LP38798's own benches ran at)
+      # converge, relaxes RELTOL to at most 0.003 (the setting the LP38798's own benches ran at): it gets past that
       extra_opts=[".AUTOCONVERGE ITL1=1000 ITL2=1000 ITL4=1000 RELTOL=0.003 ABSTOL=1.0E-9 VNTOL=1.0E-4 PIVTOL=1.0E-10"]),
 ]
 
 # PSpice for TI allows at most 4 probed traces once a circuit holds more than one imported (TI) model
 # (ORPSIM-16583): the multi-IC benches (two ICs or more) probe 4 signals.
 # run order: start-ups and faults first (the "does it burn" questions), then performance, then the sheets
-ORDER = ["in_hotplug", "in_overload", "in_ovp", "in_reverse",
+ORDER = ["in_hotplug", "in_overload", "in_ovp", "in_reverse", "in_retry", "in_retry_latch", "in_retry_26601",
          "l33_start", "l33_short", "l33_off", "l3a_start", "l3a_short", "l3a_off",
          "l5_start", "l5_seq_p", "l5_seq_n", "l5_short", "l5_off",
-         "b5_start", "b5_start_nl", "b5_short", "vd_start", "vd_short",
+         "b5_start", "b5_start_nl", "b5_short", "vd_start", "vd_fbopen", "vd_fbopen_hi", "vd_short",
          "p6_start", "p6_start_nl", "p6_short", "n6_start", "n6_start_nl", "n6_short",
          "l33_step", "l3a_step", "l5_step", "b5_step_lo", "b5_step_hi", "b5_step_wc", "vd_step", "vd_step_wc",
          "p6_step", "p6_step_wc", "n6_step", "n6_step_wc", "vd_train", "main_plug", "main_tx", "analog_up"]

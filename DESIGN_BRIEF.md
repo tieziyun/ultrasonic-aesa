@@ -1,227 +1,474 @@
 # Hybrid 8×8 Ultrasonic Transceiver Panel — Design Brief
 
-An acoustic "AESA": a 40 kHz in-air phased array in which every element can transmit and receive under per-element FPGA control, plus a few wideband MEMS microphones. It feeds an ALINX AXU3EGB (Zynq UltraScale+ ZU3EG) board, which does the beamforming.
+An acoustic "AESA": a 40 kHz in-air phased array. Every one of its 64 elements can transmit and receive under per-element FPGA control, and 8 wideband MEMS microphones sit around the grid. It feeds an ALINX AXU3EGB (Zynq UltraScale+ ZU3EG) board, which does the beamforming.
 
-Status (2026-11-28): the full schematic is drawn in KiCad (`kicad/aesa.kicad_pro`, the source of truth; PDFs in `docs/schematics/`): 64 transceiver channels, 8 MEMS mics, 16 TLV320ADC5140 ADCs, TX drive, power and the AXU3EGB headers, ERC 0 violations, all 19 design checks pass (`docs/design-check.md`). Decided: discrete front end and 74HCT595 TX drive (section 4a), TLV320ADC5140 audio ADCs at 192 kSPS (section 4), one 4-layer board (section 2), one reused sheet per repeated block (section 4b). Every part has an LCSC number (`docs/bom.md`). Power: all nine power ICs are TI since 2026-11-28 (new LDOs for ±5VA/+3V3A and the TPS61085 + LMR33630B ±6V5 pair, section 4b); budget in [docs/power_budget.md](docs/power_budget.md). Simulations: the signal-path ones pass ([sim/reports/](sim/reports/README.md)); the two power sheets are not simulated yet (they will run in TI's PSpice framework). Board: routed block by block. The new power parts are on it (2026-11-29, `place.py --keep`): section 6 (±6V5) was cleared of the old layout's copper and re-placed, unrouted; the LDO sections 7 and 8 keep copper drawn for the previous LDOs until they are re-routed (DRC: 0 shorts, 0 clearance errors).
+This file holds the requirements, the decisions and why they were made, the parts and the open questions. Update it whenever a decision changes. It records the design as it is now; replaced parts are not kept as history.
 
-## 1. Goals (applications the board must support)
+**Contents:** 1 Status · 2 Requirements · 3 Architecture · 4 Key numbers · 5 Circuit blocks · 6 Power · 7 Link to the FPGA board · 8 Schematic organisation · 9 Board layout · 10 Heat, enclosure, safety · 11 Open items · 12 Decisions · 13 References
+
+## 1. Status (2026-12-05)
+
+| Area | State |
+|---|---|
+| Schematic | Complete in KiCad (`kicad/aesa.kicad_pro`, the source of truth; PDF [docs/schematics/aesa_schematic.pdf](docs/schematics/aesa_schematic.pdf)). ERC 0 violations. Design checks 19 of 19 pass ([docs/design-check.md](docs/design-check.md)). Every part has an LCSC number ([docs/bom.md](docs/bom.md), about $354 of parts per board). |
+| Simulations | Signal path, clocks and board-to-board link: 13 LTspice runs. Power: 45 PSpice-for-TI runs with TI's own models, built straight from the power sheets. All pass ([sim/reports/](sim/reports/README.md)). |
+| Board | Placed, and being routed block by block (section 9). All schematic parts are on the board (2026-12-05). The board-to-board buffers sit in a 20 mm strip under the ribbon headers; everything below moved down with its copper, so the board is 192 × 335 mm. |
+| Before routing | Section 11. |
+
+## 2. Requirements (fixed by the user; do not drop or change them without asking)
+
+- **Hybrid panel:** 64 transceivers in an 8×8 grid **plus 8 wideband MEMS microphones** (SPH0641LU4H-1, PDM) around the grid edge.
+- **Raw waveform on every transceiver channel** (amplitude and phase). Envelope-only receivers are not acceptable.
+- **Per-element transmit/listen mode** on all 64 channels, set by the FPGA (needed for split mode and continuous wave).
+- **Easy to power, easy to test:** one 12 V barrel jack (5.5 × 2.1 mm, regulated 12 V 2 A adapter) and nothing else. Every rail has a test point, a way to isolate it, and an indicator LED (user, 2026-12-05: on every power line, hard to break when the circuit has gone wrong). Every block can be tested on its own. Parts are standard, in production and documented.
+- **Judge every choice on** (user, 2026-10-23): low interference between blocks, hard to burn and safe, good thermal behaviour, easy to manufacture at JLCPCB, cheap, hard to damage while soldering, easy to test.
+
+### What the board must support
 
 | Application | How the hardware supports it |
 |---|---|
-| Indoor 3D imaging and people tracking, about 0.3–5 m | 8×8 receive beamforming, MIMO (fire one element, all listen) |
-| Gesture / hand tracking, cm to 2 m | **Split mode**: a few elements transmit while the rest listen, so the listening elements are not ringing; sub-mm motion from echo phase |
-| Doppler: motion, vibration, breathing, fall detection | **Continuous wave** in split mode: some elements transmit continuously, the rest receive continuously |
-| Acoustic camera, passive | Transceivers hear about 39–41 kHz (air/gas leaks, electrical arcing). The edge MEMS mics add wideband 20–80 kHz (bats, broadband sources) |
+| Indoor 3D imaging and people tracking, about 0.3–5 m | 8×8 receive beamforming; MIMO (fire one element, all listen) |
+| Gesture and hand tracking, cm to 2 m | **Split mode**: a few elements transmit while the rest listen, so the listeners are not ringing; sub-mm motion from echo phase |
+| Doppler: motion, vibration, breathing, falls | **Continuous wave** in split mode |
+| Passive acoustic camera | Transceivers hear about 39–41 kHz (gas leaks, arcing); the MEMS mics add 20–80 kHz (bats, broadband sources) |
 
 Out of scope: outdoor long range, underwater, anything near people's ears at high drive (40 kHz is audible to pets; keep it indoors).
 
-## 2. Architecture
+## 3. Architecture
 
-- **64 transceivers in an 8×8 grid.** Each element has its own TX driver, a per-element T/R switch or RX protection, an RX amplifier, and its own ADC channel.
-- **Every element's mode is set by the FPGA per ping**: transmit, listen, or both (where the circuit allows). This mode switching is what enables split mode and continuous wave. It is the single most important requirement of the front end.
-- **8 wideband MEMS microphones** around the edge of the grid (PDM, 4 data lines).
-- **Front waveguide** (3D-printed tubes) to bring the effective element spacing down to λ/2 = 4.3 mm, so beamforming has no grating lobes. This follows the TU Darmstadt design (reference 1 below).
-- Optional: active damping (a brief anti-phase drive after each pulse) to shorten ringing.
+- **64 transceivers, 8×8.** Each element has its own driver, a T/R switch and limiter, a receive amplifier and its own ADC channel.
+- **Per-element mode per ping:** transmit, listen, or both. This is what makes split mode and continuous wave possible, and it is the most important requirement of the front end.
+- **8 MEMS microphones** around the grid (PDM, 4 data lines, pairs share a line).
+- **Front waveguide** (3D-printed tubes) brings the effective element spacing down to 4.1 mm (just under λ/2), so beamforming has no grating lobes. Recommended design (duct model, `sim/reports/wg_ducts.md`): unequal ducts 96–133 mm long, 95 mm tall, 3 dB loss one way, 13° beam; the 8 mics get ducts of their own. What it adds and costs, and the design: [docs/waveguide.md](docs/waveguide.md).
+- **One 4-layer board, 192 × 335 mm.** Transducers on the front (hand-soldered, through-hole); every SMT part on the back, so assembly is single-sided; each channel's front end sits directly behind its element.
+- **One cable:** two ribbons to the AXU3EGB, through board-to-board buffers so either board can be powered first (section 7).
 
-### Board split (decided 2026-10-20): one board
-**One 4-layer board, 192 × 301 mm** (size set in the floorplan, 2026-10-23).
-- **Front:** the 64 transducers (hand-soldered through-hole) and the waveguide.
-- **Back:** every SMT part, so assembly is single-sided. Each channel's front end sits directly behind its element.
-- **Mics:** the 8 bottom-port MEMS mics mount on the back, with port holes through the board.
-- **Clean side:** ADCs, logic and the AXU3EGB ribbon headers go along one edge; power and the 15 V drivers go along the opposite edge, all over one continuous GND plane.
+**Why one board** (decided 2026-10-20):
+- *Cost:* one PCB and one SMT setup, and no connectors carrying 64 analog lines.
+- *Noise:* the high-impedance element node (3 kΩ source) stays a few mm long instead of crossing a connector.
+- *Practice:* flat ultrasonic arrays commonly put transducers and drivers on one PCB ([arXiv 1901.07317](https://arxiv.org/pdf/1901.07317), [SonicSurface](https://z.jpralves.net/post/2021/08/05/sonicsurface-phased-array-for-levitation-mid-air-tactile-feedback-and-target-directional-speakers.html), [US10315224](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10315224)).
+- *Rejected:* a two-board stack (most expensive, sensitive lines through a connector) and a split with the ADCs on a second board (still two boards).
 
-Why:
-- **Cost:** one PCB instead of two, one SMT setup ($25 instead of 2 × $25 at [JLCPCB](https://jlcpcb.com/help/article/pcb-assembly-price)), and no board-to-board connectors carrying 64 analog lines plus grounds.
-- **Noise:** the high-impedance element node (XD, 3 kΩ source) stays a few mm long instead of crossing a connector, so there's less pickup and no connector crosstalk between neighbouring elements.
-- **Industry practice:** flat ultrasonic arrays commonly put transducers and drivers on one PCB ([FPGA levitation array, arXiv 1901.07317](https://arxiv.org/pdf/1901.07317); [SonicSurface build](https://z.jpralves.net/post/2021/08/05/sonicsurface-phased-array-for-levitation-mid-air-tactile-feedback-and-target-directional-speakers.html)), and transducer-front, electronics-back is a standard arrangement ([US10315224](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10315224)).
-
-Rejected:
-- **Two-board stack** (2-layer panel plus 4-layer front end): most expensive, and puts the sensitive XD lines through a connector.
-- **Hybrid** (front ends on the panel, ADC/digital on a second board): middle cost, still two boards and two assemblies.
-
-So there is no board-to-board connector. The only cable is the ribbon to the AXU3EGB.
-
-### PCB floorplan (2026-10-23, `scripts/place.py`; decisions judged on the criteria in CLAUDE.md)
-- **Board 192 × 301 mm, 4 layers, JLCPCB JLC04161H-7628 (1.6 mm), 3 mm 45° bevel on every corner, components ≥ 3 mm and copper ≥ 0.5 mm from the edge:** F.Cu front (transducer pads, RX_OUT runs to the ADCs) / In1 GND / In2 GND / B.Cu back (all SMT parts, DRV runs from the drivers). Two solid GND planes (SIG-GND-GND-SIG) shield the 15 V drive traces on the back from the receive traces on the front (*noise*); one GND net, partitioned by placement only (TI SLYT512).
-- **Element pitch 20 mm** (chosen for the Ø14 mm CUSA-TR65 with a 6 mm gap, changed from 18 mm; the Ø9.8 mm CUSP-TR80 now leaves a 10 mm gap): channel front ends fill about 45 % of the back of each cell, which leaves a **2.5 mm soldering keep-out** around every hand-soldered transducer pad (*soldering*), room for probes (*testing*) and more distance between channels (*noise*); trade-off: about 17 % more board area (*cost*) and a longer waveguide (open decision 5). TX groups and ADCs behind the array would have made the cells about 80 % full, so they stay on the edge strips.
-- **Placement (updated 2026-10-23, user requests):** all cables leave the **top edge**: the two ribbon headers side by side in the middle (straight ribbons, no bending), the 12 V jack in the top-left corner with the eFuse and polyfuse, the quiet +3V3A and +3V3 LDOs in the top-right corner next to the ADCs they feed. Below the headers: header pulls, the 6 ADC and mic clock buffers, then the 16 ADC blocks (2 rows of 8); the 4 TX clock buffers sit in a band between the TX rows and the power row. The array: transducers on the front, each channel block behind its element. Bottom: 16 TX group blocks (2 rows of 8), the 4 enable buffers in the left margin, then the switching regulators and the ±5VA LDOs, as far as possible from the ADCs (*noise*). The 12 V input therefore runs from the top-left corner down the left margin to the +5V buck, and +5V back up to the top-right LDOs, as wide traces (route them first). 8 mics, 4 down each side (on the back: they are bottom-port, the 0.5 mm port hole in the footprint goes through the board so they hear the front; front-mounting would need double-sided assembly and would point the port into the board). 6 M3 holes (corners, mid-sides) and 3 fiducials.
-- **Blocks (user rule):** one layout per schematic block, copied to every instance and grouped (CH01–CH64, ADC01–16, TXG01–16, CLKB1–10, TXEN1–4, MIC1–8, Headers, Power). Hand-made templates built from the real mirrored pad positions (`scripts/place.py`): **TX group** (the two UCC27524 side by side, outputs and VDD towards the array, each 100 nF VDRV capacitor right above its VDD pin, the 595 below with QB–QD facing the drivers), **ADC** (TLV320ADC5140 rotated so its 8 inputs face the array; analog-supply capacitors beside pins 1–3, DREG/IOVDD capacitors on top with a gap for BCLK/FSYNC; one column per channel below the chip: coupling capacitors, then the 2k/1k divider), the **channel**'s TX parts and op-amp, and the **LM2731 boost core** (inductor, diode and output capacitors around the SW pin, per the datasheet layout). Everything else is placed by connectivity: ICs first, the parts on a switch node next, then each decoupling capacitor at the IC pin it serves (rail pads measured against IC pins only), then each part next to what it connects to.
-- **Silkscreen:** references only on connectors, jumpers, LEDs, holes and fiducials; test points show their rail name; block labels CH01–CH64, ADC01–16, TXG01–16; all other references on the Fab layer. Values are hidden on every layer (user, 2026-10-27: they are in the schematic and the BOM), except the test points' rail names on the silkscreen. Board name, revision and the safety notes (12 V only, protection limits, TX shunt) on the front.
-- **Net classes** (project file, updated 2026-10-24): **HighCurrent 1.0 mm** (VIN, VIN_JACK, VIN_PROT, +5V, 5V_REG, SW_5V: up to 1.6 A, 3 A peak on the switch node; about 4× less copper loss and heating than 0.5 mm: *energy efficiency, heat*), Power 0.5 mm (the other rails, `*_REG` and switch nodes), Drive (DRV, XD) 0.35 mm / 0.3 mm clearance, Analog (RX) 0.25 / 0.25, Clock 0.2 / 0.2 (QFN pad limit; give clocks extra spacing when routing), default 0.2 / 0.15. Feedback, enable, NR and soft-start nodes stay in Default on purpose: thin, short and away from the switch nodes (*noise*). Neck power tracks down at fine-pitch QFN pins. DRC: 0 clearance/overlap errors after placement.
-- **Test and repair access (2026-10-24, *testing*):** every rail has a test point, a jumper and an LED (power sheet). Every channel has a 1.0 mm test pad on RX_OUT after its 100 Ω, so a probe never loads the op-amp output (64 pads, `TP101`–`TP6401`). The TX drive of each element can be probed on its transducer pad on the front (an empty hole when the transducer is not fitted). Every FPGA line (TX data and clocks, ADC TDM, I²C, mic data) is probed on the through-hole pins of the ribbon headers on the back. Six scope-ground pads: TP9509/TP9510 at the supply, TP9516 between the ribbon headers, TP9517/TP9518 at the sides of the array, TP9519 beside the TX rows. **Assembly drawing** `docs/assembly/aesa_assembly.pdf` (`scripts/assembly_pdf.py`): front and back (mirrored) fab outlines with every reference and the DNP transducers crossed out, for finding a part during repair.
-- **3D models (2026-10-24):** every part has one (`check_design.py` checks). Four library footprints have no model in KiCad 10's library and use the stock model of a part with the same body (`MODEL_SUBST` in `place.py`: 1812 fuse → R_1812, SRN8040TA → SWPA8040S 8×8×4 mm, VQFN-24 4×4 → TI RGE0024C, Knowles LGA-5 → SPH0645 3.5×2.65 mm). The CUSP-TR80 model is built by `scripts/make_3d.py` (Ø9.8 × 7.0 mm can, mesh top, Ø0.7 mm pins), because Same Sky's own model needs a login. Pad-only footprints (test pads, solder jumpers, fiducials, holes) need none.
-- **Input protection (added 2026-10-23):** TI TPS26600 eFuse at the jack: rated 60 V and −60 V (replaces the SS54 reverse-polarity diode, 0.5 W less heat), switches off above 13.8 V (the LM2731 VDRV boost runs up to 14 V input, 14.5 V absolute maximum), below 8.8 V, and above 1.6 A; after an overload or short it latches off (MODE open = electronic circuit breaker with latch-off on the TPS26600, datasheet Table 1; user decision 2026-11-29: nothing retries into a fault, re-plug the adapter to reset), so a wrong adapter or a short does no damage. D9514 (SS14) across its output absorbs the negative kick from the input filter inductor when it cuts off (datasheet 10.1, Figure 70; added 2026-11-29 after the PSpice VDRV-short run put the output at −0.39 V against its −0.3 V rating); on the board it sits close to U9508's OUT and GND pins. The 2 A polyfuse stays after it as a back-up. Test points: adapter voltage (TP9513), input current 1.08 V/A (TP9514), fault (TP9515). **RTN fix (2026-10-26):** the eFuse's RTN pin and PowerPad, with its support parts (UVLO/OVP divider foot, ILIM, dVdT, IMON), are on their own net EFUSE_RTN, apart from GND: the reverse-polarity block sits between RTN and GND inside the chip, and the earlier schematic tied them together, which disables reverse-polarity protection (TPS2660 datasheet 9.3.5.5). Board: a small RTN copper island under U9508, clear of the GND planes.
-- **Columns (after the placement review, 2026-10-23):** channels are numbered **down the columns** (CH n: column (n−1)//8, row (n−1)%8; the schematic's array sheet uses the same grid), so TX group k and ADC k sit directly below and above the column of CH 4k−3…4k and every DRV and RX run is a straight vertical line in its own column, with no crossings. **This is the element map the firmware must use.** On F.Cu each column has a **DRV lane on its left** (−9…−5 mm from the element centre) and an **RX lane on its right** (+5…+9 mm), about 10 mm apart over the GND plane (crosstalk ∝ 1/(1+(d/h)²) ≈ −56 dB); the 15 V traces never run beside a receive trace. On the back the TX parts sit in the pocket beside the XD pad, ≥ 4 mm from any receive part and ≥ 6.8 mm from the next row's amplifier input.
-- **Placement checks** (`scripts/placement_check.py`, all pass): ADC 100 nF caps ≤ 2.4 mm from their pins, bulk ≤ 6 mm, coupling caps ≤ 6.4 mm, dividers ≤ 2.2 mm; gate-driver VDD caps 2.2 mm; op-amp supply caps 2.4 mm; buck SW→inductor 3.1 mm, input caps ≤ 4 mm; boost SW→inductor/diode ≤ 3.6 mm, diode→output cap 3.6 mm; TX/ADC blocks exactly under their columns. DRC 0 violations.
-- **Ready for routing (2026-10-24, placement reviewed against best practice):**
-  - **Stackup** JLC04161H-7628 written into the board (1 oz outer, 0.5 oz inner, 0.2104 mm 7628 prepreg, 1.065 mm core), **ENIG** finish (user, 2026-10-24: flat pads for the 0.5 mm-pitch QFNs and the 64 hand-soldered transducers; estimated $3–8 more per board than HASL).
-  - **Inner layers In1/In2 are plane ("power") layers**: both solid GND; the autorouter cannot route on them (*noise*). Their zones join SMD pads solidly and **through-hole pads with thermal reliefs** (4 × 0.5 mm spokes): the transducers, headers, jack and holes solder by hand without the planes sinking the heat (*soldering*).
-  - **Custom DRC rules** `kicad/aesa.kicad_dru`: TX drive ≥ 1 mm from receive nets, switch nodes ≥ 2 mm from receive nets, clock tracks ≥ 0.4 mm and receive tracks ≥ 0.5 mm from other signal tracks (*noise*); JLCPCB limits: via drill ≥ 0.3 mm, annular ring ≥ 0.15 mm, hole to hole ≥ 0.5 mm, track ≥ 0.127 mm (*manufacture*). Freerouting does not read this file: run DRC after every autoroute.
-  - **Freerouting 2.5.0** CLI (bundled Java runtime) in `C:\GitHub\tools\freerouting\cli\freerouting-cli.exe`; the board exports to Specctra DSN with all six net classes and the inner layers as planes.
-  - JLCPCB order-number placeholder (`JLCJLCJLCJLC`) on the front silkscreen, bottom right, so the number is not printed over parts.
-  - Accepted placement trade-off: the 12 V input runs about 280 mm from the jack (top) to the buck (bottom), and +5V back up to the top LDOs, because the switchers sit as far as possible from the ADCs. Route both trunks **2 mm wide** by hand (about 0.1 V and 0.1 W lost instead of 0.2 V / 0.3 W at 1 mm).
-- **Routing and EMI plan:** [docs/routing_and_emi.md](docs/routing_and_emi.md) (2026-10-24): track types, measured lengths (`scripts/net_lengths.py`), widths, topologies and the EMI checklist; five open decisions there.
-- **Routing plan (next):** power first — 12 V from the top-left jack down the left margin to the +5V buck (bottom right), +5V back up the right margin to the +3V3A/+3V3 LDOs (top right), trunks 2 mm wide, everything else ≥ 1 mm; then the 64 DRV lanes and 64 RX lanes on F.Cu; the TX control lines (16 SDI, 4 SCK, 4 LATCH, EN, OE, CLR) from J1 down a side margin on F.Cu; ADC TDM lines, clocks and I²C between the ADC rows and the headers; then the rest with Freerouting; GND vias next to every GND pad. Open before routing: check J9901/J9902 key slot and pin 1 against the AXU3EGB J15/J16 and the ribbon twist.
-- **Routing block by block, by the user and Claude (user, 2026-10-27, updated 2026-11-04):** the whole-board autorouting (route.py stages, Freerouting, maze.py) is dropped: poor results for its cost. Order: every block and power section designed and passing first, then duplicated to all identical instances, then the connections between blocks. Either the user (in KiCad) or Claude (`scripts/route_block.py` from the block templates, or scripted tracks) routes an instance; Claude checks it (`scripts/block_check.py --only=NAME` plus a review against the datasheet layout guidance), copies it to the other instances (`scripts/copy_block.py`), and checks again; the connections between blocks are routed by hand last. `place.py --keep` keeps hand placement and copper over a rebuild. The power parts the user has moved since `52e66ec` (buck to the bottom left, power row and TX clock buffers shifted) are not a recorded decision yet.
-
-### Heat, enclosure and home use (2026-10-23)
-- **Heat (estimate from the design's currents, worst case all 64 elements in CW):** about 8.5 W in total, 6.5 W in normal pulse-echo use. Hottest parts: +3V3A LDO 0.8–1.0 W, +5V buck 0.7 W, VDRV boost 0.7 W (CW only), ±6V5 converters 0.3–0.4 W each, ±5VA LDOs 0.4 W each; the 64 op-amps (40 mW each) and 16 ADCs (90 mW each) are spread over the board. With θJA ≈ 35 °C/W on the 4-layer board (thermal vias into the two GND planes) the hottest junction is about 60–70 °C at 25 °C ambient (limit 125 °C); the board as a whole warms about 6–10 °C in open air. **Correction (2026-11-28, [docs/power_budget.md](docs/power_budget.md)):** the 35 °C/W applies to the QFN/VQFN parts with thermal vias only. The two SOT-23 switchers (TPS54302 +5V buck, LM2731 VDRV boost) have θJA 119 and 210 °C/W on a JEDEC board, and at the worst-case load they pass 125 °C junction on the board as drawn (only the inner planes are near them): the copper they need is in the power document. **No heatsinks:** the two inner GND planes are the heat spreader. If one is ever added, put it only on an LDO (quiet DC node), never on a switcher's SW node, keep it away from the array, and ground it.
-- **Enclosure (3D-printed):** PETG or ASA, not PLA (PLA softens near 60 °C, the LDO case temperature). Vent slots next to the power strip, **≤ 5 mm wide** (mice get through 6–7 mm gaps). No solid cover in front of the transducers: a plastic sheet reflects 40 kHz almost completely; the front is the 3D-printed waveguide (open decision 5) or a grille with large open area. Run the 12 V cable and the ribbons inside printed conduits (mice chew cables).
-- **Home use with mice:** mice hear 40 kHz (their hearing reaches about 90 kHz), so active pings are audible to them, and to pet rodents, cats and dogs. Their own calls (ultrasonic vocalisations, mostly 50–80 kHz) are outside the narrow 40 kHz transducers' band but inside the SPH0641 mics' ultrasonic band (up to 80 kHz): passive listening with the mics needs no transmission. Active sonar finds mice at 1–2 m (body ≈ 7 cm ≫ λ = 8.6 mm); mount the panel low, looking along the floor. **Safety:** 64 elements focused can reach very high sound levels at the focus (one element 100 dB SPL at 30 cm; coherent focusing adds up to 36 dB), above the ~110 dB occupational limits for airborne ultrasound. The firmware must limit transmit power (elements, duty, VDRV) for home use and never focus on people or pets at short range.
-
-### Clock and data lines to the AXU3EGB (decided 2026-10-20)
-Single-ended 3.3 V LVCMOS. At 10–20 MHz over a short ribbon that is the standard choice, and the AXU3EGB's 3.3 V HD banks can't drive LVDS anyway ([Xilinx XAPP230](https://www.hep.ucl.ac.uk/~mp/FPGA/Xilinx-Appl-Note-230_LVDS-Standards.pdf); [CTS termination note](https://www.CTSCorp.com/Files/Product-Marketing-Documents/Passive-Components/Frequency-Control-Products/CTS-Passive-Components-Frequency-Control-Oscillators-Termination-Techniques-Layout-Considerations-Application-Note.pdf)).
-- **FPGA outputs** (all ribbon outputs, clocks and data): **DRIVE = 4 mA**, SLEW = SLOW in the XDC (changed from 8 mA after simulation, [sim/reports/clock_si_drive.md](sim/reports/clock_si_drive.md)): about 80 Ω output impedance nearly source-matches the ~100 Ω ribbon, so edges at our buffer inputs reach 3.32 V / −0.02 V instead of 3.7 V / −0.4 V at DRIVE 8. No termination parts at the header: the DNP RC fallback (100 Ω + 47 pF, only for DRIVE 8) was removed on 2026-10-26 (user).
-- **Ground conductors:** a GND pin on each side of every clock in the ribbon. Spare header pins become GND, and the FPGA leaves those pins as inputs.
-- **Clock fan-out on our board:** 74LVC2G34 buffers (10). Each output drives at most 4 loads, **clustered at the far end of its trace**, through its own **47 Ω** series resistor (33 Ω until 2026-10-24): with the buffer's about 20 Ω this matches the 61 Ω (0.25 mm) clock tracks. A series-terminated line only gives clean edges at loads near its end ([sim/reports/mic_clock_si.md](sim/reports/mic_clock_si.md)). The ADC and mic buffers sit under the headers; the four TX buffers sit under the TX rows (2026-10-24, EMI: the 300 mm runs carry the slow FPGA edges, not the buffered ones; [docs/routing_and_emi.md](docs/routing_and_emi.md)).
-- **Data back to the FPGA:** a 33 Ω series resistor at each ADC's DOUTA/DOUTB/BUSY output.
-- **Cable:** keep the ribbon short, about 15 cm.
-
-## 3. Key numbers
+## 4. Key numbers
 
 | Quantity | Value |
 |---|---|
 | Frequency | 40 kHz; λ = 8.6 mm in air; λ/2 = 4.3 mm |
+| Element pitch on the board | 20 mm (a waveguide brings it to λ/2 at the face) |
 | Range resolution | about 5–8 cm (transducer bandwidth about 2 kHz) |
-| Angular resolution, 8 elements at λ/2 | about 14°; MIMO improves this |
-| Air absorption | about 1.3 dB/m; realistic range for people 3–5 m, large flat targets up to about 10 m |
-| Ringing / blind zone (whole-array pulse-echo) | about 1.8 ms ⇒ about 0.3–0.4 m; split mode avoids most of it |
-| RX sampling | 192 kSPS per channel, 24-bit, simultaneous across all 64 channels (one shared BCLK/FSYNC) |
-| RX data rate | 64 × 192 kSPS × 24 bit ≈ 295 Mbit/s on 16 TDM lines (18.4 Mbit/s each); see section 5a |
-| Memory per ping (5 m range) | about 0.75 MB raw; the 3D volume is about 1 MB |
-| Beamforming load | about 0.5 G multiply-adds per second (easy for the ZU3EG fabric) |
+| Angular resolution, 8 elements at λ/2 | about 14°; MIMO improves it |
+| Air absorption | about 1.3 dB/m; people at 3–5 m, large flat targets up to about 10 m |
+| Blind zone (whole-array pulse-echo) | ringing about 1.8 ms ⇒ about 0.3–0.4 m; about 0.2 m from the face with the waveguide, whose ducts hold part of the ring-down; split mode avoids most of it |
+| TX drive | 0–15.4 V square wave per element, any 1-bit pattern at 0.4 µs steps |
+| RX gain | ×21.4 (26.6 dB) at 40 kHz, then ×0.31 into the ADC; 1 m echo = 0.80 V peak at the ADC (−4.9 dBFS) |
+| RX sampling | 192 kSPS, 24-bit, all 64 channels at the same instant |
+| RX data rate | 295 Mbit/s on 16 TDM lines (18.4 Mbit/s each) |
+| Memory per ping (5 m) | about 0.75 MB raw |
+| Beamforming load | about 0.5 G multiply-adds per second (easy for the ZU3EG) |
+| Power | 12 V, 15.5 W worst case (all 64 elements in CW), about 8.5 W of heat |
 
-## 4. Parts (current choices)
+## 5. Circuit blocks
 
-| Function | Part | Notes | Links |
-|---|---|---|---|
-| Transceiver (default, changed 2026-10-23) | **Same Sky CUSP-TR80-15-2500-TH** | Combined TX/RX, 40 kHz, Ø9.8 × 7 mm ABS case (not sealed), 105 dB SPL at 10 V/30 cm, receive sensitivity −75 dBV/µbar, 80° beam, 80 Vpp max, 2000 pF (1500–2500), 0.2–15 m, ring-down 1.6 ms, −20…80 °C; pins 5.0 mm apart, Ø2 mm pads / Ø0.9 mm holes (footprint `aesa:CUSP-TR80`). About $1.65 (Future Electronics, 391 in stock; DigiKey 236, $1.77–2.88) instead of $3.55 for the CUSA-TR65 (Ø14 mm, IP68): about $122 less per board, +5 dB output, longer range, shorter blind zone, and close to the 10 mm elements of the Darmstadt array (easier waveguide). Not sealed: indoor use, protected by the waveguide/grille. | [datasheet](docs/datasheets/CUSP-TR80-15-2500-TH.pdf) |
-| Transceiver (alternative) | Generic open-type T40-16 / R40-16 (HC-SR04 type) or 10 mm levitation type (Manorshi MSO-P1040H07T) | Cheaper and more sensitive, not sealed, large unit-to-unit phase spread: buy about 30% spares and calibrate per element | — |
-| Edge MEMS mics | **Knowles/Syntiant SPH0641LU4H-1** | PDM, 100 Hz–80 kHz, about €2.7 (DigiKey). Same mic as the eRTIS research sonar. Datasheet checked 2026-10-19: ultrasonic mode needs a 3.072–4.8 MHz clock, and the mic must not power up or wake from sleep in that mode (start at 1.024–2.475 MHz, then raise it). VDD 1.62–3.6 V; we use 3.3 V to match the FPGA I/O. **Bottom port, Ø0.325 mm**: mics go on the rear of the panel with a hole through the PCB. Pairs share a DATA line (SELECT = VDD and SELECT = GND). Bypass capacitors must be C0G (no Class 2 dielectric). LCSC C2879853 (assembled by JLCPCB). **Lifecycle to watch:** DigiKey lists it Active (now sold under Syntiant), one distributor lists it 'Not for new designs' (2026-10-23) | [DigiKey](https://www.digikey.ie/en/products/detail/syntiant/SPH0641LU4H-1/5332438) |
-| Analog alternative mic | Knowles SPU0410LR5H-QB | Analog, 100 Hz–80 kHz. Must be the "-QB" suffix | — |
-| ADCs | **TI TLV320ADC5140** (decided 2026-10-23, replaces 8 × AD7606C-16): 4-channel audio ADC, 8–768 kSPS, run at **192 kSPS** (digital decimation filter flat to about 86 kHz, so no loss at 40 kHz). 16 per board, one per 4 channels. Single-ended AC-coupled inputs, 1 Vrms (±1.41 V peak) full scale, 10 kΩ input setting; 2k/1k divider in front so the receiver's ±4.2 V worst case fits. SNR 107 dB (A-weighted, DRE off). TDM slave: the FPGA drives BCLK 18.432 MHz and FSYNC 192 kHz to all 16 (shared, so all 64 channels sample at once); each ADC returns one SDOUT line (4 slots × 24 bit). I²C control: SCL shared, one SDA per group of 4 ADCs, A1/A0 give 0x4C–0x4F inside a group; I²C broadcast writes configure all. **Must be configured with DRE and AGC off and fixed channel gain** (they change gain on the fly and would break channel matching). AVDD from a dedicated +3V3A LDO, IOVDD +3V3. LCSC C2876368, $3.12 at 32 pcs (about $50 per board instead of $470); 219 in stock on 2026-10-23 (enough for about 13 boards). Fallback if stock runs out: ADAU1979 (4 ch, 192 kSPS, 1,431 in stock, different pinout). | 16 SDOUT + BCLK + FSYNC + SCL + 4 SDA + SHDNZ | [TI product page](https://www.ti.com/product/TLV320ADC5140), [datasheet](docs/datasheets/tlv320adc5140.pdf) |
-| Per-channel TX + RX front end | **Discrete (approved 2026-10-19)**, see section 4a. TUSS4470 rejected: its VOUT is a log-amp envelope (no phase) | Must allow per-element mode switching (see section 2) | — |
+### 5.1 Main parts
 
-### 4a. Front end and TX drive (approved 2026-10-19)
+| Function | Part | Why |
+|---|---|---|
+| Transceiver ×64 | **Same Sky CUSP-TR80-15-2500-TH** | 40 kHz TX/RX in one, Ø9.8 × 7 mm, 105 dB SPL at 10 V / 30 cm, −75 dBV/µbar, 80° beam, 2000 pF, ring-down 1.6 ms, 0.2–15 m. About $1.65. Not sealed (indoor use behind the waveguide). Pad 1 (square) = the "+" lead. [datasheet](docs/datasheets/CUSP-TR80-15-2500-TH.pdf) |
+| MEMS mic ×8 | **Knowles/Syntiant SPH0641LU4H-1** | PDM, 100 Hz–80 kHz, the mic of the eRTIS sonar. Bottom port Ø0.325 mm: on the back, with a hole through the board. Needs a C0G bypass. Lifecycle to watch: one distributor lists it "not for new designs" (2026-10-23). |
+| ADC ×16 | **TI TLV320ADC5140** | 4 channels, run at 192 kSPS (decimation filter flat to about 86 kHz), SNR 107 dB, TDM slave, I²C control. About $3.30. Fallback if stock runs out: ADAU1979 (different pinout). |
+| RX amplifier ×64 | **TI OPA1678** (dual) | Low noise on ±5 V, two stages per channel |
+| Gate driver ×32 | **TI UCC27524** (dual) | One half per element, from VDRV |
+| TX shift register ×16 | **Nexperia 74HCT595D** | 4 elements each; TTL inputs accept 3.3 V logic at 5 V |
 
-Reference design: Darmstadt (reference 1) uses, per 8 elements, one HV7355 pulser (20 Vpp unipolar), two TX810 T/R switches, two AD8335 VGAs and one AD7761 ADC. We keep its signal chain (unipolar square-wave drive, raw-waveform capture at 200 kSPS) but use cheaper parts that are in stock at LCSC, because our drive voltage is low (≤ 18 V).
+Rejected: Murata MA40H1S-R (end of life), MA40S4S/R (not for new designs), HC-SR04 modules (their MCU adds jitter and gives only an echo pulse), TUSS4470 (its output is a log envelope, no phase).
 
-**Per channel** (`skidl/channel.py`):
-- TX: half of a **UCC27524** dual gate driver (LCSC C465729), VDRV = 15 V nominal (18 V max) → about 14 Vpp at the element. 47 Ω series resistor, then a **BAV99 crossed-diode pair**. While the driver output is at GND the diodes are off, so the element is isolated from the driver and listens. Ringing above about 0.6 V is damped through the diodes.
-- Element: CUSP-TR80-15-2500-TH, 2000 pF (Rm assumed 3 kΩ at resonance, as the CUSA-TR65's datasheet value). 33 kΩ bleed to GND (73 µs recovery after transmit). Footprint `aesa:CUSP-TR80` (`kicad/aesa.pretty`): 5 mm pitch, Ø2 mm pads, 0.9 mm drills (datasheet layout); pad 1 (square) is the lead marked "+" on the case (signal), pad 2 goes to GND.
-- RX protection: 4.7 kΩ series + BAV99 clamp to GND (±0.77 V, 3 mA during transmit; 1 kΩ would dissipate 94 mW in CW mode), then 100 pF to GND (RF filter, 340 kHz). Stage 1 has 33 pF across its 10 k feedback resistor (roll-off near 480 kHz).
-- Filter parts: 1 % resistors, 1 nF C0G 1 % capacitors (5 % parts would give up to ±11° phase spread between channels).
-- Ground: **one GND net and one continuous plane** (TI SLYT512, ADI layout guidance). Drive, analog and logic sections are separated by placement; each DRVn/XDn returns over unbroken plane to its own driver. No net-ties.
-- RX gain: **OPA1678** dual (LCSC C192421) on ±5 V; stage 1 on half B (pins 5–7) and stage 2 on half A (pins 1–3), chosen for the board layout (2026-10-25, docs/routing_and_emi.md section 6). Stage 1 non-inverting ×6, AC-coupled at 800 Hz. Stage 2 multiple-feedback band-pass, f0 = 39.8 kHz, Q = 2, gain −4. Total −24 (27.6 dB) nominal; 26.6 dB (×21.4) simulated at 40 kHz from the element, output single-ended through 100 Ω to the ADC cell, where a 2k/1k divider scales it by 0.31 (1 m echo: 0.81 V peak = −4.9 dBFS). Digital TGC in the FPGA instead of Darmstadt's analog VGA.
-- About 16 parts per channel.
+### 5.2 Transceiver channel (×64, sheet `channel`)
 
-**MEMS mics** (fixed requirement, hybrid panel): 4 pairs (`mems_mic_pair`) along the grid edge, 4 DATA lines + 4 clocks. Each mic has a 33 Ω series resistor on DATA and a 100 nF C0G bypass (1206: no 100 nF C0G 0805 is stocked at JLCPCB). The clock is fanned out on the panel by 2 × 74LVC2G34 (CLKB9, CLKB10), **one output per mic pair** through 47 Ω (MIC_CLK_A mics 1–2, B 3–4, C 5–6, D 7–8), with a 100 k pull-down on the input so the mics see no clock while the FPGA configures. One output for all four mics of a side (as drawn until 2026-10-24) gave the nearest mics staircase edges outside the mic's 3 ns limit.
+Reference: the TU Darmstadt array (reference 1), which uses an HV7355 pulser, TX810 T/R switches, AD8335 VGAs and an AD7761 ADC per 8 elements. We keep its signal chain (unipolar square drive, raw waveform capture) with cheaper parts in stock at LCSC, because our drive voltage is low.
 
-**Transmit lines** (shift-register frame streaming):
-- **16 data lines**, one **74HCT595D** (Nexperia, LCSC C282339, 5 V, TTL inputs, fmax 57 MHz) per 4 elements on QA–QD (QE–QH unused), plus shared SRCLK, RCLK (latch), /OE and /SRCLR. The user chose 16 lines × 4 bits over 8 × 8 to halve the shift clock; it costs 8 more 595s (16 in total) and 8 more FPGA pins. Re-checked 2026-10-24 after an outside review: 8 × 8 would save about $2.70 per board (8 × 595 + 2 clock buffers + assembly) at the price of a 20 MHz shift clock and a new TX block layout; the user kept 16 × 4.
-- The FPGA shifts a 64-bit frame (4 bits per line) and latches it at 2.5 MHz (**SRCLK 10 MHz**). All 64 outputs update on the same RCLK edge, so each element's waveform is any 1-bit pattern with 0.4 µs resolution (1/62 of a 40 kHz period, about 6°).
-- Per-element mode falls out of the bit stream: transmit = toggle the bit, listen = hold 0. This supports split mode and continuous wave with no extra mode lines.
-- Safety (`tx_control`, once per board): the UCC27524 EN pins have 200 kΩ internal pull-ups to VDRV (datasheet), so they must never connect to an FPGA pin. Four 74AHCT1G125 on +5 V drive them, one per row of 8 drivers (TX_EN1–4), all fed from TX_EN_FPGA with one 10 k pull-down to GND. /OE has a 10 k pull-up to 3.3 V (595 outputs high-Z, driver inputs pulled low) and /SRCLR a 10 k pull-down. The drivers stay off until the FPGA enables them.
-- VDRV: 47 µF bulk capacitance; size the supply for ≥ 0.25 A.
-- Upgrade path if more range is needed: HV7355 (LCSC C633698, up to 150 V, needs ±5 V and VPP) in the same position; it also has its own per-channel serial enable latch.
+- **TX:** half a UCC27524 from VDRV (15.4 V) → 47 Ω → **BAV99 crossed diodes** → element. With the driver at GND the diodes are off, so the element is isolated and listens; ringing above about 0.6 V is damped through them. 14.2 V pulses at the element (simulated).
+- **Element:** CUSP-TR80, 33 kΩ bleed to GND (73 µs recovery after transmit).
+- **RX protection:** 4.7 kΩ series, BAV99 clamp to GND (±0.77 V; 3 mA while transmitting), 100 pF to GND (RF filter, 340 kHz).
+- **Gain:** OPA1678 on ±5VA. Stage 1 non-inverting ×6, AC-coupled at 800 Hz, 33 pF across its 10 k feedback (roll-off near 480 kHz). Stage 2 multiple-feedback band-pass, f0 = 39.8 kHz, Q = 2, gain −4. Out through 100 Ω to the ADC cell (2k/1k divider there). Digital TGC in the FPGA instead of an analog VGA.
+- **Matching:** 1 % resistors and 1 nF C0G 1 % capacitors in the filters (5 % parts would give up to ±11° phase spread). Simulated spread: 0.12 dB in gain ([sim/reports/rx_mc.md](sim/reports/rx_mc.md)).
+- **Noise:** 10 µV rms added in 30–50 kHz at the ADC input; a 1 m echo sits 93 dB above it.
+- About 16 parts per channel. One GND net and one continuous plane; each DRV and XD line returns over unbroken plane to its own driver.
 
-**FPGA pin budget** (single-ended 3.3 V LVCMOS, about 68 pins on the two headers):
+### 5.3 Transmit drive (sheets `tx_group` ×16, `en_buf` ×4)
+
+- **16 data lines, one 74HCT595D per 4 elements** (QA–QD), shared shift clock, latch, /OE and /SRCLR. 16 lines × 4 bits was chosen over 8 × 8 to halve the shift clock (8 × 8 would save about $2.70 per board at a 20 MHz clock).
+- The FPGA shifts a 64-bit frame at **10 MHz** and latches it every **0.4 µs**. All 64 outputs change on the same edge, so each element's drive is any 1-bit pattern with 0.4 µs resolution (about 6° of a 40 kHz period). **Transmit = toggle the bit, listen = hold 0**: per-element mode comes from the bit stream, with no extra lines.
+- **Safe at power-up:** the UCC27524 EN pins have 200 kΩ pull-ups to VDRV, so they never meet an FPGA pin. Four 74AHCT1G125 on +5V drive them (TX_EN1–4), fed from TX_EN_FPGA with a 10 k pull-down. /OE has a 10 k pull-up (595 outputs off, driver inputs pulled low), /SRCLR a 10 k pull-down. The drivers stay off until the FPGA enables them.
+- **Removable:** VDRV reaches the drivers through a shunt header (J9502); pull it and no element can transmit.
+- **Continuous wave, all 64 elements:** 3.7 mA per element, 0.24 A from VDRV ([sim/reports/tx_cw.md](sim/reports/tx_cw.md)).
+- Upgrade path for more range: HV7355 (up to 150 V, needs ±5 V and VPP) in the driver's place.
+
+### 5.4 ADCs (sheet `adc` ×16)
+
+- ADC k digitises elements 4(k−1)+1 … 4k. A 2k/1k divider per input scales the amplifier's ±4.2 V worst case into the 1 Vrms full scale; inputs single-ended and AC-coupled, 10 kΩ setting.
+- **TDM slave:** the FPGA drives BCLK 18.432 MHz and FSYNC 192 kHz to all 16 (one clock tree), so all 64 channels sample at once. Each ADC returns one SDOUT line (4 slots × 24 bits) through 33 Ω.
+- **I²C:** SCL shared, one SDA per group of 4 ADCs, addresses 0x4C–0x4F inside a group; broadcast writes configure all. **DRE and AGC off, fixed gain** (they change gain on the fly and would break channel matching).
+- AVDD from its own low-noise LDO (+3V3A), IOVDD from +3V3. ADC_SHDNZ holds them in shutdown until the FPGA releases it.
+- Firmware details (channel map, register settings, timing): [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md).
+
+### 5.5 MEMS microphones (sheet `mic` ×8)
+
+- Four pairs along the grid edge; the two mics of a pair share a DATA line (SELECT = VDD / GND). Each has 33 Ω on DATA and a 100 nF C0G bypass (1206: no 100 nF C0G 0805 is stocked).
+- Supply 3V3_MIC: +3V3 through a 600 Ω ferrite and 10 µF (simulated, [sim/reports/mic_supply.md](sim/reports/mic_supply.md)).
+- **Clock:** one FPGA output, fanned out on the panel to **one output per mic pair** (MIC_CLK_A–D, through 47 Ω). One output per side gave the nearest mics staircase edges outside the mic's 3 ns limit ([sim/reports/mic_clock_si.md](sim/reports/mic_clock_si.md)). Pulled down so the mics see no clock while the FPGA configures.
+- Ultrasonic mode needs a 3.072–4.8 MHz clock, and the mic must not power up in that mode: start at 1.024–2.475 MHz, then raise it.
+- **Mic bus headers J9903 (left) and J9904 (right), not fitted** (user, 2026-12-05): 2×4, 2.54 mm, on the `headers` sheet. Each carries its column's two clocks and two data lines, each beside a GND pin, plus 3V3_MIC. They give logic-analyser access to the PDM bus (the mic lines have no other test points) and a way to cable front-mounted mics if the waveguide's mic ducts disappoint; such a board replaces the board's mics, never both. On the board each goes **between its column's two mic pairs** (left: below MK14201 at y 149.55, above the M3 hole at y 169.5), so it sits at the far end of both clock traces as the series termination needs. Placed 2026-12-05 at x 9.8–16 / 181.2–187.4, y 152.5–165; simulated with its pads: 1.3 ns edges at worst against the mic's 1.5 ns ([sim/reports/mic_clock_si.md](sim/reports/mic_clock_si.md)). A 10 pF logic-analyser probe slows them to 1.8 ns while clipped on: use a low-capacitance probe or expect occasional bit errors while probing.
+
+### 5.6 Clock distribution (sheet `clk_buf` ×10)
+
+- Five clocks come from the FPGA: TX_SCK, TX_LATCH, ADC_BCLK, ADC_FSYNC, MIC_CLK_IN. Each goes to 74LVC2G34 buffers (both gates on one input, 100 k pull-down), and **each output drives at most 4 loads, clustered at the far end of its trace, through its own 47 Ω** (with the buffer's about 20 Ω this matches the 61 Ω tracks). A series-terminated line only gives clean edges at loads near its end.
+- The ADC and mic clock buffers sit under the headers; the four TX buffers sit under the TX rows, so the long runs carry the slow FPGA edges, not the buffered ones.
+- The clocks do not pass the board-to-board buffers: the 74LVC2G34 already tolerates an input while unpowered.
+
+### 5.7 Temperature sensors (sheet `temp` ×4)
+
+- Four TI TMP1075 (±1 °C, VSSOP-8): beside the +5V buck, beside the VDRV boost, beside the +3V3A LDO, and in the array. Each goes on the same side and copper as the chip it watches.
+- They share ADC_SCL but have their own data line (TEMP_SDA), so a faulty sensor cannot block ADC configuration. Their open-drain ALERTs are tied together on TEMP_ALERT: the FPGA writes a limit at boot and drops TX_EN when it asserts.
+- A sensor reads the board beside its chip; the junction runs P × ψJB hotter (LM2731 37.5, TPS54302 34.8 °C/W).
+
+## 6. Power
+
+All power ICs are TI parts with datasheets and TI simulation models; both power sheets are simulated in PSpice for TI ([docs/power_supply_design_simulation_plan.md](docs/power_supply_design_simulation_plan.md)). Budget and temperatures: [docs/power_budget.md](docs/power_budget.md).
+
+### 6.1 Power tree
+
+| Rail | Made by | From | Value | Load (typ / max) | Feeds |
+|---|---|---|---|---|---|
+| VIN | TPS26600 eFuse, polyfuse, filter | 12 V jack | 12 V | 1.36 A worst case | +5V buck, VDRV boost |
+| +5V | TPS54302 buck (3 A) | VIN | 5.07 V | 1.3 / 1.7 A | logic, all other regulators |
+| +3V3 | TLV75733P LDO | +5V | 3.30 V | < 0.15 A | ADC I/O, clock buffers, logic |
+| 3V3_MIC | 600 Ω ferrite + 10 µF | +3V3 | 3.3 V | 10 mA | 8 mics |
+| VDRV | LM2731 boost | VIN | 15.4 V | 0.24 A in CW | 32 gate drivers (through shunt J9502) |
+| +6V5 / −6V5 | TPS61085 boost / LMR33630B inverting | +5V | ±6.47 V | 0.26 / 0.32 A each | the ±5VA LDOs only |
+| +5VA | LP38798 low-noise LDO | +6V5 | 5.00 V | 0.26 / 0.32 A | 64 op-amps |
+| −5VA | TPS7A3301 low-noise LDO | −6V5 | −5.00 V | 0.3 A | 64 op-amps |
+| +3V3A | TPS7A8400A low-noise LDO | +5V | 3.30 V | 0.45 / 0.8 A | ADC analog supply |
+| FPGA_3V3 | the AXU3EGB's +3.3V (header pins 39/40) | — | 3.3 V | a few mA | FPGA side of the board-to-board buffers |
+
+**Adapter:** regulated 12 V, 2 A (24 W), centre positive. Worst case is 15.5 W (1.36 A at 11.4 V, 68 % of 2 A). A bigger adapter is safe (the eFuse limits the current); it must be regulated, because the eFuse stays off above 13.8 V and the LM2731 takes at most 14 V.
+
+### 6.2 Every rail: isolate, measure, see
+
+Each rail runs: regulator node `*_REG` → bridged solder jumper ("cut to isolate"; VDRV through the shunt header J9502) → load side with a **test point** and an **indicator**.
+
+**Indicators** (user, 2026-12-05: on every power line, hard to break):
+- On every rail, including the 12 V jack, the analog rails, FPGA_3V3 and VDRV_REG before the TX shunt (J9502 pin 1 stays live with the shunt pulled, and its indicator shows it). That is 13 indicators.
+- Each one is a 1206 resistor in series with a **green LED (rail up)**, and a **red LED across the green one the other way round (rail reversed, a fault)**.
+- **Why it is hard to break:** each LED holds the other's reverse voltage to its own forward drop: about 2 V across the green, at most about 3 V across the red (both rated 5 V). The 1206 resistor limits the current if a rail is shorted to a higher one. At the worst single-fault voltage, every LED stays under 7.1 mA (the limit is 12.5 mA, half the red LED's 25 mA rating; the green is rated 30 mA) and every resistor under 101 mW (half its 250 mW is the limit). Worst-case voltages: 30 V on the jack and VIN (wrong or reversed adapter), 25 V on VDRV (boost with its feedback open), 16 V on every other rail (shorted to VDRV). `check_design.py` checks every indicator against these limits.
+- **Brightness:** 0.4–1.3 mA (KT-0603G, 210–430 mcd at 5 mA, so plainly lit). On the analog rails that is a steady 0.4–0.5 mA load the LDOs do not notice.
+- **Resistors** (all JLCPCB Basic): 10k on the jack, VIN, VDRV_REG and VDRV; 4.7k on +5V, ±6V5 and ±5VA; 2k on the 3.3 V rails.
+- **Reading them:**
+
+  | Jack green | Jack red | VIN green | Meaning |
+  |---|---|---|---|
+  | off | off | off | no adapter |
+  | on | off | on | input normal |
+  | off | on | off | adapter reversed (the eFuse blocks it) |
+  | on | off | off or flickering | eFuse off: wrong adapter (above 13.8 V or below 8.8 V), or an overload (it retries every 0.54 s) |
+
+  Downstream, a dark green LED means that rail is down, and a red one means it is reversed. Cut the rail's jumper and measure both sides.
+
+**Ground test points** for scope grounds: TP9509/TP9510 at the supply, TP9516 between the ribbon headers, TP9517/TP9518 beside the array, TP9519 beside the TX rows.
+
+**First power-up:** the checklist is on the Power 2 sheet. The full procedure is in the power plan, section 7.
+
+### 6.3 12 V input
+
+- **Path:** jack → **TPS26600 eFuse** → 2 A polyfuse (back-up) → filter (10 µF, 1 µH, 100 µF electrolytic whose ESR damps it; about 57 dB at 400 kHz) → VIN.
+- **The eFuse:**
+  - Rated ±60 V.
+  - On only between 8.8 V and 13.8 V.
+  - Raises VIN at 5 V/ms.
+  - Circuit breaker set at 1.63 A (R9525): it switches off about 4 ms after the current passes that; above about 3 A (fast trip) it first limits the current to 1.6 A at once. At start-up it limits to 1.6 A while raising VIN.
+  - Blocks a reversed adapter.
+- **After an overload it retries every 540 ms** (circuit breaker with auto-retry, MODE open; user decision 2026-12-04).
+  - Simulated with a 1.3 s overload: restarts every 547 ms, 13 mA average from the adapter, 0.07 W in the eFuse.
+  - Chosen over latch-off, which needs the TPS26601 (VQFN-24 only, $6.36): both are safe, but auto-retry recovers from a nuisance trip by itself and is easier to rework.
+  - "Current limiting with latch" (402 kΩ MODE to RTN) is not used: it holds 1.6 A at a sagging VIN, 6.8 W in the eFuse.
+- **Only faults drawing more than 1.6 A from VIN trip it** (a VIN or VDRV short); the other rails limit their own shorts.
+- **D9514** (SS14) across the eFuse output absorbs the input inductor's negative kick when it switches off (datasheet 10.1). It sits close to U9508's OUT and GND pins.
+- **EFUSE_RTN:** the eFuse's RTN pin, its pad and its support parts sit on their own net, not GND. The reverse-polarity block is between RTN and GND inside the chip, and tying them would disable it (datasheet 9.3.5.5). On the board: a small RTN copper island under U9508.
+- **Test points:** adapter voltage TP9513, VIN TP9501, FLT TP9515 (low = fault), IMON TP9514 (1.17 V per A typical, 1.08–1.28).
+- **Long supply runs:** the switchers sit at the bottom edge, far from the ADCs, so VIN runs about 280 mm from the jack and +5V about 300 mm back up to the top LDOs. A 100 µF 50 V electrolytic sits at each far end (C9550 on VIN, C9551 on +5V); its ESR damps the feed inductance against the ceramic capacitors. Route both trunks 2 mm wide.
+- **Snubbers:** unfitted RC snubbers (4.7 Ω + 470 pF, DNP) on SW_5V, SW_P, SW_N and SW_VDRV, fitted only if a measurement shows ringing.
+
+### 6.4 The regulators
+
+- **+5V, TPS54302 buck:** TI reference design at 400 kHz. L9501 10 µH (Isat 8.5 A, above the 6 A maximum switch limit). 75k/10k + 100 pF set 5.07 V; the EN divider 510k/100k keeps it off below about 7.3 V of VIN. 10 µF 50 V in; 3 × 22 µF out (the third holds a 1.5 A load step within 5 % with the ceramics at 60 % of their value, PSpice).
+- **+3V3, TLV75733P:** stable with ceramics, 10 µF in and out.
+- **VDRV, LM2731 boost** to 15.4 V (150k/13k, 180 pF):
+  - **Switched on by the buck's output** (5V_REG through 51k, with 100k to GND: 3.4 V on SHDN), not by VIN. Fed from VIN, the boost ran from 1 V of VIN and drew full power while the eFuse was still starting, which tripped it (PSpice). The TX drivers' 5 V logic is therefore up before their supply.
+  - 10 µH, SS14, 2 × 10 µF 50 V out.
+  - Then **R9535**, 0.47 Ω metal-alloy 2512. A boost cannot limit an output short, and without R9535 the discharge drives VIN to −1.1 V (rating −0.3 V). With it, VIN stays above 0 V. Costs 0.11 V and 27 mW.
+  - Then the shunt J9502, then 47 µF bulk.
+  - **Over-voltage clamp** (schematic review, 2026-12-05): the LM2731 has no over-voltage protection. If R9517 (the top feedback resistor) or its joint opens, FB falls to GND, the boost runs at full duty, and VDRV climbs toward the 22 V switch rating, past the 20 V absolute maximum of all 32 gate drivers. A BZT52C16 Zener (D9530) with 1 kΩ (R9543) from VDRV_REG to FB then holds VDRV at about Vz + 1.2 V: 16–18 V across the Zener's tolerance (PSpice `vd_fbopen`, `vd_fbopen_hi`). In normal running the Zener sees 14.2 V, below its 15.3 V minimum, so it passes microamps at most. Cost: one Extended part.
+- **+6V5, TPS61085 boost** at 650 kHz (away from the inverter's 1.4 MHz):
+  - 63.4k/15k set 6.47 V; COMP 18k + 2.2 nF; soft start 100 nF.
+  - L9502 10 µH (Isat 5 A); SS14; 2 × 10 µF out.
+  - A short on +6V5 bypasses the switch through L9502 and D9504; then only the buck's current limit holds it (PSpice: within the parts' ratings).
+- **−6V5, LMR33630B wired as an inverting buck-boost** (TI SNVA856):
+  - Its GND, pad and VCC capacitor sit on −6V5_REG, and L9503 4.7 µH returns SW to GND.
+  - 82k/15k set −6.47 V. The IC sees 11.5 V of its 36 V.
+  - D9506 (SS54) stops −6V5 swinging positive at power-up.
+  - A post filter (4.7 µH + 10 µF, damped by 1 Ω + 22 µF) removes its pulsed output ripple.
+  - Accepted: L9503's 4.97 A saturation rating sits 2 % under the IC's highest current limit. That only matters in a short, where the IC's limit and hiccup still act.
+  - On the board, its pad and the copper around it are −6V5_REG, not GND.
+- **+5VA, LP38798:**
+  - 47.5k/15k set 5.00 V.
+  - EN is held at 3.2 V by a 100k/100k divider, so switching noise cannot toggle it.
+  - 10 nF charge-pump capacitor; 10 µF in, 2 × 10 µF out.
+  - 0.5 W in the LDO: thermal vias under its pad.
+- **−5VA, TPS7A3301:** 715k/220k set −5.00 V; 10 nF feed-forward, 1 µF NR/SS, 22 µF out.
+- **Rail clamps D9512/D9513** (SS54, on ±5VA after the jumpers):
+  - The op-amps draw their current rail to rail, so while one rail is up and the other is not (start-up, power-down, a cut jumper), they would pull the dead rail past GND. The clamps hold it within one Schottky drop of GND, inside the LDOs' ±0.3 V output rating.
+  - SS54 rather than SS14: it drops about 0.15 V at 0.1 A instead of 0.3 V, which leaves margin.
+  - Keep the clamps a few mm from the hot LDOs, so their leakage stays low.
+- **+3V3A, TPS7A8400A:**
+  - Pins tied for 0.8 + 1.6 + 0.8 + 0.1 = 3.3 V; SNS to OUT; 10 nF feed-forward; 1 µF NR/SS.
+  - 47 µF + 10 µF out (the datasheet needs at least 47 µF).
+  - 0.8 W at the typical 0.45 A, 1.42 W at the 0.8 A worst case: thermal vias; junction about 86 °C at 25 °C ambient in the worst case.
+
+## 7. Link to the FPGA board
+
+### 7.1 Signals
+
+- **Single-ended 3.3 V LVCMOS** over two 15 cm ribbons. That is the standard choice at 10–20 MHz, and the AXU3EGB's 3.3 V HD banks cannot drive LVDS anyway.
+- **FPGA outputs at DRIVE 4, SLEW SLOW:** about 80 Ω, nearly matched to the ribbon. Clocks arrive at 3.32 V / −0.02 V with no termination parts ([sim/reports/clock_si_drive.md](sim/reports/clock_si_drive.md)).
+- **GND** beside every clock conductor in the ribbon.
 
 | Function | Pins |
 |---|---|
-| TX: 16 serial data + SRCLK + RCLK + /OE + /SRCLR + TX_EN | 21 |
-| ADC: 16 × TLV320ADC5140, one SDOUT each (16) + BCLK + FSYNC + SHDNZ + SCL + 4 SDA. 4 × 24 bits per line per sample at 192 kSPS = 18.4 Mbit/s, BCLK 18.432 MHz. | 23 |
-| MEMS mics: 4 PDM data + 1 clock | 5 |
-| Temperature sensors: TEMP_SDA + TEMP_ALERT (SCL shared with the ADCs) | 2 |
-| **Total** | **51** (plus GND on the other header pins, including both neighbours of every clock) |
+| TX: 16 data, shift clock, latch, /OE, /SRCLR, TX_EN | 21 |
+| ADC: 16 SDOUT, BCLK, FSYNC, SHDNZ, SCL, 4 SDA | 23 |
+| MEMS mics: 4 data, 1 clock | 5 |
+| Temperature sensors: TEMP_SDA, TEMP_ALERT | 2 |
+| Board-to-board buffer enable ISO_OE_N | 1 |
+| **Total** | **52**, plus GND on the other header pins and FPGA_3V3 on pins 39/40 |
 
-### 4b. KiCad schematic (updated 2026-10-20)
+### 7.2 Board-to-board buffers: either board can be powered first (decided 2026-12-04)
 
-Project `kicad/aesa.kicad_pro`. Three levels, all generated by `scripts/gen_top.py` except the cells:
-- **Top sheet** `aesa.kicad_sch`: a block diagram of the signal flow (FPGA → headers → clock buffers / TX drive → transceivers → ADCs → headers → FPGA, plus mics and power). Its blocks are sheet symbols: click one to open it.
-- **Group sheets**: `tx.kicad_sch` (16 × tx_group + 4 × en_buf), `array.kicad_sch` (64 × channel), `adcs.kicad_sch` (16 × adc), `mics.kicad_sch` (8 × mic), `temps.kicad_sch` (4 × temp), `clocks.kicad_sch` (10 × clk_buf). They place the cells and join their ports to global labels.
-- **Cell sheets** (below), plus `power` and `headers` directly under the top sheet.
+- **The buffers:** every line between the boards except the five clocks passes a buffer that is high-impedance when either board is unpowered.
+  - 6 × SN74LVC8T245 for the data and control lines (VCC isolation, Ioff).
+  - 3 × TCA9517A for the six I²C lines.
+  - Sheets `iso8_tx` (under the group `isolation_tx`), `iso8_rx` and `i2c_iso` (under `isolation_rx`). On page 1 they form a wall between the headers and the rest of the panel, with the clocks passing through the gap between its two halves.
+- **Power and enable:** the buffers' FPGA side runs from the AXU3EGB's own +3.3V (FPGA_3V3). Their enable, ISO_OE_N (J1 pin 4), has a 10 k pull-up, so they stay off while the FPGA configures. The panel side has 100 k pull-downs, so every line sits low while the buffers are off.
+- **Series resistors**, found by simulation: the buffer's 8–15 Ω, sub-ns outputs rang to 6.6 V / −3.4 V without them.
+  - **47 Ω** on the outputs to the 595s: 3.45 V / −0.15 V; 44 ns set-up, 46 ns hold.
+  - **100 Ω** on the outputs to the ribbon: 3.30 V / 0.00 V; 19 ns left in the 54 ns ADC data window.
+  - Simulations: [sim/reports/iso_sdout.md](sim/reports/iso_sdout.md), [iso_sdi.md](sim/reports/iso_sdi.md).
+- **I²C:** rises in 344 ns on ADC_SCL (20 devices), so the bus runs at **100 kHz** ([iso_i2c.md](sim/reports/iso_i2c.md)).
+  - The TCA9517A's panel side drives a "buffered low" of 0.45–0.6 V, and every panel device must pull below 0.45 V for the buffer to pass its low on. The TLV320ADC5140 and TMP1075 guarantee 0.4 V at 3 mA, and the 2.2 kΩ pull-ups draw 1.5 mA, so it passes with about 50 mV to spare. **Do not fit panel-side I²C pull-ups below 2.2 kΩ** (R9905–R9910).
+  - The datasheet's application section shows VCCA below VCCB. Here both are 3.3 V from different regulators, so either can be a few tens of mV higher. The recommended operating conditions allow it; this is a known, accepted deviation (schematic review 2026-12-05).
+- **What the buffers do not cover:** unpowered behaviour rests on the datasheets (IBIS models do not include it). Plugging or unplugging the ribbon with either board on is not allowed (user rule, 2026-12-04).
+
+### 7.3 Header pinout
+
+The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/44) and **J45** (banks 45/46).
+- **AXU3EGB header pins:** 1, 37, 38 GND; 2 +5V (not connected on our board); 39, 40 +3.3V (FPGA_3V3); 3–36 FPGA I/O.
+- **J1 → J46:**
+  - Signals: ISO_OE_N 4, TX_SDI0–15 on 5–20, TX_CLR_N 21, TX_OE_N 22, TX_EN_FPGA 24, MIC_DATA0 25, MIC_DATA2 27, MIC_DATA1 28, MIC_DATA3 30, **TX_SCK 32, MIC_CLK_IN 34, TX_LATCH 36**.
+  - GND 1, 3, 23, 26, 29, 31, 33, 35, 37, 38.
+- **J2 → J45:**
+  - Signals: ADC_SHDNZ 5, ADC_SCL 7, ADC_SDA1 8, ADC_SDOUT1–16 on 9–24, ADC_SDA2–4 on 25–27, TEMP_SDA 28, TEMP_ALERT 29, **ADC_BCLK 32, ADC_FSYNC 34**.
+  - GND 1, 3, 4, 6, 30, 31, 33, 35–38.
+- **Clock shielding:** each clock conductor (32, 34, 36) has GND on both neighbours.
+- **15 FPGA I/O pins are tied to our GND** as ribbon shields. **The FPGA must never drive them high.**
+- Full pin table with FPGA balls, and every rule for the FPGA design: [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md).
+
+### 7.4 Bandwidth: no link is a bottleneck
+
+| Link | Rate needed | Limit | Margin |
+|---|---|---|---|
+| ADC data, 16 TDM lines | 18.4 Mbit/s per line (BCLK 18.432 MHz), 295 Mbit/s in all | ADC BCLK ≤ 25 MHz | Round trip FPGA → clock buffer → ADC → board-to-board buffer → FPGA about 35 ns worst case: latch SDOUT one BCLK after launch (TX_EDGE = 1), 19 ns left. Zynq PL → DDR and gigabit Ethernet both carry 49 MB/s |
+| ADC set-up, I²C | about 25 writes per ADC at boot | 100 kHz | broadcast configures all 16 in about 10 ms; never in the data path |
+| TX frames, 16 lines | 4 bits per line every 0.4 µs (10 MHz) | 74HCT595 fmax 57 MHz; clock tree simulated at 20 MHz | 20 MHz would halve the step to 0.2 µs with no hardware change |
+| MEMS mics, 4 PDM lines | 3.072–4.8 MHz, both edges | mic ultrasonic mode | trivial |
+
+## 8. Schematic organisation
+
+- **Project** `kicad/aesa.kicad_pro`.
+  - The top sheet is a block diagram of the signal flow; click a block to open it.
+  - Group sheets (`tx`, `array`, `adcs`, `mics`, `temps`, `clocks`, `isolation_tx`, `isolation_rx`) place the reused cells.
+  - `power`, `power_analog` and `headers` sit directly under the top.
+- **One sheet per repeated block, instantiated N times** (user rule, 2026-10-20), so there is one sheet to change. Inter-sheet nets are global labels; there is one GND net.
+- **Scripts:**
+  - `channel` is drawn with the KiCad MCP server.
+  - Every other cell sheet comes from `scripts/build_cells.py`.
+  - The top sheet, group sheets and references come from `scripts/gen_top.py`, which also writes the PDF.
+- **Every page is A3.** The power supply fills two sheets in boxed sections: Power 1 has 1 12 V input, 2 +5V, 3 +3V3, 4 VDRV, 5 3V3_MIC; Power 2 has 6 ±6V5, 7 ±5VA, 8 +3V3A, plus the bring-up checklist. Notes name parts by their printed references.
 
 | Sheet | Instances | Contents |
 |---|---|---|
-| `channel.kicad_sch` | 64 (CH01–CH64) | One transceiver channel, wired: 47 Ω + BAV99 crossed diodes, CUSP-TR80 element, 33 k bleed, 4.7 k + BAV99 clamp, OPA1678 ×6 stage and 40 kHz MFB band-pass, 100 Ω out. Ports DRV_OUT (from the driver) and RX_OUT (to the ADC). The transducer stays in this sheet (one board). |
-| `adc.kicad_sch` | 16 (ADC01–ADC16) | TLV320ADC5140 (project symbol `aesa:TLV320ADC5140`, written by `scripts/make_symbols.py`), footprint Texas_RTW WQFN-24 with thermal vias. Per input: 2k + 1k divider, 100 nF to INxP, INxM AC-grounded by 100 nF. SDOUT through 33 Ω. Decoupling per datasheet Figure 172 (AVDD 1 µF + 100 nF, AREG and DREG 10 µF + 100 nF, IOVDD 10 µF + 100 nF, VREF 1 µF). ADC k takes RX 4(k−1)+1 … 4k on its ports IN1–IN4, in order (2026-10-26, user: the sheets read in element order); inside the sheet port INm feeds ADC channel 5−m (the order the receive lanes reach the inputs without crossing, 2026-10-25), so TDM channel c carries element 4(k−1)+5−c (the firmware's channel table). Ports IN1–4, BCLK, FSYNC, A0, A1, SDOUT, SDA; ADC_SHDNZ and ADC_SCL global. ADC k takes RX 4(k−1)+1 … 4k; group g = ADC 4g−3 … 4g uses ADC_BCLK/FSYNC output g (A–D) and ADC_SDAg. |
-| `tx_group.kicad_sch` | 16 (TXG01–TXG16) | One 74HCT595D (QA–QD) + two UCC27524 (1 µF + 100 nF each): drives elements 4k−3 … 4k on DRV1–4, in order (QA–QD = DRV1–4; 2026-10-26, user: the sheets read in element order). On the board the even group of a column (rows 4–7) sits next to the array, the odd one (rows 0–3) below it; inside the group the 595 outputs reach the drivers without crossing (QA→U2 INB→OUTB = DRV1, QB→U2 INA→OUTA = DRV2, QC→U3 INB = DRV3, QD→U3 INA = DRV4). Ports SDI (TX_SDIk−1), SCK, LATCH (TX_SCK_A–D / TX_LATCH_A–D, 4 groups per buffered clock), EN (TX_EN1–4, 4 groups each), DRV1–4. TX_OE_N, TX_CLR_N global. |
-| `en_buf.kicad_sch` | 4 (TXEN1–4) | 74AHCT1G125, TX_EN_FPGA → TX_ENj (8 drivers, 16 EN pins each). |
-| `clk_buf.kicad_sch` | 10 (CLKB1–10) | 74LVC2G34 with both gates on IN, 47 Ω per output, 100 k pull-down on IN. TX_SCK → A/B, C/D; TX_LATCH → A/B, C/D; ADC_BCLK → A/B, C/D; ADC_FSYNC → A/B, C/D; MIC_CLK_IN → MIC_CLK_A/B (CLKB9: mics 1–2, 3–4) and C/D (CLKB10: mics 5–6, 7–8). Each output ≤ 4 loads, clustered at the end of its trace. |
-| `mic.kicad_sch` | 8 (MIC1–8) | SPH0641LU4H-1, 100 nF C0G 1206, 33 Ω on DATA. SEL from the top sheet: odd mics 3V3_MIC, even mics GND; mics 2k−1 and 2k share MIC_DATAk−1. |
-| `temp.kicad_sch` | 4 (TEMP1–4) | TMP1075DGKR temperature sensor (I²C, open-drain ALERT) + 100 nF. A1/A0 from the group sheet give addresses 0x48–0x4B (A2 low). See "Temperature sensors" below. |
-| `power.kicad_sch`, `power_analog.kicad_sch` | 1 each | Power 1 (input, +5V, VDRV, +3V3, 3V3_MIC) and Power 2 (analog: ±6V5, ±5VA, +3V3A). See below. |
-| `headers.kicad_sch` | 1 | J1 = AXU3EGB EX_IO1 (J15), J2 = EX_IO2 (J16), 2×20 IDC box headers for ribbon cables; idle pulls (TX, ADC_SHDNZ low) and 2.2 k I²C pull-ups. |
+| `channel` | 64 (CH01–CH64) | One transceiver channel (section 5.2). Ports DRV_OUT, RX_OUT |
+| `adc` | 16 (ADC01–16) | TLV320ADC5140 (project symbol from `scripts/make_symbols.py`), 2k/1k dividers, 33 Ω on SDOUT, decoupling per datasheet Figure 172. Port INm feeds ADC channel 5−m (the order the lanes reach the pins without crossing), so TDM channel c carries element 4(k−1)+5−c |
+| `tx_group` | 16 (TXG01–16) | 74HCT595 + 2 × UCC27524, elements 4k−3 … 4k on DRV1–4 in order |
+| `en_buf` | 4 (TXEN1–4) | 74AHCT1G125: TX_EN_FPGA → TX_ENj (8 drivers each) |
+| `clk_buf` | 10 (CLKB1–10) | 74LVC2G34, 47 Ω per output, 100 k pull-down on the input |
+| `mic` | 8 (MIC1–8) | SPH0641LU4H-1, 100 nF C0G, 33 Ω on DATA |
+| `temp` | 4 (TEMP1–4) | TMP1075 + 100 nF, addresses 0x48–0x4B |
+| `iso8_tx` | 3 (ISO1–3) | SN74LVC8T245 to the panel, 47 Ω on its outputs |
+| `iso8_rx` | 3 (ISO4–6) | SN74LVC8T245 to the FPGA, 100 Ω on its outputs |
+| `i2c_iso` | 3 (I2CB1–3) | TCA9517A, 2 I²C lines each, 2.2 k pull-ups on the FPGA side |
+| `headers` | 1 | J1/J2 2×20 IDC headers, idle pulls (TX off, ADC_SHDNZ low), 2.2 k I²C pull-ups, ISO_OE_N pull-up, FPGA_3V3 jumper, test point and indicator |
+| `power`, `power_analog` | 1 each | Section 6 |
 
-**Rule (user, 2026-10-20): every block that repeats has its own sheet, instantiated N times, so there is one sheet to change.** `channel` is drawn with the MCP server; `adc`, `tx_group`, `en_buf`, `clk_buf`, `mic`, `headers`, `power` and `power_analog` are generated by `scripts/build_cells.py`; the top, group sheets and references by `scripts/gen_top.py`. Reference numbering: CH n → R n01…, ADC k → U(70+k)01… (k = 1–16), TXG k → U1(00+k)01…, TXEN j → U12j01, CLKB j → U13j01, MIC m → MK14m01, power 95xx (both power sheets), headers 99xx.
+- **References:**
 
-**Power tree (reviewed and redrawn 2026-10-20, generated by `scripts/build_cells.py`; all TI parts with downloadable datasheets, in production):** one regulated 12 V 2 A (24 W) adapter, centre positive, on a 5.5×2.1 mm barrel jack powers everything (decided 2026-11-29: worst case 15.5 W, 1.36 A at 11.4 V, 68 % of 2 A; a larger adapter is safe, the eFuse limits the current at 1.6 A; it must be regulated, since the eFuse stays off above 13.8 V and the LM2731 takes at most 14 V). Each rail: regulator node `*_REG` → bridged solder jumper (cut to isolate) → rail with test point, LED (not on the analog LDO outputs) and PWR_FLAG. **Sheet layout (redrawn 2026-10-24):** two A3 sheets (every page of the schematic PDF is A3), one dashed box per section in power-flow order. Sections numbered in power-flow order (2026-10-26): Power 1: 1 12 V input/eFuse, 2 +5V buck, 3 +3V3, 4 VDRV, 5 3V3_MIC, and the ground test points. Power 2 (analog): 6 ±6V5, 7 ±5VA, 8 +3V3A, and the power tree with the bring-up checklist (expected voltage at every test point). Notes name parts by their printed references (U9508 …). Every part is wired, the eFuse inline between the jack and the polyfuse; box positions in `scripts/power_sections.py`, shared with `place.py`.
-- Input: jack (TP9513) → **TPS26600 eFuse** (−60…60 V, off above 13.8 V / below 8.8 V, 1.6 A limit, latch-off; D9514 across the output; IMON 1.08 V/A on TP9514, FLT on TP9515) → SMD1812P200TF16 polyfuse (back-up) → VIN (C 100 µF + 100 nF, LED, TP1). **Input filter** (2026-10-24, EMI): C45 10 µF 50 V → L5 1 µH 4 A (Sunlord SWPA4030S1R0NT) → C1 100 µF electrolytic (its ESR damps the filter), about 57 dB at the buck's 400 kHz, so the switchers' ripple stays off the 12 V cable. **Damped bulk at the far ends of the long supply runs** (2026-10-26, user-approved after a review of the floorplan): the switchers sit at the bottom edge, far from the ADCs and receivers (good for noise), so VIN runs about 280 mm from the jack and +5V about 300 mm back up to the top LDOs. A 100 µF / 25 V electrolytic (the same part as C9501) sits at each far end, C9550 on VIN at the power row and C9551 on +5V at the top LDOs: its ESR damps the feed inductance against the ceramic input caps (TI LMZ21701 / TPS82740 guidance) and keeps the switchers' ripple current local. No ferrite: it would make a new rail (test point, jumper, LED per the testability rule) for little gain. VIN routed 1.5 mm wide where the margin allows (about 1.3 % I²R loss at 1 mm). **Unfitted RC snubbers** (4.7 Ω + 470 pF, DNP, footprints kept: user 2026-10-26) on SW_5V, SW_P, SW_N and SW_VDRV, fitted only if a measurement shows ringing.
-- +5V: **TPS54302** 3 A buck (pin-compatible with the TPS54202, changed 2026-10-23 for the ADC rail), TI reference design (L9501 10 µH Sunlord MWSA1004S-100MT, LCSC C408487, 11 × 10 mm, Irms 7.8 A, Isat 8.5 A: above the 6 A maximum high-side current limit, as TI's sizing rule asks (user 2026-11-29); 75k/10k + 100 pF → 5.07 V, EN UVLO 510k/100k ≈ 7.4 V; JLCPCB Basic resistor values), input 10 µF 50 V X7R 1210, 3 × 22 µF out (C9506, C9507, C9557; TI's table has 44 µF: the third keeps a 1.5 A load step within 5 % with the ceramics at 60 % of their value, PSpice 2026-11-29); JP1. Load ≈ 1.3 A typ / 1.7 A max of 3 A.
-- ±6V5 pre-regulators (2026-11-28, chosen so every power IC is TI and simulates in TI's PSpice framework; criteria: hard to burn, testable, cheap): two TI parts from +5V, both with unencrypted TI transient models.
-  - +6V5: **TPS61085DGKR** (LCSC C113659, $0.61; 2.0 A-switch boost, VSSOP-8, θJA 189 °C/W; model SLIM133), datasheet SLVS859B design procedure. 650 kHz (FREQ = GND: 750 kHz away from the inverter's 1.4 MHz). VFB 1.238 V: 63.4k/15k → 6.47 V. COMP 18k + 2.2 nF (eq. 9), soft start 100 nF, EN on +5V. Input 10 µF 1206 + 1 µF at IN; L9502 10 µH SRN8040TA-100M (Isat 5 A, above the 3.2 A maximum switch limit; a short on +6V5 bypasses the switch through L9502 and D9504, so there only the +5V buck's current limit holds the current: PSpice gives a 12 A peak as the capacitors discharge, then 1.9 A RMS in L9502 and 0.81 A average in D9504, within their ratings); SS14 rectifier; 2 × 10 µF 25 V out. Worst case: switch peak 0.61 A of 2.0 A min (31 %), Tj 95 °C at 40 °C ambient.
-  - −6V5: **LMR33630BDDAR** (LCSC C544370, $0.95; 3 A synchronous buck, 1.4 MHz, HSOIC-8 with pad, θJA 42.9 °C/W; TI's unencrypted inverting/buck model SNVMBH1) wired as an inverting buck-boost per TI SNVA856: the IC's GND, pad and VCC cap sit on −6V5_REG, the 4.7 µH inductor L9503 (SWPA6045S4R7MT) returns SW to GND. Its saturation current is 4.97 A guaranteed, 5.5 A typical, against the IC's high-side limit of 3.85–5.05 A: 2 % short at the limit's maximum. Accepted (2026-11-30): it can only matter in a short or overload; Sunlord's Isat is the 30 % inductance-drop point, not a cliff; the IC's cycle-by-cycle limit and hiccup still act (PSpice short: 1.67 A RMS of its 3.3 A rating); normal running peaks at 2.7–3.8 A. The alternative, an 8×8 mm inductor, costs area and re-runs. The IC sees 5.07 + 6.47 = 11.5 V of its 36 V. VFB 1.0 V above −6V5_REG: 82k (GND→FB) / 15k (FB→−6V5_REG) → −6.47 V; CFF footprint C9510 DNP for loop tuning. Input caps: 10 µF 25 V to GND and 10 µF 50 V 1210 + 100 nF to −6V5_REG (SNVA856 C_IO). CBOOT 100 nF, CVCC 1 µF, EN on +5V, PG unused. 4 × 10 µF 25 V out. D9506 (SS54) clamps −6V5_REG at power-up (SNVA856 7.4). Worst case: inductor peak 1.03 A of 3.85 A min (27 %). Its pulsed output current makes more ripple than a boost, so a post filter follows the feedback point: L9506 4.7 µH + C9555 10 µF, damped by R9534 1 Ω + C9556 22 µF, then JP6 (SNVA856 7.5). Board: the LMR33630B's pad and the copper around it are −6V5_REG, not GND.
-  - **JP5/JP6** isolate +6V5/−6V5 from the LDOs. Switch-node snubbers R9529/C9547 and R9530/C9548 DNP.
-- +5VA: **LP38798SD-ADJ/NOPB** (TI, LCSC C477935, $5.08) low-noise LDO from +6V5. 800 mA, 3–20 V in, 5 µVrms, active, unencrypted TI model SNOM559. Datasheet typical application (Figure 40): VOUT = 1.2 V × (1 + 47.5k/15k) = 5.00 V (R1 SET→FB, R2 FB→GND), CP 10 nF X7R (charge-pump storage), EN from a 100k/100k divider on IN (3.2 V: inside 1.2 V … VIN − VDO, so not tied to IN; a defined level rather than the internal pull-up alone, so switching noise from the ±6V5 converters cannot toggle it), 10 µF in, 2 × 10 µF out; JP2. Load ≈ 0.26 A typ / 0.32 A max (64 × OPA1678 at ~4 mA per dual); 0.5 W in the LDO, WSON-12 4×4 mm, θJA 35.4 °C/W, thermal vias under the pad.
-- −5VA: TPS7A3301 low-noise LDO from −6V5, 715k/220k → −5.00 V, CFF 10 nF, NR/SS 1 µF, 22 µF out; JP3. Load ≈ 0.3 A.
-- Rail clamps D9512/D9513 (SS54, after JP2/JP3): cathode on +5VA / anode on −5VA, other end to GND. The op-amps draw their 0.32 A rail to rail, so while one rail is up and the other is not (start-up, power-down, a cut jumper) they would pull the other past GND; the clamps hold it within a Schottky drop (LP38798 OUT and TPS7A3301 OUT: ±0.3 V absolute maximum). Added 2026-11-29 after the PSpice power-down run put −5VA at +0.29 V. **SS54, not SS14 (2026-11-30)**, for these two and D9506: with SS14s the clamped rails reached +0.286 V (−5VA, power-down) and +0.28 V (−6V5, start-up) in PSpice, 14–20 mV inside the 0.3 V limit on a typical-parameter model, and a Schottky's forward voltage rises in the cold. The MDD SS54 (LCSC C22452, JLCPCB Basic, same SMA footprint, 5 A / 40 V) drops about 0.15 V at 0.1 A instead of about 0.3 V. Its cost: more reverse leakage (1 mA at 40 V and 25 °C, 50 mA at 100 °C maximum; microamps to about 0.3 mA at these 5–6.5 V and normal board temperatures, harmless on 0.8–1 A LDO rails) and 500 pF (nothing beside the rails' µF ceramics). Layout: keep the three clamps a few mm from the hot LDOs, so their leakage stays low. Result (PSpice re-run): −5VA's power-down peak only fell to +0.273 V, because it is a 6 µs spike of about 1 A when the TPS7A3301 shuts off, where any small Schottky drops about 0.3 V; it passes.
-- VDRV: LM2731X boost from VIN to 15.4 V (150k/13k, Cf 180 pF), **SHDN from 5V_REG** (the buck's output, before JP9501) through R9516 51k with R9536 100k to GND, 3.4 V (2026-11-30: with SHDN pulled up from VIN the boost ran from 1 V of VIN, below its 2.7 V minimum, and drew its full power while the eFuse was still raising VIN; in PSpice the eFuse sat in its 1.6 A limit with 8–11 V across it, overheated and latched off, so the board never started. Now the boost starts at +5V above about 2.3 V, which the buck reaches only after VIN passes 7.3 V and its 5 ms soft start; the TX drivers' 5 V logic is up before their VDD. VDRV needs the buck running, but not JP9501. At a hard short on VIN, +5V's capacitors can hold SHDN above its VIN + 0.3 V rating for a moment, through 34 kΩ: under 0.1 mA), 10 µH (Isat ≥ 2 A), SS14, 2 × 10 µF 50 V out, then R9535 0.47 Ω (metal-alloy 2512, LCSC C2904267: a boost cannot limit an output short, so the VIN capacitors empty through L9504 and D9508 into it; without R9535 the discharge is under-damped and drives VIN to −1.1 V, below the TPS54302's and LM2731's −0.3 V rating; with it VIN stays above 0 V, PSpice 2026-11-30; it takes one 16 mJ pulse and costs 0.11 V and 27 mW at full CW load), then **J2, a 2-pin shunt header: remove the shunt to unpower all TX drivers**, 47 µF bulk. Worst-case load, all 64 elements in CW (simulated, `sim/reports/tx_cw.md`): 3.7 mA per element, ≈ 0.24 A: C·V²·f is only 1.3 mA; the rest goes into the 47 Ω, the acoustic load and the RX limiter (4.7 kΩ dissipates 19 mW whenever its own element transmits).
-- +3V3: **TLV75733P** LDO from +5V (replaces the TLV1117-33, whose output needs ≥ 10 µF with an ESR window; the TLV757P is stable with ceramics). Load < 0.15 A; JP4.
-- 3V3_MIC: +3V3 → 600 Ω@100 MHz ferrite GZ1608D601TF (FB1, remove to isolate) → 10 µF, LED, TP.
-- **+3V3A** (added 2026-10-23, power sheet section I): **TPS7A8400ARGRR** (TI, LCSC C524802, $2.27) from +5V. 3 A, 1.1–6.5 V in (so not usable on +5VA from 6.47 V), 4.4 µVrms, active, unencrypted TI model SBVM574. ANY-OUT 0.8 + 1.6 + 0.8 + 0.1 = 3.3 V (pins 11, 10, 6 to GND, datasheet Figure 8-2), SNS to OUT, C_FF 10 nF C0G FB→OUT, NR/SS 1 µF, BIAS and PG open, EN to IN; 10 µF in, **47 µF + 10 µF out** (the datasheet needs ≥ 47 µF, 25 µF effective); JP7, TP12, no LED (analog LDO). VQFN-20 3.5×3.5 mm, θJA 43.4 °C/W: worst-case junction 86 °C at 25 °C ambient. Feeds AVDD of the 16 ADCs: about 0.45 A typ (21 mA each at 48 kSPS in the datasheet; more at 192 kSPS is estimated), 0.8 W in the LDO.
-- Ground: one GND net and two inner planes; TP9509/TP9510 at the supply and TP9516–TP9519 around the board for scope grounds.
-- Inductors: L1 Sunlord MWSA1004S-100MT (Isat 8.5 A); L2 Bourns SRN8040TA-100M (Isat 5 A); L3/L6 Sunlord SWPA6045S4R7MT (Isat 5.5 A); L4 Sunlord SWPA6045S100MT (Isat 3.5 A); footprints match.
-- **BOM (2026-10-22):** every part has an LCSC number, chosen by `scripts/bom.py` (Basic parts first); costed BOM in `docs/bom.md`, upload file `fab/bom_jlcpcb.csv`.
+  | Block | References |
+  |---|---|
+  | Channel n | R n01… |
+  | ADC k | U(70+k)01… |
+  | TX group k | 1(00+k)xx |
+  | TX enable buffers | 121xx |
+  | Clock buffers | 131xx–140xx |
+  | Mics | 141xx–148xx |
+  | Temperature sensors | 151xx–154xx |
+  | Board-to-board buffers | 161xx–166xx |
+  | I²C buffers | 171xx–173xx |
+  | Power (both sheets) | 95xx |
+  | Headers | 99xx |
 
-**ADC and mic additions (updated 2026-10-23):** ADC_SHDNZ 10 k pull-down (ADCs stay in hardware shutdown until the FPGA releases them after the rails settle; wait 2 ms before I²C), 2.2 k pull-ups on ADC_SCL and ADC_SDA1–4 (run the bus at 100 kHz); ADC_BCLK, ADC_FSYNC and all other clocks are held low by the 100 k in their clk_buf. The 8 mics run from 3V3_MIC: +3V3 → 600 Ω@100 MHz ferrite → 10 µF, with LED, test point and flag (power sheet section H; remove FB1 to isolate).
+- **Library deviations:**
+  - The TLV320ADC5140 symbol is in the project library `kicad/aesa.kicad_sym`.
+  - The 74HCT595D and 74AHCT1G125 use their base symbols (74HC595, 74LVC1G125; same pinout), because the MCP loader breaks on `extends`.
 
-**Temperature sensors (added 2026-11-30, schematic only so far):** four TI TMP1075DGKR (LCSC C2864807, VSSOP-8, ±1 °C max, chosen over the TMP102 for its 0.65 mm pitch and A0–A2 address pins), sheet `temp` × 4 under `temps`. TEMP1 beside the +5V buck (TPS54302), TEMP2 beside the VDRV boost (LM2731), TEMP3 beside the +3V3A LDO (TPS7A8400A), TEMP4 in the array area; on the board each goes on the same side and copper as the chip it watches. All share ADC_SCL; their data line TEMP_SDA (J2 pin 28, 2.2 k pull-up R9910) is separate from the ADCs' SDA lines, so a faulty sensor cannot block ADC configuration. ALERT is open drain, the four tied together on TEMP_ALERT (J2 pin 29, 10 k pull-up R9911): the FPGA writes a limit at boot and can drop TX_EN at once when any sensor crosses it. A sensor reads the board beside its chip; the junction runs P × ψJB hotter (LM2731 37.5, TPS54302 34.8 °C/W). Read them between captures (about once a second) so I²C edges stay out of the receive window.
+## 9. Board layout
 
-**AXU3EGB header pinout** (verified 2026-10-19 against the ALINX AXU3EGB user manual REV1.0, pp. 41–42, and the schematic page "EXTEND IO"; J15 = banks 43/44, J16 = banks 45/46, same layout): pin 1, 37, 38 GND; pin 2 +5V; pins 39, 40 +3.3V; pins 3–36 = 17 P/N pairs (N odd, P even). Our board connects GND to DGND and leaves the +5V/+3.3V pins unconnected (own supplies).
-- J1 (EX_IO1, updated 2026-10-20): TX_SDI0–15 on 5–20 (P = even SDI), TX_CLR_N 21, TX_OE_N 22, TX_EN_FPGA 24, MIC_DATA0 25, MIC_DATA2 27, MIC_DATA1 28, MIC_DATA3 30, **TX_SCK 32, MIC_CLK_IN 34, TX_LATCH 36**; GND 1, 3, 4, 23, 26, 29, 31, 33, 35, 37, 38; open 2, 39, 40.
-- J2 (EX_IO2, updated 2026-11-30): ADC_SHDNZ 5, ADC_SCL 7, ADC_SDA1 8, ADC_SDOUT1–16 on 9–24, ADC_SDA2–4 on 25–27, TEMP_SDA 28, TEMP_ALERT 29, **ADC_BCLK 32, ADC_FSYNC 34**; GND 1, 3, 4, 6, 30, 31, 33, 35–38; open 2, 39, 40.
-- On a flat ribbon each clock conductor (32, 34, 36) has GND on both neighbours (31/33, 33/35, 35/37). The FPGA pins wired to GND must be left unused (inputs) in the XDC.
+### 9.1 Floorplan
 
-**Local deviations from the KiCad libraries:** the TLV320ADC5140 has no KiCad symbol: `kicad/aesa.kicad_sym` (project library, `kicad/sym-lib-table`) is written by `scripts/make_symbols.py` from the datasheet pin table; pin types are for I²C control (ADDR1_MISO is an address input). 74HCT595D and 74AHCT1G125 are placed from their base symbols 74HC595 / 74LVC1G125 (identical pinout) because the MCP loader breaks on `extends`.
+- **Board:** 192 × 335 mm, 4 layers, JLCPCB JLC04161H-7628 (1.6 mm), ENIG.
+  - Layers: F.Cu front, In1 and In2 solid GND planes, B.Cu back.
+  - 3 mm 45° bevel on every corner. Parts at least 3 mm from the edge (the jack flush on purpose), copper at least 0.5 mm.
+- **Two solid GND planes** shield the 15 V drive traces on the back from the receive traces on the front. There is one GND net, partitioned by placement only (TI SLYT512).
+  - The planes join SMD pads solidly and through-hole pads with thermal reliefs, so hand-soldered parts can be soldered.
+- **Element pitch 20 mm:**
+  - The front ends fill about 45 % of each cell's back.
+  - That leaves a 2.5 mm soldering keep-out around every transducer pad, room for probes, and distance between channels.
+  - Trade-off: about 17 % more board area and a longer waveguide.
+- **All cables leave the top edge:**
+  - The two ribbon headers sit side by side in the middle.
+  - The jack, eFuse and polyfuse are at the top of the left edge, beside the buffer strip.
+  - The quiet +3V3A and +3V3 LDOs are top right, next to the ADCs.
+- **Top to bottom:**
+  1. Ribbon headers and their pulls, the FPGA_3V3 indicator.
+  2. **The board-to-board buffer strip** (2026-12-05): ISO1–3, ISO6, I2CB1–3, ISO4–5 in one row of 15 × 17.5 mm and 11 × 9 mm blocks (`ISO_ROW` in `scripts/place.py`), so the FPGA-side lines stay a few mm long.
+  3. The 6 ADC and mic clock buffers (the 5 FPGA clocks cross the strip to reach them).
+  4. 16 ADC blocks in 2 rows.
+  5. The array, each channel block behind its element.
+  6. 16 TX groups in 2 rows, with the 4 TX clock buffers under them.
+  7. The switching regulators and ±5VA LDOs, as far as possible from the ADCs.
+  - The 4 enable buffers sit in the left margin. 4 mics run down each side, with the mic bus headers between their pairs. 4 temperature sensors (TEMP1 buck, TEMP2 boost, TEMP3 +3V3A LDO, TEMP4 array). There are 6 M3 holes and 3 fiducials.
+- **Channels are numbered down the columns** (CH n: column (n−1)//8, row (n−1)%8). **This is the element map the firmware must use.**
+  - TX group k and ADC k sit directly below and above the column of CH 4k−3 … 4k, so every DRV and RX run is a straight vertical line.
+  - On F.Cu each column has a DRV lane on its left and an RX lane on its right, about 10 mm apart over the plane (about −56 dB of crosstalk).
+- **Blocks** (user rule): one layout per schematic block, copied to every instance and grouped (CH01–CH64, ADC01–16, TXG01–16, CLKB1–10, TXEN1–4, MIC1–8, TEMP1–4, ISO1–6, I2CB1–3, Headers, and the power sections PWR1–PWR8).
+- **Silkscreen:**
+  - References only on connectors, jumpers, LEDs, holes and fiducials; test points show their rail name. Values hidden.
+  - The front carries the board name, revision and safety notes (12 V only, protection limits, TX shunt).
+  - The JLCPCB order number goes bottom right.
 
-Rejected: Murata MA40H1S-R (end of life), Murata MA40S4S/R (not recommended for new designs), HC-SR04 modules as modules (onboard MCU adds microseconds of jitter and only outputs an echo pulse).
+### 9.2 Rules
 
-## 5. FPGA interface: ALINX AXU3EGB
+- **Net classes:**
 
-- Two 2×20-pin 2.54 mm headers, EX_IO1 (banks 43/44) and EX_IO2 (banks 45/46). Both are **HD banks at 3.3 V**. About 17 P/N pairs per header, plus +3.3 V and GND. Source: [AXU3EGB schematic](https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/138/AXU3EGB_5F00_schematics.pdf), page 21 "EXTEND IO".
-- HD banks: 3.3 V LVCMOS is fine. No LVDS needed for this board.
-- **Pin budget is the open problem.** 64 TX lines plus 64 mode controls is far more than the headers provide. Options:
-  - Shift-register latches load each ping's per-element mode and delay over a fast serial bus, with TX fired through grouped lines.
-  - A small on-board FPGA/CPLD generates the 64 delayed TX waveforms locally.
-- Signals that do fit: about 16 ADC serial data lines plus clocks, 4 PDM data lines plus a clock, TX control, I²C/SPI for configuration.
+  | Class | Width / clearance | Nets |
+  |---|---|---|
+  | HighCurrent | 1.0 mm | VIN, VIN_JACK, VIN_PROT, +5V, 5V_REG, SW_5V |
+  | Power | 0.5 mm | other rails, `*_REG`, switch nodes |
+  | Drive | 0.35 / 0.3 mm | DRV, XD |
+  | Analog | 0.25 / 0.25 mm | RX |
+  | Clock | 0.2 / 0.2 mm | clocks |
+  | Default | 0.2 / 0.15 mm | everything else |
 
-### 5a. Interface bandwidth: no bus is a bottleneck (checked 2026-10-23)
+  Feedback, enable and soft-start nodes stay in Default on purpose: thin, short and away from switch nodes.
+- **Custom DRC** (`kicad/aesa.kicad_dru`):
+  - TX drive at least 1 mm from receive nets.
+  - Switch nodes at least 2 mm from receive nets.
+  - Clocks at least 0.4 mm and receive tracks at least 0.5 mm from other signals.
+  - JLCPCB limits: vias 0.3 mm drill / 0.6 mm pad, track 0.127 mm minimum.
+- **Routing plan and EMI checklist:** [docs/routing_and_emi.md](docs/routing_and_emi.md).
 
-| Interface | Rate needed | What sets the limit | Margin |
-|---|---|---|---|
-| ADC data, 16 TDM lines | 4 ch × 24 bit × 192 kSPS = 18.4 Mbit/s per line, BCLK 18.432 MHz; 295 Mbit/s total (37 MB/s, 49 MB/s as 32-bit words) | ADC: BCLK ≤ 25 MHz, ≤ 18.5 MHz if latched on the opposite edge. Ribbon and clock buffers simulated clean at 20 MHz (`sim/reports/clock_si*.md`). Loop delay FPGA → buffer → ADC → FPGA ≈ 25 ns (ADC BCLK→SDOUT ≤ 18 ns) | Sampling on the opposite edge would leave only ~2 ns: set **TX_EDGE = 1** (ADC transmits half a cycle later) and latch SDOUT a full BCLK after launch, or pick the sample point with the FPGA's 8 × BCLK fabric clock (147.456 MHz). ~29 ns margin. Zynq PL→DDR (AXI HP, GB/s) and gigabit Ethernet (~110 MB/s) both carry 49 MB/s |
-| ADC configuration, I²C (4 SDA + SCL) | about 25 register writes per ADC, once at boot | 100 kHz standard mode (16 loads on SCL, 2.2 k pull-ups) | Broadcast write configures all 16 in about 10 ms; a read-back of every ADC takes well under 0.1 s. Never in the data path: gains are fixed (DRE/AGC off) |
-| TX frames, 16 × 74HCT595 lines | 4 bits per line per update, latched every 0.4 µs (SRCLK 10 MHz) | 74HCT595 fmax 57 MHz typ; clock tree simulated at 20 MHz | 0.4 µs steps = 5.8° of a 40 kHz period ≈ 1.8° beam steering step at λ/2 pitch. If finer steering is wanted, SRCLK 20 MHz (validated in simulation) halves it, no hardware change |
-| MEMS mics, 4 PDM lines | 3.072–4.8 MHz clock, both edges | SPH0641 ultrasonic mode | Trivial for the FPGA |
-| SPI | not used | (the ADCs run in I²C mode; the TX chain is a plain shift-register stream) | — |
+### 9.3 Test and repair access
 
-## 6. Open decisions
+- **Rails:** every rail has a test point, an isolation jumper and an indicator (section 6.2).
+- **Receivers:** every channel has a 1.0 mm test pad on RX_OUT after its 100 Ω (TP101–TP6401), so a probe never loads the op-amp.
+- **TX drive:** each element's drive can be probed on its transducer pad on the front.
+- **FPGA lines:** every one can be probed on the header pins on the back.
+- **Assembly drawing** [docs/assembly/aesa_assembly.pdf](docs/assembly/aesa_assembly.pdf): every reference, front and back, for finding a part during repair.
+- **3D models:** every part has one, except three power ICs still to be added (board item). Project models are in `kicad/aesa.3dshapes` (`scripts/make_3d.py`).
 
-1. Transducer: **decided 2026-10-23: CUSP-TR80-15-2500-TH** (replaced the CUSA-TR65 for cost; see section 4).
-2. Per-channel front-end topology: **decided**, discrete (section 4a).
-3. ADC: **decided 2026-10-23 (user approved the switch)**: 16 × TLV320ADC5140 at 192 kSPS, TDM + I²C (section 4). Replaced 8 × AD7606C-16 (chosen 2026-10-20 for its 220 kHz analog bandwidth), which cost $470 per board; the audio ADC has no analog filter loss at 40 kHz, more dynamic range and costs about $50 per board. Simulated receiver noise floor 9 µV at the transducer (`sim/reports/rx_noise.md`).
-4. How to drive 64 transmit lines: **decided**, 16 × 74HCT595D frame streaming at SRCLK 10 MHz (section 4a).
-5. Waveguide geometry (tube length and outlet pitch). Take it from reference 1.
-6. Board split: **decided 2026-10-20**, one 4-layer board (section 2).
-7. Power (open, from [docs/power_budget.md](docs/power_budget.md)): (a) copper for the two SOT-23 switchers, which pass 125 °C at the worst-case load on the board as drawn; (b) adapter: **decided 2026-11-29**, 12 V 2 A (24 W), see section 4b; (c) simulate both power sheets in PSpice for TI once it is installed (needs the user's myTI login); (d) route the new power parts on the board (placed 2026-11-29) and redo the copper of the LDO sections.
+### 9.4 How it is routed (user, 2026-11-04)
 
-## 7. References
+1. Every block and power section is routed and passes, by the user (in KiCad) or by Claude (`scripts/route_block.py`, scripted tracks).
+2. Claude checks it (`scripts/block_check.py --only=NAME`, plus a review against the datasheet's layout guidance).
+3. The block is copied to its other instances (`scripts/copy_block.py`).
+4. The connections between blocks are routed last.
+
+- No whole-board autorouting: it gave poor results for its cost.
+- `place.py --keep` keeps hand placement and copper over a rebuild.
+
+## 10. Heat, enclosure, safety
+
+- **Heat** (worst case, all 64 elements in CW): about 8.5 W in total, 6.5 W in normal pulse-echo use.
+  - Hottest parts: +3V3A LDO 0.8 W (1.42 W worst case), +5V buck 0.7 W, VDRV boost 0.7 W (CW only), ±6V5 converters and ±5VA LDOs 0.3–0.5 W each.
+  - QFN parts with thermal vias run at 60–70 °C at 25 °C ambient.
+  - **The two SOT-23 switchers (TPS54302, LM2731) pass 125 °C at worst-case load on the board as drawn.** They need copper (open item 2; the copper they need is in [docs/power_budget.md](docs/power_budget.md)).
+  - No heatsinks: the inner GND planes spread the heat. If one is ever added, put it only on an LDO, never on a switch node.
+- **Enclosure (3D-printed):**
+  - PETG or ASA, not PLA (PLA softens near 60 °C).
+  - Vent slots at most 5 mm wide (mice get through 6–7 mm).
+  - Nothing solid in front of the transducers: plastic reflects 40 kHz almost completely. The front is the waveguide or a grille with large open area.
+  - Run the cables inside printed conduits.
+- **Animals:** mice, pet rodents, cats and dogs hear 40 kHz, so active pings are audible to them.
+  - Mouse calls (50–80 kHz) are outside the transducers' band but inside the MEMS mics', so passive listening needs no transmission.
+  - Active sonar finds mice at 1–2 m; mount the panel low, looking along the floor.
+- **Sound level:** one element gives 100 dB SPL at 30 cm, and 64 elements focused add up to 36 dB. That is above the ~110 dB occupational limits for airborne ultrasound.
+  - The firmware must limit transmit power (elements, duty, VDRV) for home use, and never focus on people or pets at short range.
+
+## 11. Open items
+
+| # | Item | Blocks |
+|---|---|---|
+| 1 | Route the buffer strip (ISO1–6, I2CB1–3) and the header-to-strip and strip-to-panel connections; only the 5 FPGA clocks cross the strip, about 20 mm longer than before | inter-block routing |
+| 2 | **Copper for the two SOT-23 switchers** (TPS54302, LM2731), which pass 125 °C at worst-case load as drawn | power routing |
+| 3 | Route the new power parts and redo the copper of the LDO sections 7 and 8 | power routing |
+| 4 | Ribbon cables (checked 2026-12-05): both ends are keyed box headers numbered alike, so two standard straight-through 40-way IDC ribbons, at most 15 cm, need no twist or crossing ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 2). Left: compare with the silkscreen of the board in hand | — |
+| 5 | After routing: re-run the board-to-board simulations with the real trace lengths (now estimates: 200 mm ADC to buffer, 250 mm buffer to the farthest 595) | — |
+| 6 | The power parts the user has moved since commit `52e66ec` (buck to the bottom left, power row and TX clock buffers shifted) are not a recorded decision yet | — |
+| 7 | Firmware rules, all in [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md): never drive the 15 grounded header pins high; I²C at 100 kHz; never plug the ribbon with either board on | — |
+
+## 12. Decisions
+
+| Decision | Date | Where |
+|---|---|---|
+| Discrete front end, crossed-diode T/R switch | 2026-10-19 | 5.2 |
+| One 4-layer board | 2026-10-20 | 3 |
+| One sheet per repeated block | 2026-10-20 | 8 |
+| 16 × 74HCT595 TX streaming at 10 MHz | 2026-10-20 | 5.3 |
+| CUSP-TR80 transducer, 20 mm pitch | 2026-10-23 | 5.1, 9.1 |
+| 16 × TLV320ADC5140 at 192 kSPS | 2026-10-23 | 5.4 |
+| ENIG finish | 2026-10-24 | 9.1 |
+| All power ICs TI, simulated in PSpice for TI | 2026-11-28 | 6 |
+| Regulated 12 V 2 A adapter | 2026-11-29 | 6.1 |
+| eFuse auto-retry | 2026-12-04 | 6.3 |
+| Board-to-board buffers (power either board first) | 2026-12-04 | 7.2 |
+| Indicator on every power line, green + red, fault-proof | 2026-12-05 | 6.2 |
+| VDRV over-voltage clamp (Zener into FB) | 2026-12-05 | 6.4 |
+| Waveguide: frame to the six existing M3 holes, located by its sockets on the cans, outline on the front silkscreen; unequal ducts (option B) | 2026-12-05 | [docs/waveguide.md](docs/waveguide.md) 4.3, 9 |
+| Mic bus headers J9903/J9904, not fitted | 2026-12-05 | 5.5 |
+| Board-to-board buffers in one strip under the ribbon headers; board grows 20 mm to 192 × 335 mm | 2026-12-05 | 9 |
+
+## 13. References
 
 More background, the waveguide papers and a primer on λ/2: [docs/literature/README.md](docs/literature/README.md).
 
-1. Allevato, Kupnik et al. (TU Darmstadt), *Real-Time 3-D Imaging Using an Air-Coupled Ultrasonic Phased-Array*, IEEE TUFFC — 8×8 transceivers at 40 kHz, waveguide to λ/2, Zynq-7010, ±80° field of view, 0.5–3 m, 29 frames/s. [PubMed](https://pubmed.ncbi.nlm.nih.gov/32746193/), [IEEE](https://ieeexplore.ieee.org/iel7/58/9363464/09126862.pdf). Companion imaging-method paper: [d-nb.info PDF](https://d-nb.info/1214848524/34). **Closest published match to this design; read it before choosing the front end and waveguide.**
+1. Allevato, Kupnik et al. (TU Darmstadt), *Real-Time 3-D Imaging Using an Air-Coupled Ultrasonic Phased-Array*, IEEE TUFFC: 8×8 transceivers at 40 kHz, waveguide to λ/2, Zynq-7010, ±80° field of view, 0.5–3 m, 29 frames/s. [PubMed](https://pubmed.ncbi.nlm.nih.gov/32746193/), [IEEE](https://ieeexplore.ieee.org/iel7/58/9363464/09126862.pdf). Companion imaging paper: [d-nb.info PDF](https://d-nb.info/1214848524/34). **The closest published match to this design.**
 2. eRTIS (University of Antwerp): 1 transmitter + 32 SPH0641LU4H-1 MEMS mics, broadband FM sweep, 3D in-air sonar. [arXiv](https://arxiv.org/pdf/2308.05504)
 3. HiRIS: 1024-channel MEMS microphone array for in-air imaging. [arXiv](https://arxiv.org/html/2402.13110v1)
-4. dylanmsu/Ultrasonic_Phased_Array: open-source Zynq transmit phased array (PS sends a 7-bit phase per transducer to the fabric). Reusable TX logic. [GitHub](https://github.com/dylanmsu/Ultrasonic_Phased_Array)
-5. SonicSurface (16×16 TX array, FPGA, about $200) and Ultraino (64 channels, Arduino Mega): open transmit-only levitation arrays. [SonicSurface](https://www.instructables.com/SonicSurface-Phased-array-for-Levitation-Mid-air-T/), [Ultraino paper](https://doi.org/10.1109/tuffc.2017.2769399)
+4. dylanmsu/Ultrasonic_Phased_Array: open-source Zynq transmit phased array (a 7-bit phase per transducer). Reusable TX logic. [GitHub](https://github.com/dylanmsu/Ultrasonic_Phased_Array)
+5. SonicSurface (16×16 TX array, FPGA) and Ultraino (64 channels, Arduino Mega): open transmit-only levitation arrays. [SonicSurface](https://www.instructables.com/SonicSurface-Phased-array-for-Levitation-Mid-air-T/), [Ultraino paper](https://doi.org/10.1109/tuffc.2017.2769399)

@@ -1,0 +1,28 @@
+* Board-to-board I2C buffer (TCA9517A, I2CB1-3): rise and fall on both sides at 100 kHz.
+*   A side (FPGA): 2.2 k to FPGA_3V3; FPGA pin 5 pF + AXU3EGB trace (6 cm, 4 pF) + ribbon (15 cm, 8 pF) + our trace
+*     (3 cm, 3 pF) + TCA9517A A pin 1.7 pF (IBIS SXA_3p3) = about 22 pF. The TCA9517A pulls A close to 0 V.
+*   B side (panel): 2.2 k to +3V3. ADC_SCL, the worst line: 16 ADCs x 5 pF (datasheet CIN) + 4 TMP1075 x 3 pF + TCA9517A
+*     B pin 2.4 pF (IBIS SXB_3p3) + about 600 mm of trace at 1 pF/cm = about 155 pF. An ADC_SDA line: 4 x 5 pF + 2.4 pF
+*     + 200 mm = about 42 pF. The TCA9517A drives B to its 0.5 V "buffered low" (datasheet), about 0.52 V here.
+* Drivers: switches (open drain), 20 ohm on.
+.param CA=22p CB=155p CBS=42p
+Vctl ctl 0 PULSE(0 1 1u 10n 10n 5u 10u 2)
+* A side: TCA9517A pulls low when ctl high
+RpuA va pa 2.2k
+VA va 0 3.3
+CAa pa 0 {CA}
+SA pa 0 ctl 0 SWOD
+* B side SCL (155 pF) and an SDA line (42 pF): driven to the 0.52 V buffered low
+RpuB vb pb 2.2k
+VB vb 0 3.3
+CBb pb 0 {CB}
+SB pb bl ctl 0 SWOD
+VBL bl 0 0.52
+RpuS vb ps 2.2k
+CBs ps 0 {CBS}
+SS ps bl2 ctl 0 SWOD
+VBL2 bl2 0 0.52
+.model SWOD SW(Ron=20 Roff=1G Vt=0.5 Vh=0.1)
+.tran 0 22u 0 1n
+.save V(pa) V(pb) V(ps)
+.end

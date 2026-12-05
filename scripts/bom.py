@@ -39,7 +39,7 @@ PICKS = {
     "74HCT595D": ("C282339", "Nexperia. The $0.14 C52140404 'HCT' clone lists 2.7-5.5 V supply, i.e. HC-type inputs that "
                              "may not accept 3.3 V logic at 5 V; not worth $2 per board"),
     "BAV99": ("C2500", "Nexperia BAV99,215, JLCPCB Basic (was C68983, extended)"),
-    "TLV320ADC5140": ("C2876368", "TI 4-channel 768 kHz audio ADC, 16 per board (replaces 8 x AD7606C-16 at $58.81)"),
+    "TLV320ADC5140": ("C2876368", "TI 4-channel 768 kHz audio ADC, 16 per board"),
     "SPH0641LU4H-1": ("C2879853", "Knowles PDM mic, stocked by JLCPCB, so it is assembled, not consigned"),
     "TPS54302DDCR": ("C311983", "TI 3 A buck, +5V: pin-compatible with the TPS54202, 3 A for the ADC rail"),
     "TPS61085DGKR": ("C113659", "TI 2 A-switch boost, +6V5 from +5V at 650 kHz; unencrypted TI model SLIM133"),
@@ -54,20 +54,28 @@ PICKS = {
     "TLV75733PDBVR": ("C485517", "TI 1 A LDO, +3V3"),
     "74AHCT1G125": ("C7484", "TI SN74AHCT1G125DBVR"),
     "74LVC2G34": ("C52140488", "Nexperia 74LVC2G34GW, SOT-363"),
+    "SN74LVC8T245PWR": ("C27643", "TI 8-bit dual-supply translator, board-to-board buffer: VCC isolation and Ioff, so "
+                                  "each port is high-impedance when either board is unpowered (any power-up order)"),
+    "TCA9517ADGKR": ("C201698", "TI I2C repeater, board-to-board buffer for the 6 I2C lines: I2C pins high-impedance "
+                                "when unpowered; the A version tolerates targets with weaker pull-downs"),
     "TMP1075DGKR": ("C2864807", "TI I2C temperature sensor, +-1 C, open-drain alert, VSSOP-8 (0.65 mm pitch: easier to "
                                "hand-solder and probe than the TMP102's SOT-563): 4 per board"),
-    "TPS26600PWPR": ("C544399", "TI 60 V eFuse: reverse polarity, over-voltage cut-off, 1.6 A limit, latches off after a fault"),
+    "TPS26600PWPR": ("C544399", "TI 60 V eFuse: reverse polarity, over-voltage cut-off, 1.6 A limit, retries every 0.54 s after an overload"),
     "SS14": ("C2480", "40 V 1 A Schottky, JLCPCB Basic"),
     "SS54": ("C22452", "MDD SS54, 40 V 5 A Schottky in the same SMA package, JLCPCB Basic: the rail clamps D9506, "
                        "D9512, D9513, where its lower forward voltage (about 0.15 V at 0.1 A) keeps a dead rail "
                        "within the LDOs' 0.3 V reverse rating"),
     "SMD1812P200TF16": ("C20812", "2 A hold / 16 V 1812 polyfuse, half the price of the Littelfuse 1812L200/16DR"),
-    "green": ("C12624", "KT-0603G. No green 0603 LED is a Basic part; the Basic red KT-0603R (C2286) would save "
-                        "the $3 fee if the colour does not matter"),
-    "100u 25V": ("C294509", "Lelon VZH101M1HTR-0810, 100 uF 50 V 8x10 electrolytic: the damped VIN/+5V bulk "
+    "green": ("C12624", "KT-0603G InGaN, 210-430 mcd at 5 mA: rail indicator (green = rail up), bright at 0.3-1 mA. "
+                        "No green 0603 LED is a Basic part"),
+    "BZT52C16": ("C173426", "16 V Zener (15.3-17.1 V at 5 mA), SOD-123: VDRV over-voltage clamp D9530 into the LM2731's "
+                            "FB; no 16 V Zener is a Basic part"),
+    "red": ("C2286", "KT-0603R, Basic: across each green rail LED the other way round; lights if the rail is "
+                     "reversed and holds the green LED's reverse voltage to about 2 V (25 mA, 5 V reverse rating)"),
+    "100u 50V": ("C294509", "Lelon VZH101M1HTR-0810, 100 uF 50 V 8x10 electrolytic: the damped VIN/+5V bulk "
                             "(C9501 at the jack, C9550 at the power row, C9551 at the top LDOs); pinned 2026-10-26 "
                             "after the parametric search stopped matching the can size"),
-    "47u 35V": ("C970679", "Lelon RVT1H470M0607, 47 uF 50 V 6.3x7.7 electrolytic, VDRV bulk (pinned 2026-10-26)"),
+    "47u 50V": ("C970679", "Lelon RVT1H470M0607, 47 uF 50 V 6.3x7.7 electrolytic, VDRV bulk (pinned 2026-10-26)"),
     "600R@100MHz 0603": ("C1002", "Sunlord GZ1608D601TF, JLCPCB Basic; filters the 3V3_MIC rail (mics draw ~10 mA)"),
     "10u Isat>=8A": ("C408487", "Sunlord MWSA1004S-100MT, 10 uH (TI reference value), Irms 7.8 A, Isat 8.5 A: "
                                 "above the TPS54302's 6 A maximum high-side current limit (+5V buck)"),
@@ -81,40 +89,33 @@ PICKS = {
                                        "(one 16 mJ pulse, 320 W for microseconds; an alloy element takes it, a "
                                        "thick film may not)"),
     "TX power (shunt)": ("C492401", "1x2 2.54 mm pin header (add a 2.54 mm jumper shunt)"),
-    "EX_IO1 (AXU3EGB J15)": ("C19193815", "2x20 2.54 mm shrouded box header, 826 in stock"),
-    "EX_IO2 (AXU3EGB J16)": ("C19193815", "2x20 2.54 mm shrouded box header, 826 in stock"),
+    "EX_IO1 (AXU3EGB J46)": ("C19193815", "2x20 2.54 mm shrouded box header, 826 in stock"),
+    "EX_IO2 (AXU3EGB J45)": ("C19193815", "2x20 2.54 mm shrouded box header, 826 in stock"),
+    "mic bus left (DNP)": ("C53200688", "2x4 2.54 mm through-hole pin header, not fitted (mic bus test / expansion)"),
+    "mic bus right (DNP)": ("C53200688", "2x4 2.54 mm through-hole pin header, not fitted (mic bus test / expansion)"),
 }
 # Bought elsewhere and soldered by hand: value -> (source, unit USD, note)
 OFFBOARD = {
     "CUSP-TR80-15-2500-TH": ("Future Electronics (391 in stock, $1.65 at 1, $1.54 at 1,250) or DigiKey "
                              "102-CUSP-TR80-15-2500-TH-ND (236 in stock, $2.88 at 1, $1.77 at 5,000)", 1.65,
                              "Same Sky 40 kHz transceiver, Ø9.8 mm, DNP for JLCPCB (hand-soldered); LCSC C4360724 "
-                             "lists it from $0.95 but has none in stock (2026-10-23). Replaced the CUSA-TR65 ($3.55)"),
+                             "lists it from $0.95 but has none in stock (2026-10-23)"),
 }
 NO_PART = ("TestPoint:", "Jumper:SolderJumper")  # copper only
 
-# Schematic changes made for cost or availability (kept here so the report explains them)
+# Choices made for cost or availability (current state only: replaced parts are not recorded, user 2026-11-28)
 CHANGES = [
-    "Transducer: Same Sky CUSA-TR65 (Ø14 mm, sealed, $3.55 at 100) -> CUSP-TR80-15-2500-TH (Ø9.8 mm, "
-    "not sealed, 105 dB vs 100 dB SPL, 0.2-15 m, 1.6 ms ring-down, $1.65): about $122 less per board.",
-    "ADC: 8 x AD7606C-16 ($58.81 each, $470 per board) → 16 x TI TLV320ADC5140 4-channel audio ADC ($4.01 each, "
-    "about $64 per board). Same simultaneous sampling of all 64 channels, 192 kSPS, more dynamic range; needs a "
-    "+3V3A LDO and the 3 A TPS54302 buck.",
-    "SPH0641LU4H-1 is stocked by JLCPCB (C2879853), so it is assembled instead of consigned.",
-    "BAV99 → Nexperia BAV99,215 C2500, a Basic part (no $3 fee).",
-    "Input protection: TPS26600 eFuse (60 V / -60 V, off above 13.8 V, 1.6 A, latch-off) replaces the SS54 "
-    "diode (0.5 W less heat); the polyfuse stays after it as a back-up.",
-    "Polyfuse 1812L200/16DR → SMD1812P200TF16 (same 2 A hold / 16 V, $0.12 instead of $0.21).",
-    "Ferrite 220 Ω → 600 Ω GZ1608D601TF (Basic); more filtering on 3V3_MIC, which draws only ~10 mA.",
-    "+5V buck divider 100k/13.3k + 75 pF → 75k/10k + 100 pF (5.07 V, same feed-forward zero) and EN divider "
-    "511k/105k → 510k/100k (UVLO ≈ 7.3 V): all Basic parts, 3 fewer extended types.",
-    "VDRV divider 150k/13.3k → 150k/13k (Basic): VDRV 15.4 V instead of 15.1 V, within the UCC27524 range.",
-    "Inductor footprints follow the chosen parts: Sunlord SWPA6045S for L3/L4/L6, Bourns SRN8040 for L2; L1 "
-    "Sunlord MWSA1004S (MWSA1004S-100MT, Isat 8.5 A, above the TPS54302's 6 A maximum current limit).",
-    "One 0805 10 µF X7R moved to 1206 to share the part already used on 11 other lines.",
-    "Mic bypass 100 nF C0G moved from 0805 to 1206: JLCPCB stocks no 100 nF C0G in 0805.",
-    "Ceramic capacitors that only need X5R/X7R share one Basic part where the voltage allows "
-    "(e.g. all 303 × 100 nF are CC0603KRX7R9BB104, 50 V).",
+    "Transducer: Same Sky CUSP-TR80-15-2500-TH (Ø9.8 mm, $1.65, 105 dB SPL at 10 V / 30 cm, 0.2-15 m, 1.6 ms "
+    "ring-down), bought separately and hand-soldered; it is the largest single cost.",
+    "ADCs: 16 x TI TLV320ADC5140 4-channel audio ADCs (about $3.30 each) sample all 64 channels at once at 192 kSPS.",
+    "SPH0641LU4H-1 is stocked by JLCPCB (C2879853), so it is assembled, not consigned.",
+    "Basic parts wherever one fits (no $3 fee): BAV99 (Nexperia C2500), the SS54 clamps, the red indicator LEDs, "
+    "the indicator resistors (1206: 2k, 4.7k, 10k) and divider values where one sets the voltage (e.g. +5V 75k / 10k, "
+    "VDRV 150k / 13k).",
+    "Polyfuse SMD1812P200TF16 (2 A hold / 16 V, $0.12) as the back-up behind the TPS26600 eFuse.",
+    "Mic bypass 100 nF C0G in 1206: JLCPCB stocks no 100 nF C0G in 0805.",
+    "Ceramic capacitors that only need X5R/X7R share one part where the voltage allows "
+    "(e.g. every 100 nF is CC0603KRX7R9BB104, 50 V).",
 ]
 
 DIELECTRIC_RANK = {"C0G": 3, "NP0": 3, "X7R": 2, "X5R": 1}
@@ -293,7 +294,7 @@ def main():
     rows_big += [(b["value"], b["qty"], b["qty"] * u) for b, _, u, _ in offboard]
     for name, q, c in sorted(rows_big, key=lambda t: -t[2]):
         md.append(f"| {name} | {q} | {c:,.2f} | {100 * c / total:.0f} % |")
-    md += ["", "## Optimizations made (2026-10-22)", ""] + [f"- {c}" for c in CHANGES]
+    md += ["", "## Cost and sourcing choices", ""] + [f"- {c}" for c in CHANGES]
     md += ["", "## Assembled parts", "",
            "| Qty | Value | LCSC | MPN | Maker | Type | Unit USD | Line USD | Stock | Note |",
            "|---:|---|---|---|---|---|---:|---:|---:|---|"]

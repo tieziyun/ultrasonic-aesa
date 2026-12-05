@@ -600,12 +600,15 @@ def mic_clock_si():
     d = read_raw(HERE / "mic_clock_si.raw")
     t = d["time"]
     labels = ["4 mics on one output, 33 Ω (previous)", "4 mics on one output, 47 Ω",
-              "one output per mic pair, 47 Ω (design)"]
+              "one output per mic pair, 47 Ω (design)", "design + mic bus header past the pair (A, C)",
+              "design + header 30 mm before the pair (B, D)", "as before, logic-analyser probe on the header"]
     vil, vih = 0.99, 2.31
-    fig, axs = plt.subplots(1, 3, figsize=(12, 4.2), sharey=True)
+    fig, axs = plt.subplots(2, 3, figsize=(12, 8), sharey=True)
+    axs = axs.flatten()
     checks, worst = [], {}
     for mode, ((i0, i1), lab, ax) in enumerate(zip(steps(t), labels, axs)):
-        design = mode == 2
+        design = mode >= 2
+        probe = mode == 5      # a probe is temporary: shown for information, no limits
         for n in (("V(m1)", "V(m2)") if design else ("V(m1)", "V(m2)", "V(m3)", "V(m4)")):
             ts, vs = t[i0:i1], d[n][i0:i1]
             w = [(x, v) for x, v in zip(ts, vs) if 340e-9 < x < 385e-9]   # one rising edge
@@ -622,10 +625,10 @@ def mic_clock_si():
             edge = (th - tl) * 1e9
             worst[mode] = max(worst.get(mode, 0), edge)
             checks.append(Check(f"{lab}: {mic}, edge time from 0.3 to 0.7 VDD", edge, "ns",
-                                hi=1.5 if design else None,
+                                hi=1.5 if design and not probe else None,
                                 why="datasheet: edges ≤ 3 ns (10–90 %), i.e. ≤ 1.5 ns between the thresholds"
                                 if design else ""))
-            if design:
+            if design and not probe:
                 checks += [Check(f"{lab}: {mic}, overshoot", max(vs), "V", hi=3.6, why="mic input rated 3.6 V"),
                            Check(f"{lab}: {mic}, undershoot", min(vs), "V", lo=-0.3, why="mic input rated −0.3 V"),
                            Check(f"{lab}: {mic}, threshold crossings (4 expected)", cr, "", 4, 4,
@@ -634,26 +637,14 @@ def mic_clock_si():
         ax.axhspan(vil, vih, color=GREY, alpha=0.15, label="undecided zone (0.3–0.7 VDD)")
         ax.set_title(lab, fontsize=9)
         ax.set_xlim(340, 372)
-        finish(ax, "time (ns)", "clock voltage at the mic (V)" if mode == 0 else None, legend=mode == 0)
+        finish(ax, "time (ns)", "clock voltage at the mic (V)" if mode % 3 == 0 else None, legend=mode == 0)
     answer = (f"Only with one clock output per mic pair. With one output feeding all four mics of a side, the mics "
               f"nearest the buffer see a staircase edge ({worst[0]:.1f} ns between the logic thresholds at 33 Ω, "
               f"{worst[1]:.1f} ns at 47 Ω; the mic allows about 1.5 ns, i.e. 3 ns edges): the reflection from the "
               f"far end arrives late. With one output per pair, 47 Ω, every mic sees a clean edge "
-              f"({worst[2]:.1f} ns at worst) with no overshoot.")
-    return checks, fig, answer
-
-
-def clock_si_in():
-    labels = ["nothing", "series 47 Ω", "100 Ω + 47 pF to GND (fitted only as a fallback)", "100 Ω + 100 pF to GND"]
-    rows, fig = clock_steps("clock_si_in", labels, "V(hin)")
-    checks = []
-    for lab, vmax, vmin, cr in rows:
-        fb = "fallback" in lab
-        checks += [Check(f"{lab}: overshoot", vmax, "V", hi=3.6 if fb else None),
-                   Check(f"{lab}: undershoot", vmin, "V", lo=-0.3 if fb else None)]
-    fb = rows[2]
-    answer = (f"If the FPGA ever has to stay at DRIVE 8, the unfitted 100 Ω + 47 pF parts on the header sheet clean "
-              f"the clock up ({fb[1]:.2f} V / {fb[2]:+.2f} V). A series resistor at our end does not help much.")
+              f"({worst[2]:.1f} ns at worst) with no overshoot. The unfitted mic bus headers keep it clean: "
+              f"{worst[3]:.1f} ns with the header past the pair, {worst[4]:.1f} ns with it 30 mm before; a "
+              f"logic-analyser probe on the header gives {worst[5]:.1f} ns while it is clipped on.")
     return checks, fig, answer
 
 
@@ -693,8 +684,9 @@ PSP_ASSUMPTIONS = [
     "saturation is modelled: in normal running and overload the peak currents are checked against the guaranteed "
     "saturation ratings instead; in output shorts the inductors go past them (see the plan, section 6).",
     "SS14 Schottky: onsemi MBRS140 parameters (1 A / 40 V class). SS54 Schottky (the rail clamps D9506, D9512, "
-    "D9513): fitted to the MDD datasheet, 0.17 V at 0.1 A and 0.30 V at 1 A typical, 0.55 V at 5 A maximum. Green "
-    "LEDs: generic 2.0 V diode. All as inline .MODEL lines, which PSpice for TI accepts (isAllowed in its run report).",
+    "D9513): fitted to the MDD datasheet, 0.17 V at 0.1 A and 0.30 V at 1 A typical, 0.55 V at 5 A maximum. LEDs: "
+    "KT-0603G green (2.55 V at 1 mA) and KT-0603R red (1.75 V at 1 mA); BZT52C16 Zener 16 V at 5 mA, soft knee. All "
+    "as inline .MODEL lines, which PSpice for TI accepts (isAllowed in its run report).",
     "Bridged solder jumpers and the fitted J9502 shunt are 1 mΩ, the polyfuse 0.1 Ω (no trip), the ferrite its "
     "0.45 Ω DC resistance.",
     "Loads are the power budget's worst case (docs/power_budget.md) as resistors; load steps are current "
@@ -715,6 +707,375 @@ TPS7A84_NOTE = (
     "conditions on the pins do not set the TPS7A84 model's internal soft-start state.")
 
 # ---- descriptions --------------------------------------------------------------------------------
+# ---- board-to-board buffers (isolation sheet) --------------------------------------------------------------------
+def _edges(t, v, i0, i1, after, lo=1.2, hi=1.8):
+    """Threshold crossings with hysteresis (false edges show up as extra crossings)."""
+    cr, st = 0, None
+    for k in range(i0, i1):
+        if t[k] < after:
+            continue
+        x = v[k]
+        st = x > (lo + hi) / 2 if st is None else st
+        if (x > hi and not st) or (x < lo and st):
+            st, cr = not st, cr + 1
+    return cr
+
+
+def _cross(t, v, i0, i1, after, level):
+    return next((t[k] for k in range(i0, i1) if t[k] > after and v[k] > level), None)
+
+
+def _iso_plot(d, t, cases, node, ylabel, lim_hi, lim_lo, xlim):
+    fig, ax = plt.subplots(figsize=(9.5, 4.8))
+    for (i0, i1), lab in zip(steps(t), cases):
+        ax.plot([x * 1e9 for x in t[i0:i1]], d[node][i0:i1], lw=0.9, label=lab)
+    ax.axhline(1.5, color=GREY, ls=":", label="switching point")
+    ax.axhspan(lim_hi, 8, color=RED, alpha=0.1)
+    ax.axhspan(-4, lim_lo, color=RED, alpha=0.1, label="outside the ratings")
+    ax.set_ylim(-3.6, 7)
+    ax.set_xlim(*xlim)
+    finish(ax, "time (ns)", ylabel)
+    return fig
+
+
+def iso_sdout():
+    """ADC data through the board-to-board buffer (B to A) and the ribbon to the FPGA."""
+    run_ltspice(HERE / "iso_sdout.cir")
+    d = read_raw(HERE / "iso_sdout.raw")
+    t = d["time"]
+    cases = ["no series R, fast buffer", "33 Ω, fast", "68 Ω, fast", "100 Ω, fast (design)", "100 Ω, typical (design)",
+             "100 Ω, slow (design)"]
+    rows = []
+    for (i0, i1), lab in zip(steps(t), cases):
+        v = [d["V(fin)"][k] for k in range(i0, i1) if t[k] > 15e-9]
+        want = _edges(t, d["V(bin)"], i0, i1, 15e-9)
+        got = _edges(t, d["V(fin)"], i0, i1, 15e-9)
+        tb = _cross(t, d["V(bin)"], i0, i1, 15e-9, 1.5)
+        tf = _cross(t, d["V(fin)"], i0, i1, 15e-9, 1.5)
+        rows.append((lab, max(v), min(v), got, want, (tf - tb) * 1e9 if tf and tb else None))
+    checks = []
+    for lab, vmax, vmin, got, want, dl in rows:
+        design = "design" in lab
+        checks += [Check(f"{lab}: highest at the FPGA pin", vmax, "V", hi=3.6 if design else None,
+                         why="FPGA HD bank: VCCO + 0.55 V absolute; 3.6 V kept as margin" if design else ""),
+                   Check(f"{lab}: lowest at the FPGA pin", vmin, "V", lo=-0.3 if design else None,
+                         why="FPGA: −0.55 V absolute" if design else ""),
+                   Check(f"{lab}: edges at the FPGA (as many as sent: {want})", float(got), "",
+                         float(want) if design else None, float(want) if design else None,
+                         why="an extra crossing would be read as an extra bit" if design else "")]
+    slow = rows[5][5]
+    # BCLK out of the FPGA to the ADC, SDOUT back: ribbon + AXU3EGB trace 1.1 ns, 74LVC2G34 4.2 ns max, our trace
+    # 1 ns, ADC BCLK-to-SDOUT 18 ns max, ADC to buffer about 1.5 ns, buffer 6.1 ns max (datasheet, VCCA = VCCB = 3.3 V),
+    # buffer to FPGA pin: simulated (slow corner)
+    total = 1.1 + 4.2 + 1.0 + 18.0 + 1.5 + 6.1 + (slow or 0)
+    margin = 1e9 / 18.432e6 - total
+    checks += [Check("Round trip FPGA BCLK pin → ADC → SDOUT at the FPGA pin, worst case", total, "ns",
+                     why="datasheet maximums, plus the simulated flight from the buffer (slow corner)"),
+               Check("Left for the FPGA's own input delay and setup (one BCLK = 54.25 ns)", margin, "ns", lo=10.0,
+                     why="the FPGA latches SDOUT one BCLK after the ADC launches it (TX_EDGE = 1)")]
+    fig = _iso_plot(d, t, cases, "V(fin)", "voltage at the FPGA pin (V)", 3.85, -0.55, (10, 200))
+    nr, d100 = rows[0], rows[3]
+    answer = (f"Only with a series resistor at the buffer's output. Without one, its 8 Ω, sub-nanosecond output rings "
+              f"on the ribbon to {nr[1]:.1f} V / {nr[2]:.1f} V at the FPGA pin, far outside its ratings, with "
+              f"{nr[3]} edges for {nr[4]}. With the design's **100 Ω** the worst (fast) buffer arrives at "
+              f"{d100[1]:.2f} V / {d100[2]:+.2f} V with clean edges, and the data still reaches the FPGA with "
+              f"**{margin:.0f} ns** to spare in its 54 ns window.")
+    return checks, fig, answer
+
+
+def iso_sdi():
+    """TX data through the board-to-board buffer (A to B) to the farthest 74HCT595."""
+    run_ltspice(HERE / "iso_sdi.cir")
+    d = read_raw(HERE / "iso_sdi.raw")
+    t = d["time"]
+    cases = ["no series R, fast buffer", "33 Ω, fast", "47 Ω, fast (design)", "68 Ω, fast", "47 Ω, slow (design)"]
+    rows = []
+    for (i0, i1), lab in zip(steps(t), cases):
+        v = [d["V(l)"][k] for k in range(i0, i1) if t[k] > 15e-9]
+        want = _edges(t, d["V(ain)"], i0, i1, 15e-9)
+        got = _edges(t, d["V(l)"], i0, i1, 15e-9, 0.8, 2.0)          # 74HCT595 input thresholds
+        ta = _cross(t, d["V(ain)"], i0, i1, 15e-9, 1.5)
+        tl = _cross(t, d["V(l)"], i0, i1, 15e-9, 1.5)
+        rows.append((lab, max(v), min(v), got, want, (tl - ta) * 1e9 if tl and ta else None))
+    checks = []
+    for lab, vmax, vmin, got, want, dl in rows:
+        design = "design" in lab
+        checks += [Check(f"{lab}: highest at the 595 input", vmax, "V", hi=3.6 if design else None,
+                         why="74HCT595 at 5 V: VCC + 0.5 V absolute; 3.6 V kept as margin" if design else ""),
+                   Check(f"{lab}: lowest at the 595 input", vmin, "V", lo=-0.3 if design else None,
+                         why="74HCT595: −0.5 V absolute" if design else ""),
+                   Check(f"{lab}: edges at the 595 (as many as sent: {want})", float(got), "",
+                         float(want) if design else None, float(want) if design else None)]
+    # SDI changes on the falling edge of TX_SCK, 50 ns before the rising edge that shifts it in. SCK takes the same
+    # ribbon and a similar trace through a 74LVC2G34 (1.4-4.2 ns); SDI through the buffer (0.8-6.3 ns, datasheet).
+    fast, slow = rows[2][5] or 0, rows[4][5] or 0
+    setup = 50.0 - ((6.3 + slow) - (1.4 + fast))
+    hold = 50.0 + ((0.8 + fast) - (4.2 + slow))
+    checks += [Check("Set-up time at the 595 (SDI on the falling SCK edge), worst case", setup, "ns", lo=24.0,
+                     why="74HCT595 needs 16 ns at 25 °C, 24 ns at 125 °C (datasheet)"),
+               Check("Hold time at the 595, worst case", hold, "ns", lo=3.0, why="74HCT595 needs 3 ns (datasheet)")]
+    fig = _iso_plot(d, t, cases, "V(l)", "voltage at the farthest 595 input (V)", 5.5, -0.5, (10, 330))
+    nr, d47 = rows[0], rows[2]
+    answer = (f"Only with a series resistor. Without one the buffer rings on the 250 mm trace to {nr[1]:.1f} V / "
+              f"{nr[2]:.1f} V with {nr[3]} edges for {nr[4]}. With the design's **47 Ω** it arrives at "
+              f"{d47[1]:.2f} V / {d47[2]:+.2f} V, clean, and the 595 gets {setup:.0f} ns of set-up (needs 24) and "
+              f"{hold:.0f} ns of hold (needs 3) when SDI changes on the falling edge of TX_SCK.")
+    return checks, fig, answer
+
+
+def iso_i2c():
+    """I2C rise times on both sides of a TCA9517A."""
+    run_ltspice(HERE / "iso_i2c.cir")
+    d = read_raw(HERE / "iso_i2c.raw")
+    t = d["time"]
+
+    def rise(n):   # 30 % to 70 % of 3.3 V on the first release at 6 us (I2C spec definition)
+        t1 = _cross(t, d[n], 0, len(t), 6e-6, 0.3 * 3.3)
+        t2 = _cross(t, d[n], 0, len(t), 6e-6, 0.7 * 3.3)
+        return (t2 - t1) * 1e9 if t1 and t2 else None
+
+    def low(n):
+        return min(d[n][k] for k in range(len(t)) if 3e-6 < t[k] < 5.9e-6)
+
+    ra, rb, rs = rise("V(pa)"), rise("V(pb)"), rise("V(ps)")
+    checks = [Check("FPGA side (A): rise time 30-70 %", ra, "ns", hi=1000, why="100 kHz Standard mode: 1000 ns"),
+              Check("Panel side (B), ADC_SCL with 20 chips: rise time 30-70 %", rb, "ns", hi=1000,
+                    why="100 kHz: 1000 ns (400 kHz would need 300 ns)"),
+              Check("Panel side (B), an ADC_SDA line: rise time 30-70 %", rs, "ns", hi=1000),
+              Check("FPGA side (A): low level", low("V(pa)"), "V", hi=0.4, why="I2C: 0.4 V at 3 mA"),
+              Check("Panel side (B): low level (TCA9517A 'buffered low')", low("V(pb)"), "V", hi=0.7,
+                    why="the ADCs and TMP1075 read below 0.99 V (0.3 x 3.3 V) as low; 0.3 V margin")]
+    fig, ax = plt.subplots(figsize=(9.5, 4.8))
+    for n, lab in (("V(pa)", "FPGA side (A), about 22 pF"), ("V(pb)", "panel side (B), ADC_SCL, about 155 pF"),
+                   ("V(ps)", "panel side (B), an ADC_SDA line, about 42 pF")):
+        ax.plot([x * 1e6 for x in t], d[n], lw=1.0, label=lab)
+    ax.axhline(0.99, color=GREY, ls=":", label="panel chips read low below 0.99 V")
+    finish(ax, "time (µs)", "I2C line (V)")
+    answer = (f"Yes. At 100 kHz both sides rise well inside the 1000 ns allowed: {ra:.0f} ns on the FPGA side, "
+              f"{rb:.0f} ns on ADC_SCL with all 20 chips, {rs:.0f} ns on an ADC_SDA line. The TCA9517A's panel-side low "
+              f"({low('V(pb)'):.2f} V) stays below the 0.99 V the chips need. 400 kHz would not work on ADC_SCL "
+              f"(it needs 300 ns).")
+    return checks, fig, answer
+
+
+# ---- front waveguide (textbook duct acoustics, sim/waveguide.py) -----------------------------------------
+WG = dict(p_out=4.1, theta=55.0, r_bend=15.0, d_bend=4.5)   # the recommended design (docs/waveguide.md)
+MIC_DUCT_L = 145.0     # mm, mic hole in the board to an outlet beside the 8 x 8 outlets (55° lean, 15 mm bends)
+
+
+def wg_ducts():
+    import numpy as np
+    import waveguide as W
+    f = np.array([W.F0])
+    db = lambda x: 10 * math.log10(x)  # noqa: E731
+    d = W.Design(**WG)
+    tr = d.travels()
+    segs = [d.segments(t) for t in tr]
+    i_c, i_m = int(np.argmax(tr)), int(np.argmin(tr))
+    cell = d.p_out ** 2
+    t_arr = {a: np.array([W.transmission(f, s, W.load_array(cell, a))[0] for s in segs]) for a in (0, 45, 60, 75)}
+    loss_c, loss_m = -db(t_arr[0][i_c]), -db(t_arr[0][i_m])
+    zc = W.RHO * W.C20 / (d.s_out ** 2 * 1e-6)
+    r_single = abs((W.load_single(f, d.s_out ** 2)[0] - zc) / (W.load_single(f, d.s_out ** 2)[0] + zc))
+    r_array = abs((W.load_array(cell) - zc) / (W.load_array(cell) + zc))
+    tap = segs[i_m][:31]
+    A, B, C, D = W.abcd(f, tap)
+    z2, z1 = W.RHO * W.C20 / (tap[-1].area * 1e-6), W.RHO * W.C20 / (tap[0].area * 1e-6)
+    zin = (A * z2 + B) / (C * z2 + D)
+    r_taper = float(abs((zin - z1) / (zin + z1))[0])
+    vel = np.array([W.radiated_vs_free(f, s, W.load_array(cell))[0] for s in segs])
+    lens = np.array([d.length(t) for t in tr])
+    spread_mm = lens.max() - lens.min()
+    lam = W.C20 / W.F0 * 1e3
+    drift = spread_mm / lam * 360 * 0.5 / 293.15
+    g_wg, g_bare = W.gain_db_waveguide(d.p_out), W.gain_db_bare()
+    echo = 2 * (g_wg - g_bare) + 2 * db(t_arr[0].mean())
+    size, rect = d.max_bend_size()
+    cut = W.cutoff_mm(41e3, 0.0, square=rect)
+    k = 2 * math.pi * W.F0 / W.C20
+    onaxis = -db(float(W.transmission(f, segs[i_c], W.load_single(f, d.s_out ** 2))[0])) + \
+        10 * math.log10(float(W.q_piston(W.KA_ELEMENT)[0]) / float(W.q_piston(k * d.s_out / math.sqrt(math.pi) / 1e3)[0]))
+    checks = [
+        Check("Corner duct (longest): loss one way, all 64 firing", loss_c, "dB", hi=6.0,
+              why=f"wall friction {d.wall_loss_db(tr[i_c]):.2f} dB, the rest reflections; requirement 3.1.6"),
+        Check("Centre duct (shortest): loss one way", loss_m, "dB", hi=6.0,
+              why=f"wall friction {d.wall_loss_db(tr[i_m]):.2f} dB"),
+        Check("All 64 ducts, beam straight ahead: average loss", -db(t_arr[0].mean()), "dB", hi=6.0),
+        Check("Beam steered 45°: average loss", -db(t_arr[45].mean()), "dB", hi=6.0),
+        Check("Beam steered 60°: average loss", -db(t_arr[60].mean()), "dB", hi=6.0),
+        Check("Beam steered 75°: average loss", -db(t_arr[75].mean()), "dB", hi=6.0,
+              why="the face matches the air less well at grazing angles"),
+        Check("Largest duct size in the bends", size, "mm", hi=cut,
+              why=f"{'longer side, rectangular' if rect else 'round diameter'}: one sound mode only below "
+                  f"{cut:.2f} mm at 41 kHz, 0 °C, so the bends only delay the wave"),
+        Check("Narrowest duct dimension (mid-height, where the ducts lean most)", d.min_bend_size(), "mm", lo=2.0,
+              why="stays open when printed (0.4 mm nozzle or resin) and adds little friction"),
+        Check("Taper 9.8 → 4.5 mm over 15 mm: reflection", 20 * math.log10(r_taper), "dB", hi=-20.0,
+              why=f"|R| = {r_taper:.3f}: the inlet hardly notices the narrowing"),
+        Check("Outlet reflection, one duct alone", r_single, "", why="|R|; Rutsch measured 0.55 on a 3.4 mm outlet"),
+        Check("Outlet reflection, all 64 firing together", r_array, "",
+              why=f"|R|: the {d.s_out:.1f} mm square outlets fill {d.s_out ** 2 / cell * 100:.0f} % of the face"),
+        Check("Waveguide height above the cans", d.height, "mm"),
+        Check("Corner duct length", lens.max(), "mm"),
+        Check("Centre duct length", lens.min(), "mm"),
+        Check("Delay difference corner − centre", spread_mm / W.C20 * 1e3, "µs",
+              why=f"{spread_mm:.1f} mm; the FPGA subtracts each duct's delay (option B)"),
+        Check("That difference's phase drift", drift, "°/°C", why="corrected from TEMP4 as delay = length / c(T)"),
+        Check("Output spread between the 64 ducts", db(vel.max() / vel.min()), "dB",
+              why="unequal lengths sit differently on the outlet's small reflection; calibrated out on receive"),
+        Check("One duct on its own, on axis, against the bare transducer", onaxis, "dB",
+              why=f"what a bench test of one duct shows; the same model gives {W.rutsch_like():.1f} dB for "
+                  "Rutsch's 80 mm duct, published about 10 dB"),
+        Check("Beam width (−3 dB), waveguide", W.hpbw_deg(N := 8 * d.p_out), "°",
+              why=f"face {N:.1f} mm wide; the bare panel's 160 mm gives {W.hpbw_deg(160):.1f}° but with ghosts"),
+        Check("Array gain one way: waveguide − bare panel", g_wg - g_bare, "dB",
+              why="a smaller face makes a wider beam; physics, not friction"),
+        Check("Echo from a small target: waveguide − bare panel", echo, "dB",
+              why="two-way: gain on transmit and receive, plus friction both ways"),
+        Check("Reach for a target the bare panel sees at 5 m", W.reach(5, echo), "m",
+              why=f"1/r⁴ spreading and {W.AIR_DB_M} dB/m air absorption; at 2 m: {W.reach(2, echo):.2f} m"),
+        Check("Beam width steered 45° / 60° / 75°", W.hpbw_deg(8 * d.p_out) / math.cos(math.radians(60)), "°",
+              why=f"value at 60°; {W.hpbw_deg(8 * d.p_out) / math.cos(math.radians(45)):.0f}° at 45°, "
+                  f"{W.hpbw_deg(8 * d.p_out) / math.cos(math.radians(75)):.0f}° at 75° (the face looks narrower)"),
+    ]
+    for mode, snr in W.echo_budgets(echo).items():
+        for tgt in W.TARGETS:
+            checks.append(Check(f"Reach, {mode}: {tgt}", W.reach_m(snr, tgt), "m",
+                                why=f"noise-limited, echo 15 dB above noise; {snr:.0f} dB at 1 m on the reference "
+                                    "reflector. Not counted: clutter, side lobes, the transducer's 15 m rating"))
+    # plots
+    fig, ax = plt.subplots(2, 2, figsize=(12, 8.5))
+    thetas = np.arange(35, 72.5, 2.5)
+    for r in (10, 15, 20, 30):
+        y = []
+        for th in thetas:
+            dd = W.Design(p_out=d.p_out, theta=th, r_bend=r, d_bend=d.d_bend)
+            y.append(-db(W.transmission(f, dd.segments(dd.travels().max()), W.load_array(cell))[0])
+                     if dd.ok and dd.min_bend_size() > 0.8 else np.nan)
+        ax[0, 0].plot(thetas, y, label=f"corner duct, bends r = {r} mm", lw=2.2 if r == WG["r_bend"] else 1.2)
+    y = [-db(W.transmission(f, W.Design(theta=th, r_bend=15).segments(W.Design(theta=th, r_bend=15).travels().min()),
+                            W.load_array(cell))[0]) for th in thetas]
+    ax[0, 0].plot(thetas, y, "k--", label="centre duct, r = 15 mm")
+    ax[0, 0].plot([WG["theta"]], [loss_c], "o", color=RED, ms=9, label="chosen: 55°, r = 15 mm")
+    finish(ax[0, 0], "largest lean of the corner duct (° from straight ahead)", "loss one way (dB)")
+    hh, ll = [], []
+    for th in thetas:
+        dd = W.Design(theta=th, r_bend=15)
+        hh.append(dd.height)
+        ll.append(dd.length(dd.travels().max()))
+    ax[0, 1].plot(thetas, hh, label="waveguide height above the cans")
+    ax[0, 1].plot(thetas, ll, label="corner duct length")
+    ax[0, 1].plot(thetas, [W.Design(theta=th, r_bend=15).min_bend_size() * 20 for th in thetas], ":",
+                  label="narrowest duct dimension × 20")
+    finish(ax[0, 1], "largest lean (°), bends r = 15 mm", "mm")
+    c = (W.N_SIDE - 1) / 2
+    for i in range(W.N_SIDE):
+        x0 = (i - c) * W.PITCH_BOARD
+        x1 = (i - c) * d.p_out
+        z = np.concatenate([[0, d.l_socket + d.l_taper], d.l_socket + d.l_taper + d.zc,
+                            [d.height]])
+        x = np.concatenate([[x0, x0], x0 + (x1 - x0) * d.s, [x1]])
+        ax[1, 0].plot(x, z, color="#1f77b4")
+    ax[1, 0].set_aspect("equal")
+    ax[1, 0].set_title("one row of ducts, seen from the side (centre lines)", fontsize=9)
+    finish(ax[1, 0], "across the panel (mm, 0 = array centre)", "height above the cans (mm)", legend=False)
+    pitches = np.arange(3.8, 7.05, 0.1)
+    ax2 = ax[1, 1].twinx()
+    ax[1, 1].plot(pitches, [W.ghost_free_deg(p) for p in pitches], color="#1f77b4",
+                  label="steering without ghosts (41 kHz, 10 °C)")
+    ech = []
+    for p in pitches:
+        dd = W.Design(p_out=p, theta=55, r_bend=15)
+        tm = np.mean([W.transmission(f, dd.segments(t), W.load_array(p * p))[0] for t in dd.travels()[::7]])
+        ech.append(2 * (W.gain_db_waveguide(p) - g_bare) + 2 * db(tm))
+    ax2.plot(pitches, ech, color=RED, label="echo against the bare panel (dB)")
+    ax[1, 1].axvline(d.p_out, color=GREY, ls=":")
+    ax[1, 1].set_ylabel("± degrees")
+    ax2.set_ylabel("dB", color=RED)
+    ax[1, 1].legend(loc="upper right", fontsize=8)
+    ax2.legend(loc="lower left", fontsize=8)
+    finish(ax[1, 1], "outlet pitch (mm)", None, legend=False)
+    answer = (f"About **{-db(t_arr[0].mean()):.1f} dB one way** on average (corner duct {loss_c:.1f} dB, centre "
+              f"{loss_m:.1f} dB), inside the 6 dB budget, for ducts that lean up to 55° with 15 mm bends, stay "
+              f"4.5 mm round (single-mode) through the bends and end as {d.s_out:.1f} mm squares at a "
+              f"{d.p_out} mm pitch: the waveguide stands {d.height:.0f} mm above the cans. The bigger cost is not "
+              f"friction but the smaller face: {8 * d.p_out:.0f} mm instead of 160 mm makes the beam "
+              f"{W.hpbw_deg(8 * d.p_out):.0f}° wide and an echo {-echo:.0f} dB weaker than the bare panel's "
+              f"(ghost-ridden) main lobe; a target seen at 5 m is then seen to about {W.reach(5, echo):.1f} m.")
+    return checks, fig, answer
+
+
+def wg_mic():
+    import numpy as np
+    import waveguide as W
+    f = np.arange(15e3, 90e3, 25.0)
+    band = (f >= 20e3) & (f <= 80e3)
+    k = int(2000 / 25)
+    L = MIC_DUCT_L
+    cases = [("uniform 3.5 mm", W.uniform(3.5, L), 3.5, 0.0),
+             ("3.5 mm, mouth flared to 5 mm over 15 mm", W.flared(3.5, L, 5.0, 15), 5.0, 0.0),
+             ("uniform 2.5 mm (one mode up to 80 kHz)", W.uniform(2.5, L), 2.5, 0.0),
+             ("uniform 5 mm", W.uniform(5.0, L), 5.0, 0.0),
+             ("3.5 mm + a resistive screen (ρc/S) in the mouth", W.uniform(3.5, L), 3.5, 1.0)]
+    res = {}
+    for name, segs, dm, sc in cases:
+        H = W.mic_duct(f, segs, math.pi * dm ** 2 / 4, screen=sc)
+        p = np.abs(H) ** 2
+        sm = 10 * np.log10(np.convolve(p, np.ones(k) / k, mode="same"))
+        at = lambda fx: float(sm[np.argmin(abs(f - fx))])  # noqa: E731
+        d_db = 20 * np.log10(np.abs(H[band]))
+        res[name] = dict(H=H, sm=sm, avg=10 * math.log10(p[band].mean()), f40=at(40e3), f80=at(80e3),
+                         rip=float(np.percentile(d_db, 95) - np.percentile(d_db, 5)), dm=dm)
+    d = W.Design(**WG)
+    shadow = W.mic_shadow_deg(d)
+    rec = res["uniform 3.5 mm"]
+    fl = res["3.5 mm, mouth flared to 5 mm over 15 mm"]
+    checks = [Check("Without a duct: view toward the array hidden beyond", shadow, "°",
+                    why="the waveguide's outer column of ducts, seen from the mic holes at x = 8.45 / 181.95")]
+    for name, r in res.items():
+        checks += [Check(f"{name}: average change 20–80 kHz", r["avg"], "dB",
+                         why=f"40 kHz {r['f40']:+.1f} dB, 80 kHz {r['f80']:+.1f} dB (2 kHz averages)"),
+                   Check(f"{name}: ripple (5–95 % of the band)", r["rip"], "dB",
+                         why="peaks and dips every 1.2 kHz: the duct's own resonances"),
+                   Check(f"{name}: view at 80 kHz (−6 dB half-angle)", W.mouth_half_angle_deg(r["dm"], 80e3), "°")]
+    checks.append(Check("Recommended (uniform 3.5 mm): loss at 80 kHz", -rec["f80"], "dB", hi=8.0,
+                        why="the top of the mics' band, where friction is highest"))
+    checks.append(Check("Recommended: view at 80 kHz", W.mouth_half_angle_deg(3.5, 80e3), "°", lo=45.0,
+                        why=f"against {shadow:.0f}° toward the array without a duct"))
+    fig, ax = plt.subplots(figsize=(10, 5))
+    for (name, r), col in zip(res.items(), ["#1f77b4", "#ff7f0e", "#2ca02c", "#9467bd", "#8c564b"]):
+        if name.startswith("uniform 3.5") or name.startswith("3.5 mm, mouth"):
+            ax.plot(f / 1e3, 20 * np.log10(np.abs(r["H"])), color=col, lw=0.4, alpha=0.5)
+        ax.plot(f / 1e3, r["sm"], color=col, lw=2, label=f"{name} (2 kHz average)")
+    ax.axvspan(20, 80, color=GREY, alpha=0.08)
+    ax.axhline(0, color="k", lw=0.8)
+    finish(ax, "frequency (kHz)", "at the mic, against no duct (dB)")
+    answer = (f"A {L:.0f} mm duct of 3.5 mm costs the mic about **{-rec['avg']:.0f} dB on average** over 20–80 kHz "
+              f"({rec['f40']:+.1f} dB at 40 kHz, {rec['f80']:+.1f} dB at 80 kHz) and adds a ±{rec['rip'] / 2:.0f} dB "
+              f"ripple every 1.2 kHz (the tube's resonances; calibrated once per mic). In return the mic sees ±"
+              f"{W.mouth_half_angle_deg(3.5, 80e3):.0f}° at 80 kHz from the front face instead of being hidden "
+              f"beyond {shadow:.0f}° toward the array. Flaring the mouth to 5 mm wins back the loss "
+              f"({fl['avg']:+.1f} dB) but narrows the view at 80 kHz to ±{W.mouth_half_angle_deg(5, 80e3):.0f}°.")
+    return checks, fig, answer
+
+
+WG_ASSUMPTIONS = [
+    "Textbook duct acoustics, not a field simulation (`sim/waveguide.py`): plane waves in ducts below the first "
+    "cross-mode cut-off, so bends only delay the wave; ducts as lossy transmission lines in short steps.",
+    "Wall friction: Kirchhoff's formula for smooth walls at 20 °C. FDM layer lines and rough resin add some; the "
+    "test print measures it.",
+    "Outlet: a flanged piston when one duct radiates alone; a plane wave leaving the face (ρc per cell area, "
+    "divided by cos(steer angle)) when all 64 fire as a beam.",
+    "Transducer: a 9.8 mm piston (80° beam) matched to its own inlet; the spread between ducts uses a "
+    "velocity-driven transducer instead.",
+    "Array gain: 4π × face area / λ² for the waveguide (λ/2 outlets), 64 × the element's directivity for the bare "
+    "panel. Ghost (grating) lobes of the bare panel are not counted against it.",
+    "Mic duct: closed at the mic (its port and cavity are tiny), the mouth radiating into a flanged-piston "
+    "impedance; the reference is the same mic in its board hole, both seeing the blocked pressure of a baffle.",
+    "Check of the model: the same formulas give 9.7 dB for Rutsch's published 80 mm duct (measured about 10 dB).",
+]
+
+
 SIMS = {
     "rx_chain": dict(
         fn=rx_chain, files=["rx_chain.cir"], part="Receiver",
@@ -834,17 +1195,72 @@ SIMS = {
         why="The mics need fast clock edges (≤ 3 ns). A series resistor at the buffer only gives clean edges when "
             "the loads sit together at the far end of the trace; mics spread along the trace can see a staircase.",
         setup="A 74LVC2G34 output drives a 61 Ω (0.25 mm) board trace at 3.07 MHz: either all four mics of one "
-              "side, 40 mm apart, 200 mm from the buffer, or one mic pair at the end of a 280 mm trace.",
+              "side, 40 mm apart, 200 mm from the buffer, or one mic pair at the end of a 280 mm trace. The design "
+              "is then repeated with the unfitted mic bus header (J9903/J9904, about 3 pF of pads) 10 mm past the "
+              "pair or 30 mm before it, and with a 10 pF logic-analyser probe clipped on.",
         read="Each mic's clock voltage during one rising edge. The grey band is where the mic can't tell 0 from 1; "
              "the edge must cross it in about 1.5 ns."),
-    "clock_si_in": dict(
-        fn=clock_si_in, files=["clock_si_in.cir"], part="Clocks",
-        title="Clocks from the FPGA: fallback termination",
-        question="If the FPGA had to stay at the stronger DRIVE 8, which resistor/capacitor at our end would clean "
-                 "up the edges?",
-        why="A fallback in case DRIVE 4 is not possible; the parts are on the board but not fitted.",
-        setup="The same path at DRIVE 8 with four options at our buffer input.",
-        read="The clock voltage at our buffer's input for each option."),
+    "iso_sdout": dict(
+        fn=iso_sdout, files=["iso_sdout.cir"], part="Board-to-board",
+        title="ADC data to the FPGA through the board-to-board buffer",
+        question="Does ADC data reach the FPGA cleanly and in time through the SN74LVC8T245 buffer and the ribbon?",
+        why="The buffer (added so either board can be powered alone) drives the ribbon with an 8-15 Ω output and "
+            "edges under 1 ns; without a matched series resistor the edges ring and the FPGA reads extra bits.",
+        setup="ADC SDOUT → 33 Ω → 200 mm trace → buffer (IBIS figures, TI scem494) → series R → 30 mm → 15 cm "
+              "ribbon → AXU3EGB trace → FPGA pin, data toggling at every 18.432 MHz BCLK; series R and the buffer's "
+              "fast / typical / slow corners stepped.",
+        read="The voltage at the FPGA pin for each case. Dotted line: switching point; red bands: outside the ratings."),
+    "iso_sdi": dict(
+        fn=iso_sdi, files=["iso_sdi.cir"], part="Board-to-board",
+        title="TX data to the shift registers through the board-to-board buffer",
+        question="Does TX data reach the farthest 74HCT595 cleanly and with enough set-up and hold time?",
+        why="The buffer's fast output drives our board's traces to the 595s; ringing or skew against TX_SCK would "
+            "shift the wrong bits in.",
+        setup="FPGA (DRIVE 4) → AXU3EGB trace → ribbon → 30 mm → buffer (IBIS figures) → series R → 250 mm → 595 input; "
+              "series R and the buffer's corners stepped. Timing from the datasheets' delays and the simulated flight.",
+        read="The voltage at the farthest 595's data input for each case."),
+    "iso_i2c": dict(
+        fn=iso_i2c, files=["iso_i2c.cir"], part="Board-to-board",
+        title="I2C through the TCA9517A buffers",
+        question="Do the I2C lines rise fast enough on both sides of the TCA9517A, and is its panel-side low read as low?",
+        why="The TCA9517A separates the FPGA's I2C from the panel's; the panel side carries all 20 chips on ADC_SCL and "
+            "has a 0.5 V 'buffered low'.",
+        setup="Both sides with their 2.2 kΩ pull-ups and estimated capacitance (pins from the datasheets and IBIS, "
+              "traces at 1 pF/cm); the buffer as an open-drain switch, to 0 V on the FPGA side and 0.52 V on the panel side.",
+        read="One release of each line from low; the dotted line is the highest voltage the panel chips read as low."),
+    "wg_ducts": dict(
+        fn=wg_ducts, files=["waveguide.py"], part="Waveguide", tool="Python (textbook duct acoustics)",
+        title="Waveguide: which duct shape loses least, and what does it cost?",
+        question="How much sound does the front waveguide lose, which shape and pitch lose least, and what does "
+                 "the smaller face cost the beam?",
+        why="The waveguide gathers the 64 transducers (20 mm apart) into outlets 4.1 mm apart so the beam steers "
+            "without ghosts. Its ducts lose sound by friction and reflections, and the smaller face widens the "
+            "beam. The design has to balance steering range, loss, height and printability.",
+        setup="Every duct follows the corner duct's curve scaled to its own sideways travel (no duct crosses "
+              "another): a straight 3 mm socket, a 15 mm taper from 9.8 to 4.5 mm, then arc - straight lean - arc, "
+              "then a 6 mm straight exit onto the square outlet. Where neighbours crowd it the duct turns "
+              "rectangular, never wider than one sound mode allows. Swept: the corner duct's largest lean, its bend "
+              "radius, and the outlet pitch.",
+        read="Top left: loss one way of the corner (longest) duct against its largest lean, for four bend radii; "
+             "the dashed line is the centre duct. Top right: waveguide height and corner duct length (and the "
+             "narrowest duct dimension, ×20). Bottom left: one row of the chosen design from the side. Bottom "
+             "right: outlet pitch against the steering range without ghosts (blue) and the echo against the bare "
+             "panel (red).",
+        assumptions=WG_ASSUMPTIONS),
+    "wg_mic": dict(
+        fn=wg_mic, files=["waveguide.py"], part="Waveguide", tool="Python (textbook duct acoustics)",
+        title="Waveguide: what would a duct do to a MEMS mic?",
+        question="If each MEMS mic listens through its own duct to the waveguide's front face, how much signal "
+                 "does it lose, and how much view does it gain?",
+        why="Without a duct, the waveguide's body hides part of each mic's view, and its wall sits a few mm from "
+            "the mic hole. A duct to the front face clears the view but filters the mic's 20–80 kHz band.",
+        setup=f"A {MIC_DUCT_L:.0f} mm duct from the mic hole to an outlet beside the 8 × 8 outlets (the same 55° lean "
+              "as the transducer ducts), closed at the mic. Five versions: 3.5 mm, 2.5 mm, 5 mm, 3.5 mm with a "
+              "flared mouth, and 3.5 mm with a damping screen in the mouth.",
+        read="Pressure at the mic against the same mic without a duct, over frequency. Thick lines: averaged over "
+             "2 kHz; thin lines: the fine ripple of the tube's resonances. Shaded: the 20–80 kHz band the mics are "
+             "used for.",
+        assumptions=WG_ASSUMPTIONS),
     "pwr_input": dict(
         fn=lambda: psp_block("pwr_input"), part="Power", tool="PSpice for TI",
         files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
@@ -930,9 +1346,9 @@ SIMS = {
         fn=lambda: psp_block("power_analog"), part="Power", tool="PSpice for TI",
         files=["psp_benches.py", "pspnet.py", "psp_checks.py", "psp_queue.py"],
         title='Power 2: the whole sheet from +5V',
-        question="With +5V rising and both converters and all three LDOs starting together, do the rails keep their polarity and stay within their parts' ratings?",
+        question="With +5V rising and both converters, +5VA and +3V3A starting together, do the rails keep their polarity and stay within their parts' ratings for the first 2.5 ms?",
         why='The −5VA LDO and the op-amps must never see a reversed supply while ±6V5 come up at different speeds.',
-        setup='All of `kicad/power_analog.kicad_sch` (sections 6–8), fed from +5V, at the worst-case loads.',
+        setup="All of `kicad/power_analog.kicad_sch` (sections 6–8), fed from +5V, at the worst-case loads, for the first 2.5 ms. At 2.517 ms, as −6V5 passes −2.9 V and the −5VA LDO turns on, TI's TPS7A3301 model fails to converge every time (a jump inside the model; looser tolerances do not move it), so the run stops just before. The −5VA turn-on and settling, −6V5 settling and +3V3A are proven on their own benches (`pwr_ldo5va`, `pwr_inv6`, `pwr_ldo3v3a`).",
         read='One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.',
         assumptions=PSP_ASSUMPTIONS),
 }

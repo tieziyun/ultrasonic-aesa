@@ -1,0 +1,32 @@
+* Board-to-board buffer, TX data to a shift register (ISO1-3, A to B):
+*   FPGA (DRIVE 4) -> AXU3EGB trace -> ribbon -> our trace -> SN74LVC8T245 A in / B out -> Rs -> trace -> 74HCT595 SER
+* Buffer from TI's IBIS file (scem494, LVC8T245_IO_33): 8.1 ohm / 0.56 ns 20-80 % (fast corner, worst for ringing),
+*   C_comp 7.2 pF max. FPGA LVCMOS33 DRIVE 4: about 80 ohm, 4 ns edges (sim/reports/clock_si_drive.md).
+* Traces: AXU3EGB 50 ohm 0.4 ns; ribbon 100 ohm 0.7 ns; ours 60 ohm at 6.5 ns/m: 30 mm header to buffer, up to 250 mm
+*   buffer to the farthest 595. 74HCT595 DS input about 3.5 pF + via: 4 pF.
+* Data: TX_SDI changes on the falling edge of the 10 MHz TX_SCK, so at most every 100 ns.
+* Cases: series resistor Rs at the buffer's B output and the buffer corner (fast 8.1 ohm / 0.56 ns, slow 19.5 / 1.83 ns):
+*   0-3 fast corner with Rs 0, 33, 47 (design), 68; 4 slow corner with 47.
+.step param case list 0 1 2 3 4
+.param Rs=table(case, 0,0, 1,33, 2,47, 3,68, 4,47)
+.param Rob=table(case, 0,8.1, 1,8.1, 2,8.1, 3,8.1, 4,19.5)
+.param Csb=table(case, 0,1.35p, 1,1.35p, 2,1.35p, 3,1.35p, 4,4.4p)
+Vfpga src 0 PULSE(0 3.3 20n 4n 4n 96n 200n 3)
+Rfp src a 80
+T0 a 0 b 0 Z0=50 Td=0.4n
+T1 b 0 hdr 0 Z0=100 Td=0.7n
+T2 hdr 0 ain 0 Z0=60 Td=0.2n
+Cain ain 0 7.2p
+Bth bx 0 V=3.3*(1+tanh((V(ain)-1.5)*30))/2
+Rsh bx by 300
+Csh by 0 {Csb}
+Ebuf bz 0 by 0 1
+Ro bz y {Rob}
+Rsr y s {Rs+1m}
+Cy y 0 7.2p
+Rpd y 0 100k
+T3 s 0 l 0 Z0=60 Td=1.63n
+Cl l 0 4p
+.tran 0 620n 0 10p
+.save V(l) V(ain) V(y) V(hdr)
+.end

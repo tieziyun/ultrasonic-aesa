@@ -268,7 +268,87 @@
 	)
 	(polyline
 		(pts
-			(xy 127.00 73.66) (xy 236.22 73.66)
+			(xy 127.00 73.66) (xy 134.62 73.66)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "5c7b6b09-155f-535f-93f3-33e749b67ba4")
+	)
+	(polyline
+		(pts
+			(xy 132.12 72.46) (xy 134.62 73.66) (xy 132.12 74.86)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "076df243-4fe9-52ea-b987-9c1665330ab0")
+	)
+	(polyline
+		(pts
+			(xy 134.62 142.24) (xy 127.00 142.24)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "3cb8fdc5-be84-5f2f-876d-1c2aae035f26")
+	)
+	(polyline
+		(pts
+			(xy 129.50 141.04) (xy 127.00 142.24) (xy 129.50 143.44)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "2b345473-bcad-5de2-b614-8fe2ea10371b")
+	)
+	(polyline
+		(pts
+			(xy 134.62 170.18) (xy 127.00 170.18)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "b73ecd7a-6b2a-5ee5-86a1-415fb91cf8db")
+	)
+	(polyline
+		(pts
+			(xy 129.50 168.98) (xy 127.00 170.18) (xy 129.50 171.38)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "3bf4c8d5-f47b-5f21-9cd6-d2188e9b5bd2")
+	)
+	(polyline
+		(pts
+			(xy 134.62 177.80) (xy 127.00 177.80)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "1698ee7e-6e98-5dbf-96d8-8f68d67179b0")
+	)
+	(polyline
+		(pts
+			(xy 129.50 176.60) (xy 127.00 177.80) (xy 129.50 179.00)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "04165a8d-9907-5f55-bb25-b20422df4898")
+	)
+	(polyline
+		(pts
+			(xy 154.94 73.66) (xy 236.22 73.66)
 		)
 		(stroke
 			(width 0.35)
@@ -288,7 +368,7 @@
 	)
 	(text "TX_SDI0-15, TX_EN, /OE, /CLR"
 		(exclude_from_sim no)
-		(at 130.00 71.12 0)
+		(at 157.48 71.12 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -299,7 +379,7 @@
 	)
 	(polyline
 		(pts
-			(xy 127.00 114.30) (xy 157.48 114.30)
+			(xy 127.00 114.30) (xy 172.72 114.30)
 		)
 		(stroke
 			(width 0.35)
@@ -309,7 +389,7 @@
 	)
 	(polyline
 		(pts
-			(xy 154.98 113.10) (xy 157.48 114.30) (xy 154.98 115.50)
+			(xy 170.22 113.10) (xy 172.72 114.30) (xy 170.22 115.50)
 		)
 		(stroke
 			(width 0.35)
@@ -319,7 +399,7 @@
 	)
 	(text "clocks"
 		(exclude_from_sim no)
-		(at 130.00 111.76 0)
+		(at 157.48 111.76 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -330,7 +410,7 @@
 	)
 	(polyline
 		(pts
-			(xy 205.74 109.22) (xy 264.16 109.22) (xy 264.16 86.36)
+			(xy 220.98 109.22) (xy 264.16 109.22) (xy 264.16 86.36)
 		)
 		(stroke
 			(width 0.35)
@@ -350,7 +430,7 @@
 	)
 	(text "SCK, LATCH"
 		(exclude_from_sim no)
-		(at 210.00 106.68 0)
+		(at 223.52 106.68 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -361,7 +441,7 @@
 	)
 	(polyline
 		(pts
-			(xy 205.74 119.38) (xy 264.16 119.38) (xy 264.16 157.48)
+			(xy 220.98 119.38) (xy 264.16 119.38) (xy 264.16 157.48)
 		)
 		(stroke
 			(width 0.35)
@@ -381,7 +461,7 @@
 	)
 	(text "BCLK, FSYNC"
 		(exclude_from_sim no)
-		(at 210.00 124.46 0)
+		(at 223.52 124.46 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -392,7 +472,7 @@
 	)
 	(polyline
 		(pts
-			(xy 200.66 124.46) (xy 200.66 205.74)
+			(xy 215.90 124.46) (xy 215.90 205.74)
 		)
 		(stroke
 			(width 0.35)
@@ -402,7 +482,7 @@
 	)
 	(polyline
 		(pts
-			(xy 199.46 203.24) (xy 200.66 205.74) (xy 201.86 203.24)
+			(xy 214.70 203.24) (xy 215.90 205.74) (xy 217.10 203.24)
 		)
 		(stroke
 			(width 0.35)
@@ -412,7 +492,7 @@
 	)
 	(text "PDM clock"
 		(exclude_from_sim no)
-		(at 202.50 160.00 0)
+		(at 217.50 160.00 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -569,7 +649,7 @@
 	)
 	(polyline
 		(pts
-			(xy 236.22 170.18) (xy 127.00 170.18)
+			(xy 236.22 170.18) (xy 154.94 170.18)
 		)
 		(stroke
 			(width 0.35)
@@ -579,7 +659,7 @@
 	)
 	(polyline
 		(pts
-			(xy 129.50 168.98) (xy 127.00 170.18) (xy 129.50 171.38)
+			(xy 157.44 168.98) (xy 154.94 170.18) (xy 157.44 171.38)
 		)
 		(stroke
 			(width 0.35)
@@ -589,7 +669,7 @@
 	)
 	(text "ADC_SDOUT1-16 (TDM), I2C"
 		(exclude_from_sim no)
-		(at 130.00 167.64 0)
+		(at 157.48 167.64 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -600,7 +680,7 @@
 	)
 	(polyline
 		(pts
-			(xy 157.48 215.90) (xy 106.68 215.90) (xy 106.68 182.88)
+			(xy 172.72 215.90) (xy 149.86 215.90) (xy 149.86 182.88)
 		)
 		(stroke
 			(width 0.35)
@@ -610,7 +690,7 @@
 	)
 	(polyline
 		(pts
-			(xy 105.48 185.38) (xy 106.68 182.88) (xy 107.88 185.38)
+			(xy 148.66 185.38) (xy 149.86 182.88) (xy 151.06 185.38)
 		)
 		(stroke
 			(width 0.35)
@@ -620,7 +700,7 @@
 	)
 	(text "MIC_DATA0-3 (PDM)"
 		(exclude_from_sim no)
-		(at 110.00 213.36 0)
+		(at 151.13 199.39 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -631,7 +711,7 @@
 	)
 	(polyline
 		(pts
-			(xy 157.48 142.24) (xy 127.00 142.24)
+			(xy 172.72 142.24) (xy 154.94 142.24)
 		)
 		(stroke
 			(width 0.35)
@@ -641,7 +721,7 @@
 	)
 	(polyline
 		(pts
-			(xy 129.50 141.04) (xy 127.00 142.24) (xy 129.50 143.44)
+			(xy 157.44 141.04) (xy 154.94 142.24) (xy 157.44 143.44)
 		)
 		(stroke
 			(width 0.35)
@@ -649,9 +729,9 @@
 		)
 		(uuid "960b0a18-629b-5a2c-8903-5e32ad7380fd")
 	)
-	(text "TEMP_SDA, ALERT"
+	(text "TEMP_SDA,"
 		(exclude_from_sim no)
-		(at 129.50 139.70 0)
+		(at 156.21 139.70 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -659,6 +739,17 @@
 			(justify left bottom)
 		)
 		(uuid "fd8dc495-8418-5a59-bf57-2db125df78d5")
+	)
+	(text "ALERT"
+		(exclude_from_sim no)
+		(at 156.21 147.32 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "b7b19ed6-9154-5182-afb7-8e7999a561cc")
 	)
 	(text "16 x 74HCT595 + 32 x UCC27524"
 		(exclude_from_sim no)
@@ -717,7 +808,7 @@
 	)
 	(text "10 x 74LVC2G34, 47 R"
 		(exclude_from_sim no)
-		(at 160.02 114.30 0)
+		(at 175.26 112.40 0)
 		(effects
 			(font
 				(size 1.5 1.5)
@@ -726,9 +817,9 @@
 		)
 		(uuid "8528341b-9623-5b8d-adec-206f0d36d445")
 	)
-	(text "8 x SPH0641 PDM"
+	(text "safe unpowered: not isolated"
 		(exclude_from_sim no)
-		(at 160.02 215.90 0)
+		(at 175.26 117.48 0)
 		(effects
 			(font
 				(size 1.5 1.5)
@@ -737,9 +828,9 @@
 		)
 		(uuid "e2e6690d-4fcd-5e44-bf80-27052f344039")
 	)
-	(text "4 x TMP1075, I2C"
+	(text "8 x SPH0641 PDM"
 		(exclude_from_sim no)
-		(at 160.02 143.51 0)
+		(at 175.26 215.90 0)
 		(effects
 			(font
 				(size 1.5 1.5)
@@ -748,7 +839,18 @@
 		)
 		(uuid "4d2ab882-7e5c-542d-a76d-c26b50a11035")
 	)
-	(text "J1 = AXU3EGB J15"
+	(text "4 x TMP1075, I2C"
+		(exclude_from_sim no)
+		(at 175.26 143.51 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "67b378b1-a5c2-562f-b082-ce266f396ab5")
+	)
+	(text "J1 = AXU3EGB J46"
 		(exclude_from_sim no)
 		(at 88.90 96.52 0)
 		(effects
@@ -757,7 +859,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "67b378b1-a5c2-562f-b082-ce266f396ab5")
+		(uuid "3416d1c9-cc11-50af-b26e-cb9a6513ae09")
 	)
 	(text "(TX, mics)"
 		(exclude_from_sim no)
@@ -768,9 +870,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3416d1c9-cc11-50af-b26e-cb9a6513ae09")
+		(uuid "8e569b11-9ef2-5203-88fe-3a828ab98339")
 	)
-	(text "J2 = AXU3EGB J16"
+	(text "J2 = AXU3EGB J45"
 		(exclude_from_sim no)
 		(at 88.90 106.68 0)
 		(effects
@@ -779,7 +881,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8e569b11-9ef2-5203-88fe-3a828ab98339")
+		(uuid "2f36e497-41bd-5b4d-b8ad-8e1e9d95657f")
 	)
 	(text "(ADCs)"
 		(exclude_from_sim no)
@@ -790,7 +892,150 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "2f36e497-41bd-5b4d-b8ad-8e1e9d95657f")
+		(uuid "c9d4f6be-7d5c-531c-af49-bd9745383520")
+	)
+	(text "3 x LVC8T245"
+		(exclude_from_sim no)
+		(at 135.89 67.31 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "ab1eb261-ebdb-52c1-985b-ddf816220400")
+	)
+	(text "left side:"
+		(exclude_from_sim no)
+		(at 135.89 81.28 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "9a99cdc9-1825-5796-a296-7ed6372512c7")
+	)
+	(text "FPGA_3V3"
+		(exclude_from_sim no)
+		(at 135.89 84.46 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "0831584a-714f-523c-9f69-876b0ef4cd6b")
+	)
+	(text "right side:"
+		(exclude_from_sim no)
+		(at 135.89 90.17 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "402d8144-ed51-5a15-83c3-62b0567f40d0")
+	)
+	(text "panel +3V3"
+		(exclude_from_sim no)
+		(at 135.89 93.35 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "678f98d4-cabd-5621-acb9-06585d524be8")
+	)
+	(text "either board"
+		(exclude_from_sim no)
+		(at 135.89 100.33 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "3bbba289-b4bb-56cd-a26a-93249d469879")
+	)
+	(text "may be off"
+		(exclude_from_sim no)
+		(at 135.89 103.51 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "bebed006-d010-527a-970a-3f5e1d2e55f2")
+	)
+	(text "3 x LVC8T245"
+		(exclude_from_sim no)
+		(at 135.89 128.27 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "7b330c22-7d2a-54a5-93aa-c9686c08a753")
+	)
+	(text "3 x TCA9517A"
+		(exclude_from_sim no)
+		(at 135.89 132.08 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "d903bcfd-7575-53c6-9eec-b4e84197d491")
+	)
+	(text "left side:"
+		(exclude_from_sim no)
+		(at 135.89 152.40 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "0c7ec3d3-9734-5322-9fe9-26de32e84ad3")
+	)
+	(text "FPGA_3V3"
+		(exclude_from_sim no)
+		(at 135.89 155.58 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "dd9d0307-cbb2-51fb-bf6c-1d25e522f23b")
+	)
+	(text "right side:"
+		(exclude_from_sim no)
+		(at 135.89 161.29 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "1333bfda-6e63-55e9-9895-4a5955802039")
+	)
+	(text "panel +3V3"
+		(exclude_from_sim no)
+		(at 135.89 164.47 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "bfaafadb-c54e-5e57-a901-8e43039dd1a7")
 	)
 	(text "Power 1: 12 V jack -> eFuse -> VIN -> +5V buck, VDRV 15 V boost (TX), +3V3, 3V3_MIC."
 		(exclude_from_sim no)
@@ -814,7 +1059,7 @@
 		)
 		(uuid "902f469e-9822-584a-bf20-ce8f05f97b2d")
 	)
-	(text "Every rail: test point, isolation jumper, LED (not on the analog LDOs)."
+	(text "Every rail: test point, isolation jumper, indicator (green LED = up, red = reversed)."
 		(exclude_from_sim no)
 		(at 132.08 236.22 0)
 		(effects
@@ -825,7 +1070,7 @@
 		)
 		(uuid "e421952c-a389-5bca-b6ca-3d8dab07967e")
 	)
-	(text "Click a block to open it. Repeated parts are one sheet each: channel x64, adc x16, tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4."
+	(text "Click a block to open it. Repeated parts are one sheet each: channel x64, adc x16, tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4, iso8_tx x3, iso8_rx x3, i2c_iso x3."
 		(exclude_from_sim no)
 		(at 25.40 273.05 0)
 		(effects
@@ -877,19 +1122,19 @@
 		)
 	)
 	(sheet
-		(at 157.48 104.14)
-		(size 48.26 20.32)
+		(at 134.62 60.96)
+		(size 20.32 45.72)
 		(fields_autoplaced yes)
 		(stroke
 			(width 0.1524)
 			(type solid)
 		)
 		(fill
-			(color 238 238 238 1.0000)
+			(color 255 250 210 1.0000)
 		)
-		(uuid "a66a9929-b3db-5b77-9fc6-8a8088c45b7b")
-		(property "Sheetname" "Clock buffers"
-			(at 157.48 103.43 0)
+		(uuid "5ba24a91-e9b7-527f-be69-3e9d7fa236cc")
+		(property "Sheetname" "Isolation to panel"
+			(at 134.62 60.25 0)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -898,8 +1143,8 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "clocks.kicad_sch"
-			(at 157.48 125.05 0)
+		(property "Sheetfile" "isolation_tx.kicad_sch"
+			(at 134.62 107.27 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -912,6 +1157,86 @@
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
 					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 134.62 121.92)
+		(size 20.32 60.96)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 255 250 210 1.0000)
+		)
+		(uuid "ca56ae5d-86b7-5142-ad93-c0a9758c8b05")
+		(property "Sheetname" "Isolation to FPGA and I2C"
+			(at 134.62 121.21 0)
+			(effects
+				(font
+					(size 1.8 1.8)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "isolation_rx.kicad_sch"
+			(at 134.62 183.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 172.72 104.14)
+		(size 48.26 20.32)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 238 238 238 1.0000)
+		)
+		(uuid "a66a9929-b3db-5b77-9fc6-8a8088c45b7b")
+		(property "Sheetname" "Clock buffers"
+			(at 172.72 103.43 0)
+			(effects
+				(font
+					(size 1.8 1.8)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "clocks.kicad_sch"
+			(at 172.72 125.05 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
+					(page "14")
 				)
 			)
 		)
@@ -951,7 +1276,7 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "14")
+					(page "25")
 				)
 			)
 		)
@@ -991,7 +1316,7 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "35")
+					(page "46")
 				)
 			)
 		)
@@ -1031,13 +1356,13 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "100")
+					(page "111")
 				)
 			)
 		)
 	)
 	(sheet
-		(at 157.48 205.74)
+		(at 172.72 205.74)
 		(size 48.26 20.32)
 		(fields_autoplaced yes)
 		(stroke
@@ -1049,7 +1374,7 @@
 		)
 		(uuid "f773ca19-03bb-5251-9781-0307c4b28445")
 		(property "Sheetname" "MEMS mics"
-			(at 157.48 205.03 0)
+			(at 172.72 205.03 0)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -1059,7 +1384,7 @@
 			)
 		)
 		(property "Sheetfile" "mics.kicad_sch"
-			(at 157.48 226.65 0)
+			(at 172.72 226.65 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1071,13 +1396,13 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "117")
+					(page "128")
 				)
 			)
 		)
 	)
 	(sheet
-		(at 157.48 134.62)
+		(at 172.72 134.62)
 		(size 38.10 15.24)
 		(fields_autoplaced yes)
 		(stroke
@@ -1089,7 +1414,7 @@
 		)
 		(uuid "ac1ff18e-fbac-5083-a190-466dcfcb743d")
 		(property "Sheetname" "Temperature sensors"
-			(at 157.48 133.91 0)
+			(at 172.72 133.91 0)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -1099,7 +1424,7 @@
 			)
 		)
 		(property "Sheetfile" "temps.kicad_sch"
-			(at 157.48 150.45 0)
+			(at 172.72 150.45 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1111,7 +1436,7 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "126")
+					(page "137")
 				)
 			)
 		)
@@ -1151,7 +1476,7 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "131")
+					(page "142")
 				)
 			)
 		)
@@ -1191,7 +1516,7 @@
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd"
-					(page "132")
+					(page "143")
 				)
 			)
 		)

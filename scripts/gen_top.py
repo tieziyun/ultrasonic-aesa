@@ -223,6 +223,36 @@ def cells():
                   ("ALERT", "output", "right", "TEMP_ALERT")]
         temps.append(s)
     g["temps.kicad_sch"] = temps
+
+    # board-to-board buffers (2026-12-04): A = FPGA side (F_ nets at the headers), B = panel side (plain names)
+    iso = []
+    # unused channels: an A-to-B spare's input follows a static FPGA signal (F_ADC_SHDNZ), its output is open;
+    # a B-to-A spare is open on both sides (its B input has the cell's 100 k pull-down)
+    spare_a2b, spare_b2a = [("F_ADC_SHDNZ", None)], [(None, None)]
+    groups8 = [("A2B", [(f"F_TX_SDI{i}", f"TX_SDI{i}") for i in range(0, 8)]),
+               ("A2B", [(f"F_TX_SDI{i}", f"TX_SDI{i}") for i in range(8, 16)]),
+               ("A2B", [(f"F_{n}", n) for n in ("TX_EN_FPGA", "TX_CLR_N", "TX_OE_N", "ADC_SHDNZ")] + spare_a2b * 4),
+               ("B2A", [(f"F_ADC_SDOUT{i}", f"ADC_SDOUT{i}") for i in range(1, 9)]),
+               ("B2A", [(f"F_ADC_SDOUT{i}", f"ADC_SDOUT{i}") for i in range(9, 17)]),
+               ("B2A", [(f"F_MIC_DATA{i}", f"MIC_DATA{i}") for i in range(4)] + [("F_TEMP_ALERT", "TEMP_ALERT")]
+                + spare_b2a * 3)]
+    for j, (d, chans) in enumerate(groups8, start=1):
+        r, c = divmod(j - 1, 3)
+        tx = d == "A2B"   # iso8_tx: FPGA to panel; iso8_rx: panel to FPGA
+        s = Sheet(f"ISO{j}", "iso8_tx.kicad_sch" if tx else "iso8_rx.kicad_sch", 160 + j, 50.8 + 101.6 * c,
+                  50.8 + 45.72 * r, 25.4, 25.4)
+        s.pins = [(f"A{k}", "input" if tx else "output", "left", a) for k, (a, _) in enumerate(chans, start=1)]
+        s.pins += [("OE_N", "input", "left", "ISO_OE_N")]
+        s.pins += [(f"B{k}", "output" if tx else "input", "right", b) for k, (_, b) in enumerate(chans, start=1)]
+        iso.append(s)
+    for j, (l1, l2) in enumerate((("ADC_SCL", "ADC_SDA1"), ("ADC_SDA2", "ADC_SDA3"), ("ADC_SDA4", "TEMP_SDA")),
+                                 start=1):
+        s = Sheet(f"I2CB{j}", "i2c_iso.kicad_sch", 170 + j, 50.8 + 101.6 * (j - 1), 152.4, 25.4, 7.62)
+        s.pins = [("CH1_A", "bidirectional", "left", f"F_{l1}"), ("CH2_A", "bidirectional", "left", f"F_{l2}"),
+                  ("CH1_B", "bidirectional", "right", l1), ("CH2_B", "bidirectional", "right", l2)]
+        iso.append(s)
+    g["isolation_tx.kicad_sch"] = iso[:3]   # ISO1-3: FPGA to panel
+    g["isolation_rx.kicad_sch"] = iso[3:]   # ISO4-6: panel to FPGA; I2CB1-3: I2C both ways
     return g
 
 
@@ -244,6 +274,18 @@ GROUP_INFO = {  # file: (sheet name, paper, title, note)
                         "Temperature sensors. TEMP1 beside the +5V buck, TEMP2 beside the VDRV boost, TEMP3 beside "
                         "the +3V3A LDO, TEMP4 in the array area. All on TEMP_SDA (J2 pin 28) with ADC_SCL; "
                         "A1/A0 give addresses 0x48-0x4B; ALERT (open drain) shared on TEMP_ALERT (J2 pin 29)."),
+    "isolation_tx.kicad_sch": ("Isolation to panel", "A3",
+                               "Board-to-board isolation, to the panel: 3 x SN74LVC8T245",
+                               "Board-to-board isolation, FPGA to panel: TX data and control lines, high-impedance when "
+                               "either board is off. A = FPGA side (F_ nets, FPGA_3V3), B = panel (+3V3). ISO3's spare A "
+                               "inputs follow F_ADC_SHDNZ (the SN74LVC8T245 needs its unused inputs held); spare outputs "
+                               "open. The other half: Isolation to FPGA and I2C."),
+    "isolation_rx.kicad_sch": ("Isolation to FPGA and I2C", "A3",
+                               "Board-to-board isolation, to the FPGA and I2C: 3 x SN74LVC8T245, 3 x TCA9517A",
+                               "Board-to-board isolation, panel to FPGA: ADC data, mic data, TEMP_ALERT (ISO4-6), and the "
+                               "six I2C lines both ways (I2CB1-3). High-impedance when either board is off. ISO6's spare "
+                               "B inputs sit on their 100 k pull-downs; spare outputs open. The clocks bypass these "
+                               "buffers: their 74LVC2G34 tolerate inputs while unpowered."),
     "clocks.kicad_sch": ("Clock buffers", "A3", "Clock buffers: 10 x 74LVC2G34",
                          "Clock buffers. Each FPGA clock enters one or two clk_buf cells; every output "
                          "drives at most 4 loads through 47 R."),
@@ -254,14 +296,19 @@ GROUP_INFO = {  # file: (sheet name, paper, title, note)
 def top_blocks():
     """Sheet symbols on the top page, as the boxes of the block diagram (x, y, w, h)."""
     blue, green, orange, grey = "225 236 255 1.0000", "226 245 226 1.0000", "255 238 214 1.0000", "238 238 238 1.0000"
+    yellow = "255 250 210 1.0000"
     return {
         "headers.kicad_sch": Sheet("FPGA headers J1/J2", "headers.kicad_sch", 99, 86.36, 60.96, 40.64, 121.92, grey),
-        "clocks.kicad_sch": Sheet("Clock buffers", "clocks.kicad_sch", 0, 157.48, 104.14, 48.26, 20.32, grey),
+        "isolation_tx.kicad_sch": Sheet("Isolation to panel", "isolation_tx.kicad_sch", 0, 134.62, 60.96, 20.32,
+                                        45.72, yellow),
+        "isolation_rx.kicad_sch": Sheet("Isolation to FPGA and I2C", "isolation_rx.kicad_sch", 0, 134.62, 121.92,
+                                        20.32, 60.96, yellow),
+        "clocks.kicad_sch": Sheet("Clock buffers", "clocks.kicad_sch", 0, 172.72, 104.14, 48.26, 20.32, grey),
         "tx.kicad_sch": Sheet("TX drive", "tx.kicad_sch", 0, 236.22, 60.96, 55.88, 25.4, orange),
         "array.kicad_sch": Sheet("Transceivers", "array.kicad_sch", 0, 320.04, 60.96, 55.88, 121.92, blue),
         "adcs.kicad_sch": Sheet("ADCs", "adcs.kicad_sch", 0, 236.22, 157.48, 55.88, 25.4, green),
-        "mics.kicad_sch": Sheet("MEMS mics", "mics.kicad_sch", 0, 157.48, 205.74, 48.26, 20.32, grey),
-        "temps.kicad_sch": Sheet("Temperature sensors", "temps.kicad_sch", 0, 157.48, 134.62, 38.1, 15.24, grey),
+        "mics.kicad_sch": Sheet("MEMS mics", "mics.kicad_sch", 0, 172.72, 205.74, 48.26, 20.32, grey),
+        "temps.kicad_sch": Sheet("Temperature sensors", "temps.kicad_sch", 0, 172.72, 134.62, 38.1, 15.24, grey),
         "power.kicad_sch": Sheet("Power 1", "power.kicad_sch", 95, 86.36, 223.52, 40.64, 15.24, grey),
         "power_analog.kicad_sch": Sheet("Power 2 (analog)", "power_analog.kicad_sch", 95, 86.36, 246.38, 40.64,
                                         15.24, grey),
@@ -291,12 +338,18 @@ def top_drawing():
     o.append(arrow([(66.04, 73.66), (86.36, 73.66)], "r1"))
     o.append(arrow([(86.36, 172.72), (66.04, 172.72)], "r2"))
     o.append(text("2 ribbons", 67.5, 70.0, 1.5, "r3"))
+    # Board-to-board isolation: a wall between the headers and the panel. Every line passes it (short arrows
+    # headers <-> wall) except the five clocks, which pass through the gap between its two halves.
+    o.append(arrow([(127.0, 73.66), (134.62, 73.66)], "w1"))
+    o.append(arrow([(134.62, 142.24), (127.0, 142.24)], "w2"))
+    o.append(arrow([(134.62, 170.18), (127.0, 170.18)], "w3"))
+    o.append(arrow([(134.62, 177.8), (127.0, 177.8)], "w4"))
     # TX path
-    o.append(arrow([(127.0, 73.66), (236.22, 73.66)], "tx1", "TX_SDI0-15, TX_EN, /OE, /CLR", (130.0, 71.12)))
-    o.append(arrow([(127.0, 114.3), (157.48, 114.3)], "ck1", "clocks", (130.0, 111.76)))
-    o.append(arrow([(205.74, 109.22), (264.16, 109.22), (264.16, 86.36)], "ck2", "SCK, LATCH", (210.0, 106.68)))
-    o.append(arrow([(205.74, 119.38), (264.16, 119.38), (264.16, 157.48)], "ck3", "BCLK, FSYNC", (210.0, 124.46)))
-    o.append(arrow([(200.66, 124.46), (200.66, 205.74)], "ck4", "PDM clock", (202.5, 160.0)))
+    o.append(arrow([(154.94, 73.66), (236.22, 73.66)], "tx1", "TX_SDI0-15, TX_EN, /OE, /CLR", (157.48, 71.12)))
+    o.append(arrow([(127.0, 114.3), (172.72, 114.3)], "ck1", "clocks", (157.48, 111.76)))
+    o.append(arrow([(220.98, 109.22), (264.16, 109.22), (264.16, 86.36)], "ck2", "SCK, LATCH", (223.52, 106.68)))
+    o.append(arrow([(220.98, 119.38), (264.16, 119.38), (264.16, 157.48)], "ck3", "BCLK, FSYNC", (223.52, 124.46)))
+    o.append(arrow([(215.9, 124.46), (215.9, 205.74)], "ck4", "PDM clock", (217.5, 160.0)))
     o.append(arrow([(292.1, 73.66), (320.04, 73.66)], "dr", "DRV1-64", (294.0, 71.12)))
     o.append(text("0 / 15 V", 294.0, 78.74, 1.5, "dr2"))
     # Acoustic path
@@ -305,24 +358,35 @@ def top_drawing():
     # RX path
     o.append(arrow([(320.04, 170.18), (292.1, 170.18)], "rx", "RX1-64", (294.0, 167.64)))
     o.append(text("echo x22", 294.0, 175.26, 1.5, "rx2"))
-    o.append(arrow([(236.22, 170.18), (127.0, 170.18)], "ad", "ADC_SDOUT1-16 (TDM), I2C", (130.0, 167.64)))
-    o.append(arrow([(157.48, 215.9), (106.68, 215.9), (106.68, 182.88)], "mc", "MIC_DATA0-3 (PDM)", (110.0, 213.36)))
-    o.append(arrow([(157.48, 142.24), (127.0, 142.24)], "tp", "TEMP_SDA, ALERT", (129.5, 139.7)))
+    o.append(arrow([(236.22, 170.18), (154.94, 170.18)], "ad", "ADC_SDOUT1-16 (TDM), I2C", (157.48, 167.64)))
+    o.append(arrow([(172.72, 215.9), (149.86, 215.9), (149.86, 182.88)], "mc", "MIC_DATA0-3 (PDM)", (151.13, 199.39)))
+    o.append(arrow([(172.72, 142.24), (154.94, 142.24)], "tp", "TEMP_SDA,", (156.21, 139.7)))
+    o.append(text("ALERT", 156.21, 147.32, 1.6, "tp2"))
     # (captions sit inside the blocks, which are otherwise empty)
     # Captions under the boxes
     caps = [("16 x 74HCT595 + 32 x UCC27524", 238.76, 71.12), ("4 x enable buffer", 238.76, 74.93),
             ("64 x: T/R diodes, CUSP-TR80,", 322.58, 73.66), ("limiter, x6 amp, 40 kHz band-pass", 322.58, 77.47),
-            ("16 x TLV320ADC5140, 192 kSPS", 238.76, 167.64), ("10 x 74LVC2G34, 47 R", 160.02, 114.3),
-            ("8 x SPH0641 PDM", 160.02, 215.9), ("4 x TMP1075, I2C", 160.02, 143.51), ("J1 = AXU3EGB J15", 88.9, 96.52), ("(TX, mics)", 88.9, 100.33),
-            ("J2 = AXU3EGB J16", 88.9, 106.68), ("(ADCs)", 88.9, 110.49)]
+            ("16 x TLV320ADC5140, 192 kSPS", 238.76, 167.64), ("10 x 74LVC2G34, 47 R", 175.26, 112.4),
+            ("safe unpowered: not isolated", 175.26, 117.48),
+            ("8 x SPH0641 PDM", 175.26, 215.9), ("4 x TMP1075, I2C", 175.26, 143.51), ("J1 = AXU3EGB J46", 88.9, 96.52), ("(TX, mics)", 88.9, 100.33),
+            ("J2 = AXU3EGB J45", 88.9, 106.68), ("(ADCs)", 88.9, 110.49),
+            # inside the wall: which supply each side runs on, so either board can be off
+            ("3 x LVC8T245", 135.89, 67.31),
+            ("left side:", 135.89, 81.28), ("FPGA_3V3", 135.89, 84.46),
+            ("right side:", 135.89, 90.17), ("panel +3V3", 135.89, 93.35),
+            ("either board", 135.89, 100.33), ("may be off", 135.89, 103.51),
+            ("3 x LVC8T245", 135.89, 128.27), ("3 x TCA9517A", 135.89, 132.08),
+            ("left side:", 135.89, 152.4), ("FPGA_3V3", 135.89, 155.58),
+            ("right side:", 135.89, 161.29), ("panel +3V3", 135.89, 164.47)]
     for i, (s, x, y) in enumerate(caps):
         o.append(text(s, x, y, 1.5, f"c{i}"))
     o.append(text("Power 1: 12 V jack -> eFuse -> VIN -> +5V buck, VDRV 15 V boost (TX), +3V3, 3V3_MIC.",
                   132.08, 232.41, 1.6, "p1"))
     o.append(text("Power 2 (analog): +5V -> +-6V5 -> +-5VA (receivers), +3V3A (ADCs).", 132.08, 255.27, 1.6, "p3"))
-    o.append(text("Every rail: test point, isolation jumper, LED (not on the analog LDOs).", 132.08, 236.22, 1.6, "p2"))
+    o.append(text("Every rail: test point, isolation jumper, indicator (green LED = up, red = reversed).", 132.08,
+                  236.22, 1.6, "p2"))
     o.append(text("Click a block to open it. Repeated parts are one sheet each: channel x64, adc x16, "
-                  "tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4.", 25.4, 273.05, 1.6, "h1"))
+                  "tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4, iso8_tx x3, iso8_rx x3, i2c_iso x3.", 25.4, 273.05, 1.6, "h1"))
     return "".join(o)
 
 
@@ -331,7 +395,7 @@ def write_all():
     groups = cells()
     top = top_blocks()
     page = 1
-    order = ["headers.kicad_sch", "clocks.kicad_sch", "tx.kicad_sch", "array.kicad_sch", "adcs.kicad_sch",
+    order = ["headers.kicad_sch", "isolation_tx.kicad_sch", "isolation_rx.kicad_sch", "clocks.kicad_sch", "tx.kicad_sch", "array.kicad_sch", "adcs.kicad_sch",
              "mics.kicad_sch", "temps.kicad_sch", "power.kicad_sch", "power_analog.kicad_sch"]
     for f in order:
         page += 1
