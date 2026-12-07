@@ -839,8 +839,19 @@ def labels(board, groups):
     # front silkscreen is free apart from the transducers: board name and the safety notes go there
     text(board, f"Hybrid 8x8 ultrasonic AESA  rev {REV}  {DATE}", W / 2 - 22, H - EDGE - 2, 1.5, pcbnew.F_SilkS, True)
     text(board, "JLCJLCJLCJLC", W - 38, H - EDGE - 6, 1.0, pcbnew.F_SilkS)  # JLCPCB prints the order number here
-    text(board, "12 V DC only, centre +, 1.5 A min.  Input protected: 8.6-13.2 V, 1.6 A", W / 2 - 22, H - EDGE - 5,
-         1.0, pcbnew.F_SilkS)
+    text(board, "12 V DC regulated, centre +, 2 A.  Input protected: 8.6-13.2 V, trips at 1.7 A", W / 2 - 22,
+         H - EDGE - 5, 1.0, pcbnew.F_SilkS)
+    # Which AXU3EGB header each ribbon goes to (2026-12-07): swapped ribbons would put FPGA outputs on the pins this
+    # board ties to GND. Back silkscreen, beside each header's outer end (between it and the corner hole).
+    for ref, lines, side in (("J9901", ("to AXU3EGB J46", "TX, mics"), -1), ("J9902", ("to AXU3EGB J45", "ADCs, I2C"), 1)):
+        fp = board.FindFootprintByReference(ref)
+        if fp is None:
+            continue
+        bb = fp.GetBoundingBox(False)
+        x = pcbnew.ToMM(bb.GetLeft()) - 11.5 if side < 0 else pcbnew.ToMM(bb.GetRight()) + 12.0
+        y = pcbnew.ToMM(bb.GetTop()) + 4.0
+        for k, s in enumerate(lines):
+            text(board, s, x, y + 2.2 * k, 1.0, pcbnew.B_SilkS)
     text(board, "TX drive 15 V: remove shunt J9502 to switch all transmitters off", W / 2 - 22, H - EDGE - 7.5,
          1.0, pcbnew.F_SilkS)
     text(board, "<- 12 V in", 16, ADC_Y - 6, 1.0, pcbnew.F_SilkS)

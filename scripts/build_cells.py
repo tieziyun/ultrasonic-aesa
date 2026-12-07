@@ -913,6 +913,22 @@ def headers():
             s.glb(net, f"{ref}.{pn}", shape="bidirectional" if "DATA" in net else "input")
         s.pwr("GND", f"{ref}.2", f"{ref}.4", f"{ref}.6")
         s.pwr("3V3_MIC", f"{ref}.8")
+    # Air temperature (literature review 2026-12-07): the four TMP1075 sit on hot parts by design, so none measures
+    # the air that sets the speed of sound, the beam steering and each waveguide duct's level. J5 (not fitted) takes
+    # an off-board sensor module in free air on the temperature-sensor bus; Qwiic / STEMMA QT pin order.
+    s.part("Connector_Generic:Conn_01x04", "J5", 165.1, 60.96, "air sensor I2C (DNP)",
+           "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical")
+    s.dnp.append("J5")
+    s.field_ov.append("J5=2.54,-7.62,2.54,-5.08")
+    s.pwr("GND", "J5.1")
+    s.pwr("+3V3", "J5.2")
+    s.glb("TEMP_SDA", "J5.3", shape="bidirectional")
+    s.glb("ADC_SCL", "J5.4", shape="input")
+    for k, line in enumerate(("J9905 (not fitted): an off-board air temperature / humidity",
+                              "sensor (e.g. SHT4x, I2C 0x44) on the temperature-sensor bus,",
+                              "kept in free air away from the board's heat. Pins GND, 3V3,",
+                              "SDA, SCL (Qwiic order).")):
+        s.note(line, 198.12, 55.88 + 5.08 * k)
     for k, line in enumerate(("J9903 / J9904 (not fitted): the mic bus, one per mic column:",
                               "logic-analyser access to the PDM clocks and data, or a",
                               "cable to front-mounted mics. Those share the bus: fit one set",

@@ -288,7 +288,7 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 |---|---|---|---|
 | ADC data, 16 TDM lines | 18.4 Mbit/s per line (BCLK 18.432 MHz), 295 Mbit/s in all | ADC BCLK ≤ 25 MHz | Round trip FPGA → clock buffer → ADC → board-to-board buffer → FPGA about 35 ns worst case: latch SDOUT one BCLK after launch (TX_EDGE = 1), 19 ns left. Zynq PL → DDR and gigabit Ethernet both carry 49 MB/s |
 | ADC set-up, I²C | about 25 writes per ADC at boot | 100 kHz | broadcast configures all 16 in about 10 ms; never in the data path |
-| TX frames, 16 lines | 4 bits per line every 0.4 µs (10 MHz) | 74HCT595 fmax 57 MHz; clock tree simulated at 20 MHz | 20 MHz would halve the step to 0.2 µs with no hardware change |
+| TX frames, 16 lines | 4 bits per line every 0.4 µs (10 MHz) | 74HCT595 fmax 57 MHz; clock tree simulated at 20 MHz | 20 MHz would halve the step to 0.2 µs with no hardware change, but the falling-edge data launch then leaves about 19 ns of set-up against the 595's 24 ns at 125 °C: launch at a tuned phase and re-run `iso_sdi` first (open item 9) |
 | MEMS mics, 4 PDM lines | 3.072–4.8 MHz, both edges | mic ultrasonic mode | trivial |
 
 ## 8. Schematic organisation
@@ -316,7 +316,7 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 | `iso8_tx` | 3 (ISO1–3) | SN74LVC8T245 to the panel, 47 Ω on its outputs |
 | `iso8_rx` | 3 (ISO4–6) | SN74LVC8T245 to the FPGA, 100 Ω on its outputs |
 | `i2c_iso` | 3 (I2CB1–3) | TCA9517A, 2 I²C lines each, 2.2 k pull-ups on the FPGA side |
-| `headers` | 1 | J1/J2 2×20 IDC headers, idle pulls (TX off, ADC_SHDNZ low), 2.2 k I²C pull-ups, ISO_OE_N pull-up, FPGA_3V3 jumper, test point and indicator |
+| `headers` | 1 | J1/J2 2×20 IDC headers, idle pulls (TX off, ADC_SHDNZ low), 2.2 k I²C pull-ups, ISO_OE_N pull-up, FPGA_3V3 jumper, test point and indicator; J9905 (not fitted) 1×4 header for an off-board air-temperature sensor on the TEMP I²C bus |
 | `power`, `power_analog` | 1 each | Section 6 |
 
 - **References:**
@@ -439,10 +439,17 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 | 1 | Route the buffer strip (ISO1–6, I2CB1–3) and the header-to-strip and strip-to-panel connections; only the 5 FPGA clocks cross the strip, about 20 mm longer than before | inter-block routing |
 | 2 | **Copper for the two SOT-23 switchers** (TPS54302, LM2731), which pass 125 °C at worst-case load as drawn | power routing |
 | 3 | Route the new power parts and redo the copper of the LDO sections 7 and 8 | power routing |
-| 4 | Ribbon cables (checked 2026-12-05): both ends are keyed box headers numbered alike, so two standard straight-through 40-way IDC ribbons, at most 15 cm, need no twist or crossing ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 2). Left: compare with the silkscreen of the board in hand | — |
+| 4 | Ribbon cables (checked 2026-12-05): both ends are keyed box headers numbered alike, so two standard straight-through 40-way IDC ribbons, at most 15 cm, need no twist or crossing ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 2). Left: compare with the silkscreen of the board in hand | — Mounting (2026-12-07): with the AXU3EGB behind the panel, its components facing away and both header edges at the top, pin 1 points the same way at both ends, so each ribbon arches over the top edge with no twist (about 6–8 cm). Facing the panel, each ribbon needs a harmless half-twist. Back silkscreen beside each header names its AXU3EGB header (J46 TX, J45 ADCs). J46 is the AXU3EGB's left header seen from its component side (schematic J15), J45 the right (J16), so in the twist-free mounting the two ribbons cross once, harmlessly; facing the panel they run parallel with a half-twist each. Swapping our two headers would give both, but means moving them and mirroring the buffer strip under them: not worth it for a cosmetic gain (2026-12-07) |
 | 5 | After routing: re-run the board-to-board simulations with the real trace lengths (now estimates: 200 mm ADC to buffer, 250 mm buffer to the farthest 595) | — |
 | 6 | The power parts the user has moved since commit `52e66ec` (buck to the bottom left, power row and TX clock buffers shifted) are not a recorded decision yet | — |
 | 7 | Firmware rules, all in [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md): never drive the 15 grounded header pins high; I²C at 100 kHz; never plug the ribbon with either board on | — |
+| 8 | **Start the FPGA design** (literature review 2026-12-07: the published systems are as much processing as hardware). Bring-up first: I²C set-up of the ADCs and sensors, capture of the 16 ADC data lines, the TX shift-register sequencer, raw data to a PC. Then both imaging modes (one ping with receive beamforming in all directions; line-by-line transmit-and-receive beamforming), blind-zone removal by subtracting an empty-scene frame, digital gain over time, per-element delay and duty-cycle calibration. A Vivado project with the header pins assigned would also confirm the I/O settings and the ADC data timing (not needed before ordering: a timing problem is fixed inside the FPGA) | FPGA |
+| 9 | **Exact 40.0 kHz transmit:** at 0.4 µs steps a fixed period is 39.68 or 40.32 kHz; alternate 62- and 63-step periods, or move TX_SCK to 20 MHz after re-checking the set-up time ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 6) | FPGA |
+| 10 | **Calibration plan and test set-up:** every published array needed per-element calibration. Minimum: one reference source straight ahead. Better: a pan-tilt mount, a spare CUSP-TR80 as reference transmitter, a 40 kHz-capable measurement mic, 100 mm steel spheres as targets, a large room or outdoors with time gating. Record the temperature with each calibration | test |
+| 11 | **Pre-select the transducers:** buy about 10 % spares, measure each one's resonance and sensitivity, fit the best-matched 64, pin 1 ("+") the same way on every one (Allevato recommends pre-selection plus calibration) | assembly |
+| 12 | **First board: measure the round-trip echo against transmit frequency.** A piezo that both transmits and receives has its receive peak above its transmit peak (3 kHz on Darmstadt's MA40S4S). The CUSP-TR80 datasheet shows 39.9 kHz transmit and 39.8 kHz receive, under unstated loading; our receiver loads it almost open-circuit. If the peaks are apart, transmit between them (firmware) | test |
+| 13 | **Waveguide:** each duct's inlet perpendicular to the duct's centre line (Rutsch: otherwise higher modes). Our ducts are 96–133 mm; Rutsch's 80 → 28 mm shortening gave +5 dB and a 57 % smaller blind zone, so measure our blind zone rather than trust the estimate. Optional: a hydrophobic fabric over the outlets (IPx7, no effect on steering) | waveguide |
+| 14 | **Air temperature** (speed of sound, steering, duct calibration): the four TMP1075 measure the board, not the air. **Done 2026-12-07:** J9905 (not fitted, right board edge) takes an off-board sensor module in free air (e.g. SHT4x, I²C 0x44) on the TEMP bus, pins GND, 3V3, SDA, SCL (Qwiic order). Without it, estimate the speed of sound from a reflector at a known distance | firmware |
 
 ## 12. Decisions
 

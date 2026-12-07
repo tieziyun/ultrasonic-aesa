@@ -46,7 +46,14 @@ Started 2026-12-04.
 - **Cables: two standard 40-way IDC ribbons, straight through (pin n to pin n), at most 15 cm.** Both ends are
   keyed box headers (the AXU3EGB's are BH2x20P, ours XDFH-0254-2×20P), so a socket fits only the right way
   round. Both sockets crimped on the same face of the cable, red stripe at pin 1; no crossed (pin 1 ↔ 2) cable.
-  Folding or half-twisting the flat cable to suit the boards' positions changes nothing. The timing and signal
+  Folding or half-twisting the flat cable to suit the boards' positions changes nothing electrically. Twist-free
+  mounting: the AXU3EGB behind the panel, components facing away from it, both header edges at the top (both boards'
+  headers have pin 1 at the left end seen from their component side): each ribbon then arches over the top edge,
+  about 6–8 cm. The panel's back silkscreen names the AXU3EGB header each ribbon goes to. Seen from the AXU3EGB's
+  component side, **J46 is the left header (schematic J15) and J45 the right one (J16)** (user, from the board
+  drawing, 2026-12-07). Seen from behind, the panel's J9901 (TX → J46) is on the right, so in this mounting the two
+  ribbons cross once, one over the other: harmless. Mounting the AXU3EGB facing the panel instead makes them run
+  parallel, each with a half-twist. The timing and signal
   simulations assume 15 cm. Our J9901 goes to the AXU3EGB's J46 (its schematic calls it J15: EX_IO1, banks
   43/44), J9902 to J45 (schematic J16: EX_IO2, banks 45/46). *Source: AXU3EGB user manual Rev 1.0 Part 3.8;
   AXU3EGB schematic Rev 1.0 page 18.*
@@ -119,6 +126,16 @@ Started 2026-12-04.
   `sim/reports/iso_sdi.md`.
 - **TX_SCK** (shift clock) 10 MHz, **TX_LATCH** (store clock) every 0.4 µs (2.5 MHz frames): every element updates on
   the same edge, so each element's drive is a 1-bit waveform with 0.4 µs resolution (about 6° at 40 kHz).
+- **Exactly 40.0 kHz needs care:** a 40 kHz period is 62.5 steps of 0.4 µs, so a fixed square wave can only be
+  39.68 kHz (63 steps) or 40.32 kHz (62 steps), a little off the transducer's narrow resonance (Q 20–40). Either
+  alternate 62- and 63-step periods (31 + 31 / 31 + 32 steps high + low), which averages exactly 40.000 kHz with
+  0.4 µs of jitter and changes nothing else, or run TX_SCK at 20 MHz (0.2 µs steps, 3° of phase): then a period is
+  125 steps, but the falling-edge launch above leaves only about 19 ns of set-up against the 595's 24 ns at 125 °C,
+  so the data must be launched at a tuned phase and `sim/iso_sdi` re-run at 20 MHz first. *Source: literature
+  review 2026-12-07; `sim/reports/iso_sdi.md`.*
+- **Calibration lives here too:** per-element delay (0.4 µs steps) and per-element duty cycle (1.6 % steps) correct
+  each transmitter's phase and amplitude, as Allevato did (errors ±15 % / ±62° down to ±5 % / ±8°). Record the
+  board and air temperature with every calibration: a duct's level swings ±4.8 dB over −25 to 75 °C (Rutsch).
 - **Per element:** transmit = toggle its bit at the drive frequency; listen = hold 0. This gives split mode and
   continuous wave (CW) with no extra lines.
 - **TX_EN_FPGA** (through a board-to-board buffer, then four 74AHCT1G125 on the panel) enables the drivers; **TX_OE_N** high puts all 595 outputs
