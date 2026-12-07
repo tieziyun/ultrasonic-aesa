@@ -2,11 +2,11 @@
 	(version 20260306)
 	(generator "eeschema")
 	(generator_version "10.0")
-	(uuid "3bf037aa-e090-4b16-86ff-99095fdd341b")
-	(paper "A4")
+	(uuid "1f325f00-c8a8-46ab-b26e-25b6676ed21d")
+	(paper "A3")
 	(title_block
 		(title "MEMS mic (x8): SPH0641LU4H-1")
-		(date "2026-10-24")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
@@ -782,6 +782,18 @@
 		)
 		(uuid "3fd768c2-5f14-51e7-935e-84e1a5f1f749")
 	)
+	(text "33 R in series with DATA: source termination of the data line the two mics share."
+		(exclude_from_sim no)
+		(at 25.4 35.56 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "5a43e4d7-1073-5faa-a20d-8f3e66656678")
+	)
 	(text "MEMS mic SPH0641LU4H-1 (PDM). Two mics share DATA: SEL high on one, low on the other."
 		(exclude_from_sim no)
 		(at 25.4 25.4 0)
@@ -856,7 +868,7 @@
 	)
 	(wire
 		(pts
-			(xy 101.6 97.79) (xy 101.6 95.25)
+			(xy 93.98 97.79) (xy 93.98 95.25)
 		)
 		(stroke
 			(width 0)
@@ -866,7 +878,7 @@
 	)
 	(wire
 		(pts
-			(xy 101.6 105.41) (xy 101.6 107.95)
+			(xy 93.98 105.41) (xy 93.98 107.95)
 		)
 		(stroke
 			(width 0)
@@ -917,8 +929,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "0ce579f8-9991-49f5-b369-4dbb34d19a4a")
-		(property "Reference" "#PWR0921"
+		(uuid "21ea52de-cd9e-4a89-8573-ba80051226e0")
+		(property "Reference" "#PWR0927"
 			(at 127 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -973,274 +985,40 @@
 			)
 		)
 		(pin "1"
-			(uuid "a0710258-c05b-4200-b87f-3d0f8480d726")
+			(uuid "3e6de49d-9d02-402e-82ac-39d25f3a9d01")
 		)
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
-					(reference "#PWR141921")
+					(reference "#PWR141927")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
-					(reference "#PWR142921")
+					(reference "#PWR142927")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
-					(reference "#PWR143921")
+					(reference "#PWR143927")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
-					(reference "#PWR144921")
+					(reference "#PWR144927")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
-					(reference "#PWR145921")
+					(reference "#PWR145927")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
-					(reference "#PWR146921")
+					(reference "#PWR146927")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
-					(reference "#PWR147921")
+					(reference "#PWR147927")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
-					(reference "#PWR148921")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 101.6 101.6 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "3909e5eb-9013-4656-aa1f-abcb20b6739b")
-		(property "Reference" "C1"
-			(at 104.14 100.33 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100n 50V C0G 1206"
-			(at 104.14 102.87 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
-			(at 102.565 97.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 101.6 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 101.6 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C170182"
-			(at 101.6 101.6 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "3f24c527-48c1-4e83-83c6-0eb0c9e2789f")
-		)
-		(pin "2"
-			(uuid "96cfeefa-0b93-4d9d-9dfd-d98081053faa")
-		)
-		(instances
-			(project "aesa"
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
-					(reference "C14101")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
-					(reference "C14201")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
-					(reference "C14301")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
-					(reference "C14401")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
-					(reference "C14501")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
-					(reference "C14601")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
-					(reference "C14701")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
-					(reference "C14801")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 157.48 104.14 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "67a71af3-9cc4-473f-b3c3-df7df145aa80")
-		(property "Reference" "R1"
-			(at 157.48 101.6 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "33 1%"
-			(at 157.48 106.68 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 157.48 105.918 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 157.48 104.14 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 157.48 104.14 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C23140"
-			(at 157.48 104.14 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "06523376-e8be-4439-adb7-3bafca05ad3b")
-		)
-		(pin "2"
-			(uuid "8f569497-fcd9-4323-ad00-c9db4324928a")
-		)
-		(instances
-			(project "aesa"
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
-					(reference "R14101")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
-					(reference "R14201")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
-					(reference "R14301")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
-					(reference "R14401")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
-					(reference "R14501")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
-					(reference "R14601")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
-					(reference "R14701")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
-					(reference "R14801")
+					(reference "#PWR148927")
 					(unit 1)
 				)
 			)
@@ -1256,7 +1034,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "742febd9-d5c4-411d-b3b0-2a691dfdd02e")
+		(uuid "23251c21-fb26-4474-81ed-5b8310e235b1")
 		(property "Reference" "MK1"
 			(at 135.89 92.71 0)
 			(show_name no)
@@ -1322,19 +1100,19 @@
 			)
 		)
 		(pin "1"
-			(uuid "0aa73fe2-1b82-4b15-a425-aac639315071")
+			(uuid "5484ea11-2e5c-4420-a113-0d84e4eb1d6a")
 		)
 		(pin "2"
-			(uuid "14ddae6d-7f61-4480-a64a-cfdea6734baf")
+			(uuid "35e9e438-24c6-424b-a05b-ea1cf5c22398")
 		)
 		(pin "3"
-			(uuid "5a303bad-a910-4843-9829-45db0043a632")
+			(uuid "9f1b5834-10a5-435e-b8bb-3b0a10132fa9")
 		)
 		(pin "4"
-			(uuid "010110ff-ffe4-4c86-8f91-6d46e5c9fdde")
+			(uuid "1280a30b-b4ec-4610-b507-ed1267889d19")
 		)
 		(pin "5"
-			(uuid "05c509f8-5643-49c7-8444-21960aff57ef")
+			(uuid "e45351aa-1198-49ec-8ef0-67a1e2824624")
 		)
 		(instances
 			(project "aesa"
@@ -1374,218 +1152,8 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+3V3")
-		(at 127 91.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "8a3a8812-77cc-4db7-8f2b-ba4028cd9438")
-		(property "Reference" "#PWR0900"
-			(at 127 87.63 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "3V3_MIC"
-			(at 127 87.63 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 127 91.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 127 91.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+3V3\""
-			(at 127 91.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "783566c9-4279-4c59-b165-c00972207b18")
-		)
-		(instances
-			(project "aesa"
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
-					(reference "#PWR141900")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
-					(reference "#PWR142900")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
-					(reference "#PWR143900")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
-					(reference "#PWR144900")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
-					(reference "#PWR145900")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
-					(reference "#PWR146900")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
-					(reference "#PWR147900")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
-					(reference "#PWR148900")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+3V3")
-		(at 101.6 95.25 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "93c47ad8-4594-4abd-aab8-50a2becc8d0c")
-		(property "Reference" "#PWR0928"
-			(at 101.6 91.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "3V3_MIC"
-			(at 101.6 91.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 101.6 95.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 101.6 95.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+3V3\""
-			(at 101.6 95.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "323e6d97-fd84-41ec-89c7-94838da4b35e")
-		)
-		(instances
-			(project "aesa"
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
-					(reference "#PWR141928")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
-					(reference "#PWR142928")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
-					(reference "#PWR143928")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
-					(reference "#PWR144928")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
-					(reference "#PWR145928")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
-					(reference "#PWR146928")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
-					(reference "#PWR147928")
-					(unit 1)
-				)
-				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
-					(reference "#PWR148928")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
-		(at 101.6 107.95 0)
+		(at 93.98 107.95 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1593,9 +1161,9 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ba0c7c00-01b7-416f-b131-c230c85142dd")
-		(property "Reference" "#PWR0935"
-			(at 101.6 101.6 0)
+		(uuid "493645a2-2a14-401a-b290-5f37cfacfa32")
+		(property "Reference" "#PWR0943"
+			(at 93.98 101.6 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1606,7 +1174,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 101.6 113.03 0)
+			(at 93.98 113.03 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1616,7 +1184,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 101.6 107.95 0)
+			(at 93.98 107.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1627,7 +1195,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 101.6 107.95 0)
+			(at 93.98 107.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1638,7 +1206,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 101.6 107.95 0)
+			(at 93.98 107.95 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1649,40 +1217,484 @@
 			)
 		)
 		(pin "1"
-			(uuid "68c9a71a-a786-4d7a-bbdc-0f66a66a6306")
+			(uuid "2b326b44-7059-4286-9efb-ab0b2beeac35")
 		)
 		(instances
 			(project "aesa"
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
-					(reference "#PWR141935")
+					(reference "#PWR141943")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
-					(reference "#PWR142935")
+					(reference "#PWR142943")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
-					(reference "#PWR143935")
+					(reference "#PWR143943")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
-					(reference "#PWR144935")
+					(reference "#PWR144943")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
-					(reference "#PWR145935")
+					(reference "#PWR145943")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
-					(reference "#PWR146935")
+					(reference "#PWR146943")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
-					(reference "#PWR147935")
+					(reference "#PWR147943")
 					(unit 1)
 				)
 				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
-					(reference "#PWR148935")
+					(reference "#PWR148943")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 93.98 101.6 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "88ebdc54-f266-4503-88c1-85f6b5e7e5a3")
+		(property "Reference" "C1"
+			(at 96.52 100.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100n 50V C0G 1206"
+			(at 96.52 102.87 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+			(at 94.945 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 93.98 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 93.98 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C170182"
+			(at 93.98 101.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "603a3de3-60a2-4041-902a-920e7a625415")
+		)
+		(pin "2"
+			(uuid "9c92f8fa-1b6a-4c34-bf6f-d4053dae0ead")
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
+					(reference "C14101")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
+					(reference "C14201")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
+					(reference "C14301")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
+					(reference "C14401")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
+					(reference "C14501")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
+					(reference "C14601")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
+					(reference "C14701")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
+					(reference "C14801")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 157.48 104.14 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "a9afe882-e843-47cd-a60a-a2c8ed3adbb8")
+		(property "Reference" "R1"
+			(at 157.48 101.6 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "33 1%"
+			(at 157.48 106.68 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 157.48 105.918 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 157.48 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 157.48 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C23140"
+			(at 157.48 104.14 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "c43ede07-0b69-4c28-8c57-c612fb029376")
+		)
+		(pin "2"
+			(uuid "9d5c2854-60b3-4c16-911a-8b55234cffb3")
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
+					(reference "R14101")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
+					(reference "R14201")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
+					(reference "R14301")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
+					(reference "R14401")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
+					(reference "R14501")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
+					(reference "R14601")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
+					(reference "R14701")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
+					(reference "R14801")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 93.98 95.25 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ab0811b3-5777-4127-9526-64f4a860eaa1")
+		(property "Reference" "#PWR0934"
+			(at 93.98 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "3V3_MIC"
+			(at 93.98 91.44 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 93.98 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 93.98 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 93.98 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "8f655bbd-2dc5-4455-9560-d1c3b1551b29")
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
+					(reference "#PWR141934")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
+					(reference "#PWR142934")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
+					(reference "#PWR143934")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
+					(reference "#PWR144934")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
+					(reference "#PWR145934")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
+					(reference "#PWR146934")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
+					(reference "#PWR147934")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
+					(reference "#PWR148934")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 127 91.44 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e65a4a09-ee69-4151-85ef-b94cca5cec7d")
+		(property "Reference" "#PWR0920"
+			(at 127 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "3V3_MIC"
+			(at 127 87.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 127 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 127 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 127 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e97a0583-7a8b-41f8-b187-d5df340acbdb")
+		)
+		(instances
+			(project "aesa"
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/f6a69db3-4d89-5f39-9a7d-c6d7bf9c9882"
+					(reference "#PWR141920")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/395097ca-6302-5dd3-940c-8146b36de14b"
+					(reference "#PWR142920")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/e73d4880-f754-54ef-8e5c-40dc466baec4"
+					(reference "#PWR143920")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/c2436e90-62c7-5b8d-9181-441549461080"
+					(reference "#PWR144920")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1d863b58-99cb-567c-9be2-bd168f33101e"
+					(reference "#PWR145920")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/64bfbe89-eb48-5a98-976a-08c299b8a797"
+					(reference "#PWR146920")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/1bfdf1e7-8955-509b-88db-9389b4603e90"
+					(reference "#PWR147920")
+					(unit 1)
+				)
+				(path "/35d88121-1d5f-4a62-9009-788ea6bf93dd/f773ca19-03bb-5251-9781-0307c4b28445/b5600e30-6dc5-51ef-b749-a57e8a79ece5"
+					(reference "#PWR148920")
 					(unit 1)
 				)
 			)

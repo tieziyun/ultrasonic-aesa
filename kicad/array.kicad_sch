@@ -6,14 +6,14 @@
 	(paper "A3")
 	(title_block
 		(title "Transceivers: 64 channels (8 x 8 grid)")
-		(date "2026-10-24")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
 	(lib_symbols)
-	(text "Transceiver array. Channel n = element n of the 8 x 8 grid, numbered down the columns (as on the board). Each channel takes DRVn from the TX drive and returns its amplified echo RXn to the ADCs."
+	(text "Transceiver array. Channel n = element n of the 8 x 8 grid, numbered down the columns (as on the board). Each channel takes DRVn from the TX drive and"
 		(exclude_from_sim no)
-		(at 38.10 30.48 0)
+		(at 38.10 27.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -21,7 +21,19 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c9a89a72-8110-571e-9783-5f75ca12eccb")
+		(uuid "75110a91-0c44-5b05-971b-6ac0a9a532da")
+	)
+	(text "returns its amplified echo RXn to the ADCs."
+		(exclude_from_sim no)
+		(at 38.10 31.24 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "47d4df97-80e4-5ee7-9eae-76e8ddfe5779")
 	)
 	(wire
 		(pts

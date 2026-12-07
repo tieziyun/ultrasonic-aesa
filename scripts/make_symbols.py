@@ -57,10 +57,10 @@ def tlv320adc5140():
            f'\t\t(symbol "{name}_1_1"\n']
     for i, p in enumerate(left):
         if p:
-            out.append(pin(p[2], -w - 5.08, h - 3.81 - 2.54 * i, 0, p[1], p[0]))
+            out.append(pin(p[2], -w - 5.08, h - 8.89 - 2.54 * i, 0, p[1], p[0]))  # below the vertical AVDD/IOVDD names
     for i, p in enumerate(right):
         if p:
-            out.append(pin(p[2], w + 5.08, h - 3.81 - 2.54 * i, 180, p[1], p[0]))
+            out.append(pin(p[2], w + 5.08, h - 8.89 - 2.54 * i, 180, p[1], p[0]))
     for num, nm, kind, x in top:
         out.append(pin(kind, x, h + 5.08, 270, nm, num))
     for num, nm, kind, x in bottom:
@@ -100,11 +100,11 @@ def tps7a8400a():
         left=[(7.62, [("15", "IN", "power_in", False), ("16", "IN", "passive", True), ("17", "IN", "passive", True)]),
               (5.08, [("14", "EN", "input", False)]),
               (2.54, [("12", "BIAS", "passive", False)]),
-              (-2.54, [("13", "NR/SS", "passive", False)])],
+              (0.0, [("13", "NR/SS", "passive", False)])],   # a row clear of the vertical 800mV name
         right=[(7.62, [("1", "OUT", "power_out", False), ("19", "OUT", "passive", True), ("20", "OUT", "passive", True)]),
                (5.08, [("2", "SNS", "passive", False)]),
                (2.54, [("3", "FB", "input", False)]),
-               (-2.54, [("4", "PG", "open_collector", False)])],
+               (0.0, [("4", "PG", "open_collector", False)])],
         bottom=[(-7.62, [("11", "1.6V", "passive", False)]), (-5.08, [("10", "800mV", "passive", False)]),
                 (-2.54, [("9", "400mV", "passive", False)]), (0.0, [("7", "200mV", "passive", False)]),
                 (2.54, [("6", "100mV", "passive", False)]), (5.08, [("5", "50mV", "passive", False)]),

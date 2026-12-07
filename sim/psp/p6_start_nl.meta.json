@@ -2,10 +2,10 @@
  "name": "p6_start_nl",
  "ok": true,
  "error": "",
- "seconds": 185.7,
- "digest": "ce89aff15514ac66f383a0c91ddff6c3c19f51415894e76f3465ebc170355287",
+ "seconds": 195.7,
+ "digest": "210213a255b23e0ea507a0f59fd706bdc9c1ad8d1a502ae4c37be96207416807",
  "proof": {
-  "parts": 15,
+  "parts": 16,
   "left_out": [
    [
     "power_analog",
@@ -97,6 +97,15 @@
     ],
     "DLEDG"
    ],
+   "D9522": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9505_A_"
+    ],
+    "DLEDR"
+   ],
    "JP9505": [
     "power_analog",
     "R",
@@ -149,7 +158,7 @@
      "P6V5",
      "Net__D9505_A_"
     ],
-    "3.3k"
+    "4.7k"
    ],
    "U9502": [
     "power_analog",
@@ -176,6 +185,12 @@
    false
   ],
   [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
    "DSS14",
    "(in the netlist)",
    false,
@@ -194,5 +209,5 @@
    true
   ]
  ],
- "points": 199515
+ "points": 195860
 }

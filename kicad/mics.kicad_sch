@@ -6,14 +6,14 @@
 	(paper "A3")
 	(title_block
 		(title "MEMS microphones: 8 x SPH0641LU4H-1")
-		(date "2026-10-24")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
 	(lib_symbols)
 	(text "MEMS mics. Mics 2k-1 and 2k share MIC_DATAk-1 (SEL high on the odd one). One clock per mic pair: MIC_CLK_A mics 1-2, B 3-4, C 5-6, D 7-8."
 		(exclude_from_sim no)
-		(at 38.10 30.48 0)
+		(at 38.10 27.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -21,7 +21,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "a94ebb8c-d407-51e5-9b81-cdf81d711e84")
+		(uuid "a51b9325-8fb9-54fe-9e4a-1127d89f352c")
 	)
 	(wire
 		(pts

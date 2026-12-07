@@ -10,6 +10,18 @@
    "600R@100MHz 0603"
   ]
  },
+ "C105196": {
+  "date": "2026-12-07",
+  "file": "0603B105K250CT_C388002.pdf",
+  "maker": "Walsin",
+  "mpn": "1206B106K250",
+  "sha1": "eece2f033039735fb3ab6ed3e2dc3d979398b885",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/075a7e54e3698b3e27011665ed540992.pdf?productCode=C105196",
+  "used_as": [
+   "10u 16V X7R 1206",
+   "10u 25V X7R 1206"
+  ]
+ },
  "C113659": {
   "date": "2026-11-28",
   "file": "tps61085.pdf",
@@ -40,7 +52,18 @@
   "sha1": "687e5b5995bbbba1f02fb99211c49be9637cd297",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C12891",
   "used_as": [
-   "22u 16V X5R 1206"
+   "22u 25V X5R 1206"
+  ]
+ },
+ "C14461": {
+  "date": "2026-12-06",
+  "file": "sn74lvc2g34.pdf",
+  "maker": "TI",
+  "mpn": "SN74LVC2G34",
+  "sha1": "999c88a99417d5c4581d45dd82c302bb6b727874",
+  "url": "https://www.ti.com/lit/ds/symlink/sn74lvc2g34.pdf",
+  "used_as": [
+   "74LVC2G34"
   ]
  },
  "C14663": {
@@ -429,6 +452,17 @@
    "510k 1%"
   ]
  },
+ "C23193": {
+  "date": "2026-12-06",
+  "file": "0603WAF1001T5E_C21190.pdf",
+  "maker": "UNI-ROYAL",
+  "mpn": "0603WAF5100T5E",
+  "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C23193",
+  "used_as": [
+   "510 1%"
+  ]
+ },
  "C23196": {
   "date": "2026-10-23",
   "file": "0603WAF1001T5E_C21190.pdf",
@@ -693,28 +727,6 @@
    "470p 50V C0G DNP"
   ]
  },
- "C380363": {
-  "date": "2026-11-30",
-  "file": "TCC0603COG181J500CT_C376771.pdf",
-  "maker": "CCTC",
-  "mpn": "TCC1206X7R106K160HT",
-  "sha1": "fa1fe6bfa7556eba0879b3005ae279e34fbe5b7e",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/71a9f8eccc4da164324d4a716182c5e3.pdf?productCode=C380363",
-  "used_as": [
-   "10u 16V X7R 1206"
-  ]
- },
- "C380364": {
-  "date": "2026-12-04",
-  "file": "TCC0603COG181J500CT_C376771.pdf",
-  "maker": "CCTC",
-  "mpn": "TCC1206X7R106K250HT",
-  "sha1": "fa1fe6bfa7556eba0879b3005ae279e34fbe5b7e",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/71a9f8eccc4da164324d4a716182c5e3.pdf?productCode=C380364",
-  "used_as": [
-   "10u 25V X7R 1206"
-  ]
- },
  "C388002": {
   "date": "2026-12-05",
   "file": "0603B105K250CT_C388002.pdf",
@@ -723,7 +735,7 @@
   "sha1": "eece2f033039735fb3ab6ed3e2dc3d979398b885",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/075a7e54e3698b3e27011665ed540992.pdf?productCode=C388002",
   "used_as": [
-   "1u 16V X7R"
+   "1u 25V X7R"
   ]
  },
  "C408487": {
@@ -834,17 +846,6 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf?productCode=C492401",
   "used_as": [
    "TX power (shunt)"
-  ]
- },
- "C52140488": {
-  "date": "2026-10-23",
-  "file": "74LVC2G34GW_C52140488.pdf",
-  "maker": "MDD(Microdiode Semiconductor)",
-  "mpn": "74LVC2G34GW",
-  "sha1": "eb3c5b7ae4f388d20fd3b48057a80379b6ce347f",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/e1f2df81f3e24118808e3d2b9f7f34f2.pdf?productCode=C52140488",
-  "used_as": [
-   "74LVC2G34"
   ]
  },
  "C524802": {

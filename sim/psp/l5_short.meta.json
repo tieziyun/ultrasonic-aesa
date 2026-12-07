@@ -2,10 +2,10 @@
  "name": "l5_short",
  "ok": true,
  "error": "",
- "seconds": 15.3,
- "digest": "f6e48928a7327c068d8c6950708ae0e7cb00584c1442c0891ae44a536b861d9c",
+ "seconds": 15.4,
+ "digest": "73214bccca5ef1f51858e0240bb8d7f6351412aaa38ad4f907b3b451da28d2ab",
  "proof": {
-  "parts": 20,
+  "parts": 26,
   "left_out": [
    [
     "power_analog",
@@ -121,6 +121,42 @@
     ],
     "DSS54"
    ],
+   "D9516": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9516_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9517": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9517_K_"
+    ],
+    "DLEDG"
+   ],
+   "D9524": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9516_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9525": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9517_K_",
+     "0"
+    ],
+    "DLEDR"
+   ],
    "JP9502": [
     "power_analog",
     "R",
@@ -193,6 +229,24 @@
     ],
     "100k"
    ],
+   "R9540": [
+    "power_analog",
+    "R",
+    [
+     "P5VA",
+     "Net__D9516_A_"
+    ],
+    "4.7k"
+   ],
+   "R9541": [
+    "power_analog",
+    "R",
+    [
+     "N5VA",
+     "Net__D9517_K_"
+    ],
+    "4.7k"
+   ],
    "U9503": [
     "power_analog",
     "X",
@@ -226,6 +280,18 @@
   }
  },
  "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
   [
    "DSS54",
    "(in the netlist)",

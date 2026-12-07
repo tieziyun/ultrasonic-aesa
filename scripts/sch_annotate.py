@@ -21,11 +21,15 @@ SHEETS = {
             ("Transceiver channel (one of 64). TX: UCC27524 half -> 47 R -> BAV99 crossed diodes -> element "
              "(0-15 V square).", 25.4, 22.86, 2.0),
             ("33k bleed resets the element after TX. RX: 4.7k + BAV99 clamp (+-0.7 V) + 100 pF (340 kHz RF filter).",
-             25.4, 27.43, 1.8),
+             25.4, 26.92, 1.8),
             ("OPA1678 stage 1: gain 6, AC-coupled at 800 Hz. Stage 2: MFB band-pass f0 39.8 kHz, Q 2, gain -4. "
-             "Then 100 R to the ADC.", 25.4, 31.5, 1.8),
+             "Then 100 R to the ADC.", 25.4, 30.48, 1.8),
             ("Element -> amplifier out +27 dB (x22), -> ADC pin +16.5 dB after the ADC cell's 2k/1k divider; "
-             "pass band 31-51 kHz (sim/reports/rx_chain.md). Band-pass parts 1 % C0G.", 25.4, 35.56, 1.8),
+             "pass band 31-51 kHz (sim/reports/rx_chain.md). Band-pass parts 1 % C0G.", 25.4, 34.04, 1.8),
+            ("LS101 (CUSP-TR80) is soldered by hand after assembly (left out of JLCPCB's BOM and position file).",
+             25.4, 37.6, 1.8),
+            ("D101 / D102: each BAV99's two diodes, pins 1 and 2 tied, form an antiparallel pair.", 25.4, 41.16, 1.8),
+            ("Op-amp supply (U101C): +-5VA, 100 nF at each pin.", 162.56, 93.98, 1.5),
         ]),
 }
 

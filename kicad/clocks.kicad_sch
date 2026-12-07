@@ -6,14 +6,14 @@
 	(paper "A3")
 	(title_block
 		(title "Clock buffers: 10 x 74LVC2G34")
-		(date "2026-10-24")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
 	(lib_symbols)
 	(text "Clock buffers. Each FPGA clock enters one or two clk_buf cells; every output drives at most 4 loads through 47 R."
 		(exclude_from_sim no)
-		(at 38.10 30.48 0)
+		(at 38.10 27.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -21,7 +21,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "85be33e4-f5c6-5a69-a023-7ba03a56d360")
+		(uuid "dc3aefe6-68bf-558c-95b6-6f523e664a5a")
 	)
 	(wire
 		(pts

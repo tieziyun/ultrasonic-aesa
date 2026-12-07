@@ -10,7 +10,7 @@ This file holds the requirements, the decisions and why they were made, the part
 
 | Area | State |
 |---|---|
-| Schematic | Complete in KiCad (`kicad/aesa.kicad_pro`, the source of truth; PDF [docs/schematics/aesa_schematic.pdf](docs/schematics/aesa_schematic.pdf)). ERC 0 violations. Design checks 19 of 19 pass ([docs/design-check.md](docs/design-check.md)). Every part has an LCSC number ([docs/bom.md](docs/bom.md), about $354 of parts per board). |
+| Schematic | Complete in KiCad (`kicad/aesa.kicad_pro`, the source of truth; PDF [docs/schematics/aesa_schematic.pdf](docs/schematics/aesa_schematic.pdf)). ERC 0 violations. Design checks 19 of 19 pass ([docs/design-check.md](docs/design-check.md)). Every IC, diode, LED, connector, mic and transducer checked against its datasheet's pin table and package drawing: no errors ([docs/footprint_pinout_check.md](docs/footprint_pinout_check.md), 2026-12-07, with the list to check at JLCPCB's placement preview). Every part has an LCSC number ([docs/bom.md](docs/bom.md), about $354 of parts per board). |
 | Simulations | Signal path, clocks and board-to-board link: 13 LTspice runs. Power: 45 PSpice-for-TI runs with TI's own models, built straight from the power sheets. All pass ([sim/reports/](sim/reports/README.md)). |
 | Board | Placed, and being routed block by block (section 9). All schematic parts are on the board (2026-12-05). The board-to-board buffers sit in a 20 mm strip under the ribbon headers; everything below moved down with its copper, so the board is 192 × 335 mm. |
 | Before routing | Section 11. |
@@ -98,7 +98,8 @@ Reference: the TU Darmstadt array (reference 1), which uses an HV7355 pulser, TX
 
 - **16 data lines, one 74HCT595D per 4 elements** (QA–QD), shared shift clock, latch, /OE and /SRCLR. 16 lines × 4 bits was chosen over 8 × 8 to halve the shift clock (8 × 8 would save about $2.70 per board at a 20 MHz clock).
 - The FPGA shifts a 64-bit frame at **10 MHz** and latches it every **0.4 µs**. All 64 outputs change on the same edge, so each element's drive is any 1-bit pattern with 0.4 µs resolution (about 6° of a 40 kHz period). **Transmit = toggle the bit, listen = hold 0**: per-element mode comes from the bit stream, with no extra lines.
-- **Safe at power-up:** the UCC27524 EN pins have 200 kΩ pull-ups to VDRV, so they never meet an FPGA pin. Four 74AHCT1G125 on +5V drive them (TX_EN1–4), fed from TX_EN_FPGA with a 10 k pull-down. /OE has a 10 k pull-up (595 outputs off, driver inputs pulled low), /SRCLR a 10 k pull-down. The drivers stay off until the FPGA enables them.
+- **Safe at power-up:** the UCC27524 EN pins have 200 kΩ pull-ups to VDRV, so they never meet an FPGA pin. Four 74AHCT1G125 on +5V drive them (TX_EN1–4), fed from TX_EN_FPGA with a 10 k pull-down. /OE has a 10 k pull-up to **+5V**, the 595s' own supply (outputs off from their first volt, driver inputs pulled low; a pull-up to +3V3 would come up after the 595s, whose storage registers wake random), /SRCLR a 10 k pull-down. The drivers stay off until the FPGA enables them.
+- **VDRV is never fully off while 12 V is in:** a stopped boost passes VIN through L9504 and D9508, so VDRV sits near 11.6 V before the LM2731 starts. Only the J9502 shunt removes it; fit or pull the shunt only with the power off.
 - **Removable:** VDRV reaches the drivers through a shunt header (J9502); pull it and no element can transmit.
 - **Continuous wave, all 64 elements:** 3.7 mA per element, 0.24 A from VDRV ([sim/reports/tx_cw.md](sim/reports/tx_cw.md)).
 - Upgrade path for more range: HV7355 (up to 150 V, needs ±5 V and VPP) in the driver's place.
@@ -150,11 +151,11 @@ All power ICs are TI parts with datasheets and TI simulation models; both power 
 | +3V3A | TPS7A8400A low-noise LDO | +5V | 3.30 V | 0.45 / 0.8 A | ADC analog supply |
 | FPGA_3V3 | the AXU3EGB's +3.3V (header pins 39/40) | — | 3.3 V | a few mA | FPGA side of the board-to-board buffers |
 
-**Adapter:** regulated 12 V, 2 A (24 W), centre positive. Worst case is 15.5 W (1.36 A at 11.4 V, 68 % of 2 A). A bigger adapter is safe (the eFuse limits the current); it must be regulated, because the eFuse stays off above 13.8 V and the LM2731 takes at most 14 V.
+**Adapter:** regulated 12 V, 2 A (24 W), centre positive. Worst case is 15.5 W (1.36 A at 11.4 V, 68 % of 2 A). A bigger adapter is safe (the eFuse limits the current); it must be regulated, because the eFuse stays off above 13.2 V (12.9–13.6 V) and the LM2731 takes at most 14 V.
 
 ### 6.2 Every rail: isolate, measure, see
 
-Each rail runs: regulator node `*_REG` → bridged solder jumper ("cut to isolate"; VDRV through the shunt header J9502) → load side with a **test point** and an **indicator**.
+Each rail runs: regulator node `*_REG` → solder jumper (open as delivered, soldered closed one rail at a time at the first power-up, user 2026-12-06; VDRV through the shunt header J9502) → load side with a **test point** and an **indicator**.
 
 **Indicators** (user, 2026-12-05: on every power line, hard to break):
 - On every rail, including the 12 V jack, the analog rails, FPGA_3V3 and VDRV_REG before the TX shunt (J9502 pin 1 stays live with the shunt pulled, and its indicator shows it). That is 13 indicators.
@@ -169,9 +170,9 @@ Each rail runs: regulator node `*_REG` → bridged solder jumper ("cut to isolat
   | off | off | off | no adapter |
   | on | off | on | input normal |
   | off | on | off | adapter reversed (the eFuse blocks it) |
-  | on | off | off or flickering | eFuse off: wrong adapter (above 13.8 V or below 8.8 V), or an overload (it retries every 0.54 s) |
+  | on | off | off or flickering | eFuse off: wrong adapter (above 13.2 V or below 8.6 V), or an overload (it retries every 0.54 s) |
 
-  Downstream, a dark green LED means that rail is down, and a red one means it is reversed. Cut the rail's jumper and measure both sides.
+  Downstream, a dark green LED means that rail is down, and a red one means it is reversed. Open the rail's jumper (solder wick) and measure both sides.
 
 **Ground test points** for scope grounds: TP9509/TP9510 at the supply, TP9516 between the ribbon headers, TP9517/TP9518 beside the array, TP9519 beside the TX rows.
 
@@ -181,10 +182,11 @@ Each rail runs: regulator node `*_REG` → bridged solder jumper ("cut to isolat
 
 - **Path:** jack → **TPS26600 eFuse** → 2 A polyfuse (back-up) → filter (10 µF, 1 µH, 100 µF electrolytic whose ESR damps it; about 57 dB at 400 kHz) → VIN.
 - **The eFuse:**
-  - Rated ±60 V.
-  - On only between 8.8 V and 13.8 V.
+  - Survives about 55 V on its input: the OVP pin reaches its 5 V absolute maximum (to RTN) through the divider at
+    55 V input (4 V recommended maximum at 44 V). Blocks reverse polarity down to −60 V.
+  - On only between 8.6 V and 13.2 V (divider 100k / 5.6k / 10k + 510 Ω; over-voltage 12.9–13.6 V with tolerances, under the LM2731's 14 V input maximum).
   - Raises VIN at 5 V/ms.
-  - Circuit breaker set at 1.63 A (R9525): it switches off about 4 ms after the current passes that; above about 3 A (fast trip) it first limits the current to 1.6 A at once. At start-up it limits to 1.6 A while raising VIN.
+  - Circuit breaker set at 1.74 A (R9525 = 6.8 kΩ; 1.58–1.89 A with tolerances, so a 16 % margin over the 1.36 A worst-case load and under the 2 A adapter; was 7.5 kΩ with 5 % margin, changed 2026-12-07 after the schematic review): it switches off about 4 ms after the current passes that; above about 3.3 A (fast trip) it first limits the current to 1.6 A at once. At start-up it limits to 1.6 A while raising VIN.
   - Blocks a reversed adapter.
 - **After an overload it retries every 540 ms** (circuit breaker with auto-retry, MODE open; user decision 2026-12-04).
   - Simulated with a 1.3 s overload: restarts every 547 ms, 13 mA average from the adapter, 0.07 W in the eFuse.
@@ -225,12 +227,12 @@ Each rail runs: regulator node `*_REG` → bridged solder jumper ("cut to isolat
   - 0.5 W in the LDO: thermal vias under its pad.
 - **−5VA, TPS7A3301:** 715k/220k set −5.00 V; 10 nF feed-forward, 1 µF NR/SS, 22 µF out.
 - **Rail clamps D9512/D9513** (SS54, on ±5VA after the jumpers):
-  - The op-amps draw their current rail to rail, so while one rail is up and the other is not (start-up, power-down, a cut jumper), they would pull the dead rail past GND. The clamps hold it within one Schottky drop of GND, inside the LDOs' ±0.3 V output rating.
+  - The op-amps draw their current rail to rail, so while one rail is up and the other is not (start-up, power-down, an open jumper), they would pull the dead rail past GND. The clamps hold it within one Schottky drop of GND, inside the LDOs' ±0.3 V output rating.
   - SS54 rather than SS14: it drops about 0.15 V at 0.1 A instead of 0.3 V, which leaves margin.
   - Keep the clamps a few mm from the hot LDOs, so their leakage stays low.
 - **+3V3A, TPS7A8400A:**
   - Pins tied for 0.8 + 1.6 + 0.8 + 0.1 = 3.3 V; SNS to OUT; 10 nF feed-forward; 1 µF NR/SS.
-  - 47 µF + 10 µF out (the datasheet needs at least 47 µF).
+  - 47 µF + 10 µF + 10 µF out, TI's recommended set (C9540, C9541, C9558): about 35 µF remain after DC bias, over the 25 µF it needs for stability.
   - 0.8 W at the typical 0.45 A, 1.42 W at the 0.8 A worst case: thermal vias; junction about 86 °C at 25 °C ambient in the worst case.
 
 ## 7. Link to the FPGA board
@@ -462,6 +464,7 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 | Waveguide: frame to the six existing M3 holes, located by its sockets on the cans, outline on the front silkscreen; unequal ducts (option B) | 2026-12-05 | [docs/waveguide.md](docs/waveguide.md) 4.3, 9 |
 | Mic bus headers J9903/J9904, not fitted | 2026-12-05 | 5.5 |
 | Board-to-board buffers in one strip under the ribbon headers; board grows 20 mm to 192 × 335 mm | 2026-12-05 | 9 |
+| Schematic review fixes: TX_OE_N pull-up to +5V; eFuse over-voltage 13.2 V (R9561 510 Ω in series with R9524, Basic parts); third +3V3A output capacitor; 10 µF on FPGA_3V3; transducers marked hand-soldered instead of DNP; J9502 shunt on the BOM. VDRV clamp kept, checked at bring-up; clock buffers TI SN74LVC2G34DCKR (C14461) | 2026-12-06 | 5.3, 6, 7.2 |
 
 ## 13. References
 

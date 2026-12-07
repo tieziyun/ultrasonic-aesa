@@ -5,15 +5,15 @@
 	(uuid "0a075a98-545a-52ce-81f3-6b8b2daf912e")
 	(paper "A3")
 	(title_block
-		(title "Board-to-board isolation, to the FPGA and I2C: 3 x SN74LVC8T245, 3 x TCA9517A")
-		(date "2026-10-24")
+		(title "Isolation to the FPGA, I2C: 3 x SN74LVC8T245, 3 x TCA9517A")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
 	(lib_symbols)
-	(text "Board-to-board isolation, panel to FPGA: ADC data, mic data, TEMP_ALERT (ISO4-6), and the six I2C lines both ways (I2CB1-3). High-impedance when either board is off. ISO6's spare B inputs sit on their 100 k pull-downs; spare outputs open. The clocks bypass these buffers: their 74LVC2G34 tolerate inputs while unpowered."
+	(text "Board-to-board isolation, panel to FPGA: ADC data, mic data, TEMP_ALERT (ISO4-6), and the six I2C lines both ways (I2CB1-3). High-impedance when"
 		(exclude_from_sim no)
-		(at 38.10 30.48 0)
+		(at 38.10 27.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -21,7 +21,31 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c7feda13-48f8-5a59-a926-eabe6db5c59c")
+		(uuid "baa4586e-4af6-58bf-ba43-194f7d9731a8")
+	)
+	(text "either board is off. ISO6's spare B inputs sit on their 100 k pull-downs; spare outputs open. The clocks bypass these buffers: their 74LVC2G34"
+		(exclude_from_sim no)
+		(at 38.10 31.24 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "218ac522-f4a7-5f82-985a-d7ab4f57dd7c")
+	)
+	(text "tolerate inputs while unpowered."
+		(exclude_from_sim no)
+		(at 38.10 34.54 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "060a956b-9eaa-56cb-8bfe-5c537dd402ec")
 	)
 	(wire
 		(pts

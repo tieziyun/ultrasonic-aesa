@@ -13,7 +13,7 @@ AMBIENT = (25, 40)  # °C: lab, and inside the enclosure
 ADAPTER_V = 12.0
 ADAPTER_LOW = 0.95  # adapter 5 % low
 ADAPTER_RATED_A = 2.0  # 12 V 2 A regulated adapter (user, 2026-11-29; barrel jack, 5.5 x 2.1 mm)
-EFUSE_ILIM_A = 1.6  # TPS26600, R_ILIM 7.5 k (I_OL = 12 k -> 1.0 A, 8 k -> 1.5 A, so 7.5 k -> 1.6 A)
+EFUSE_ILIM_A = 1.76  # TPS26600, R_ILIM 6.8 k: I_OL = 12 kOhm.A / R (12 k -> 1.0 A, 8 k -> 1.5 A); circuit breaker 1.74 A (1.58-1.89)
 EFUSE_TOL = 0.05  # I(OL) accuracy at 1.5 A: 1.425-1.575 A (+-5 %)
 
 # ---- loads on each rail: (rail, name, typ A, worst A, note)

@@ -18,6 +18,10 @@ Started 2026-12-04.
 3. **Never power up the MEMS mics' clock straight into ultrasonic mode.** Start MIC_CLK_IN at 1.024–2.475 MHz
    (standard mode), then raise it to 3.072–4.8 MHz (ultrasonic mode, needed for 40 kHz). Mode change takes up to
    10 ms. *Source: SPH0641LU4H-1 datasheet ("Do not power up into ultrasonic mode").*
+   This also covers the panel powering up **after** the FPGA (allowed) and an eFuse auto-retry: the mic clock
+   buffers and the mics both run from +3V3, so a running MIC_CLK_IN reaches the mics the moment they get power.
+   Hold MIC_CLK_IN low (or at 1.024–2.475 MHz) until the panel answers on I²C. *Source: schematic review
+   2026-12-07 (CLKB9/CLKB10 on +3V3; 3V3_MIC = +3V3 through FB9501).*
 4. **Never release ADC_SHDNZ before the panel's supplies have settled.** *Source: TLV320ADC5140 datasheet, power-up
    sequence.*
 
@@ -34,9 +38,10 @@ Started 2026-12-04.
 - **While the panel is off, the FPGA's inputs from it float** (the buffers are high-impedance): ADC_SDOUT1–16,
   MIC_DATA0–3, TEMP_ALERT. Enable weak pull-downs on those pins.
 - **The panel can drop out and come back on its own.** Its input eFuse is a circuit breaker with auto-retry: after
-  an overload above 1.6 A it switches off and retries every 540 ms (user decision 2026-12-04, simulated in
-  `sim/reports/pwr_input.md`). Treat a panel that stops answering on I²C as powered down: TX off, and re-run the
-  whole bring-up (section 3) when it answers again, since the ADCs lose their configuration.
+  an overload above about 1.74 A (1.58–1.89 A) it switches off and retries every 540 ms (user decision 2026-12-04, simulated in
+  `sim/reports/pwr_input.md`). Treat a panel that stops answering on I²C as powered down: TX off, **stop MIC_CLK_IN, ADC_BCLK and
+  ADC_FSYNC**, and re-run the whole bring-up (section 3) when it answers again, starting the mic clock in standard
+  mode, since the ADCs lose their configuration and the mics must not power up into ultrasonic mode.
 - Header pin 2 (+5V) of the AXU3EGB is not connected on our board. Pins 1, 37, 38 are GND.
 - **Cables: two standard 40-way IDC ribbons, straight through (pin n to pin n), at most 15 cm.** Both ends are
   keyed box headers (the AXU3EGB's are BH2x20P, ours XDFH-0254-2×20P), so a socket fits only the right way
@@ -50,10 +55,14 @@ Started 2026-12-04.
 
 1. **Reset state, first thing in the design:** ISO_OE_N = 1 (buffers off), TX_EN_FPGA = 0, TX_OE_N = 1,
    TX_CLR_N = 0, ADC_SHDNZ = 0, all clocks low. Behind the buffers the panel holds the same states with its own
-   resistors whenever the buffers are off (10 k: TX_EN_FPGA and TX_CLR_N to GND, TX_OE_N to +3V3, ADC_SHDNZ to GND;
+   resistors whenever the buffers are off (10 k: TX_EN_FPGA and TX_CLR_N to GND, TX_OE_N to +5V (the 595s' own supply, so their outputs are off from the
+   moment they have power), ADC_SHDNZ to GND;
    100 k pull-downs on every panel-side buffer pin and on the clocks).
 2. **During FPGA configuration** ISO_OE_N is held high by its pull-up, so no FPGA pin state reaches the panel's
-   control lines; only the clocks are direct, and they are pulled down.
+   control lines; only the clocks are direct. They are pulled down by 50–100 kΩ on our side (100 k in each clock buffer they enter), but if the AXU3EGB holds
+   PUDC_B low, its configuration pull-ups (stronger) win and the five clocks sit **high** until the design starts.
+   That is static and harmless (nothing is latched while TX_OE_N and ISO_OE_N are high), but do not read a high
+   clock during configuration as a fault. *Source: schematic review 2026-12-06; UltraScale+ PUDC_B behaviour.*
 3. Drive ISO_OE_N = 0. Wait until the panel answers on I²C (it is powered), then raise **ADC_SHDNZ** and configure
    the 16 ADCs (section 5), then start BCLK and FSYNC.
 4. Configure the four temperature sensors and write their alert limit (section 7).
@@ -274,4 +283,4 @@ named F_<signal>.
 ## 11. Open items that will change this file
 
 - The AXU3EGB's PUDC_B setting (pull-ups during configuration). With ISO_OE_N it no longer matters for the panel's
-  control lines, only for the five clocks, which are pulled down on our side.
+  control lines, only for the five clocks (section 3, step 2: they may sit high during configuration).

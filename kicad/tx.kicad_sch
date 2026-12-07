@@ -6,14 +6,14 @@
 	(paper "A3")
 	(title_block
 		(title "TX drive: 16 shift-register/driver groups, 4 enable buffers")
-		(date "2026-10-24")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
 	(lib_symbols)
-	(text "TX drive. The FPGA streams 16 serial lines (TX_SDI0-15) into 16 tx_group cells; each drives 4 elements (DRV). TX_EN_FPGA reaches the drivers through 4 en_buf cells."
+	(text "TX drive. The FPGA streams 16 serial lines (TX_SDI0-15) into 16 tx_group cells (TX_SDIn feeds TXG n+1); each drives 4 elements (DRV). TX_EN_FPGA"
 		(exclude_from_sim no)
-		(at 38.10 30.48 0)
+		(at 38.10 27.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -21,7 +21,19 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ce308bb2-bea6-56c6-a4a8-7406cab305ca")
+		(uuid "04af5a11-8598-53bb-bc3b-b7c4b17f52b6")
+	)
+	(text "reaches the drivers through 4 en_buf cells."
+		(exclude_from_sim no)
+		(at 38.10 31.24 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "c8fd59de-60fb-5500-9f7e-ffb6f0b7ba3b")
 	)
 	(wire
 		(pts

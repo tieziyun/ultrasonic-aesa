@@ -58,7 +58,7 @@ DIODE_BY_VALUE = {  # value -> (library, model name), ahead of DIODE: parts that
     "BZT52C16": (PLIB, "DZ16"),
 }
 FIXED_R = {  # parts simulated as a resistor: lib_id -> ohms (from their datasheets / fitted state)
-    "Jumper:SolderJumper_2_Bridged": "1m",      # bridged solder jumper
+    "Jumper:SolderJumper_2_Open": "1m",         # solder jumper, open as built: simulated soldered closed (in use)
     "Connector_Generic:Conn_01x02": "1m",       # J9502 VDRV shunt header, shunt fitted
     "Device:Polyfuse": "0.1",                    # SMD1812P200TF16: 0.1 ohm (LCSC listing)
     "Device:L_Ferrite": "0.45",                  # GZ1608D601TF: DC resistance 0.45 ohm max (Sunlord table)

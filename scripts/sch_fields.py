@@ -64,7 +64,11 @@ def rule(lib_id, rot, unit):
     kept horizontal."""
     name = lib_id.split(":")[1]
     if lib_id.startswith("power:"):
-        down = name.startswith("GND") or name.startswith("-")
+        if rot in (90, 270):  # sideways (GND only): the name past the tip, read across. Field angle 90
+            # undoes the symbol's turn; at 90 KiCad then mirrors the justification, so "right" reads
+            # left-anchored past a tip pointing right (rot 90) and right-anchored past one pointing left.
+            return (None, (4.5 if rot == 90 else -4.5, 0, "right", 90))
+        down = name.startswith("GND")  # every rail symbol, negative ones too, points up from its pin
         if rot == 180:
             down = not down
         dy = 5.08 if down else -3.81
@@ -73,7 +77,7 @@ def rule(lib_id, rot, unit):
         if rot in (90, 270):  # horizontal body: ref above, value below
             return ((0, -2.54, "center"), (0, 2.54, "center"))
         if VERTICAL:  # 90-degree text: "right" anchors its top end, so it runs down from there
-            dx = 3.81 if name == "C_Polarized" else 2.54  # wider body
+            dx = {"C_Polarized": 3.81, "C": 3.05}.get(name, 2.54)  # clear of the body (C: plates 4 mm wide)
             return ((-dx, -2.54, "right", 90), (dx, -2.54, "right", 90))
         return ((2.54, -1.27, "left"), (2.54, 1.27, "left"))
     if name in DIODES and rot in (0, 180):  # horizontal diode: ref above, value below
@@ -134,8 +138,9 @@ def main(path, overrides):
         if ref_rule:
             a = ref_rule[3] if len(ref_rule) > 3 else angle
             set_field(block, "Reference", x + ref_rule[0], y + ref_rule[1], ref_rule[2], a)
-        a = val_rule[3] if len(val_rule) > 3 else angle
-        set_field(block, "Value", x + val_rule[0], y + val_rule[1], val_rule[2], a)
+        if val_rule:
+            a = val_rule[3] if len(val_rule) > 3 else angle
+            set_field(block, "Value", x + val_rule[0], y + val_rule[1], val_rule[2], a)
         out += lines[last:s] + [l for l in block if l != ""]
         last = e + 1
     out += lines[last:]

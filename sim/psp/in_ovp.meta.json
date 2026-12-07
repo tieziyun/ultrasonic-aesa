@@ -2,10 +2,10 @@
  "name": "in_ovp",
  "ok": true,
  "error": "",
- "seconds": 12.0,
- "digest": "69fec8837ad26ce7d2749110cbb3625534c64f3c8e63a3c1f9d605c370b2f6f5",
+ "seconds": 15.3,
+ "digest": "25bc81ae72f62d63e96732bf8c0d34f1855f1bfe5f16806932cb5aa004b0c2c0",
  "proof": {
-  "parts": 17,
+  "parts": 23,
   "left_out": [
    [
     "power",
@@ -91,6 +91,15 @@
     ],
     "10u"
    ],
+   "C9559": [
+    "power",
+    "C",
+    [
+     "VIN_PROT",
+     "0"
+    ],
+    "100n"
+   ],
    "D9502": [
     "power",
     "D",
@@ -108,6 +117,33 @@
      "VIN_PROT"
     ],
     "DSS14"
+   ],
+   "D9515": [
+    "power",
+    "D",
+    [
+     "Net__D9515_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9519": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9515_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9520": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9502_A_"
+    ],
+    "DLEDR"
    ],
    "F9501": [
     "power",
@@ -159,7 +195,7 @@
     "R",
     [
      "Net__U9508_OVP_",
-     "EFUSE_RTN"
+     "Net__R9524_Pad2_"
     ],
     "10k"
    ],
@@ -170,7 +206,7 @@
      "Net__U9508_ILIM_",
      "EFUSE_RTN"
     ],
-    "7.5k"
+    "6.8k"
    ],
    "R9526": [
     "power",
@@ -189,6 +225,24 @@
      "Net__U9508___FLT__"
     ],
     "100k"
+   ],
+   "R9539": [
+    "power",
+    "R",
+    [
+     "VIN_JACK",
+     "Net__D9515_A_"
+    ],
+    "10k"
+   ],
+   "R9561": [
+    "power",
+    "R",
+    [
+     "Net__R9524_Pad2_",
+     "EFUSE_RTN"
+    ],
+    "510"
    ],
    "U9508": [
     "power",
@@ -221,7 +275,13 @@
    "DLEDG",
    "(in the netlist)",
    false,
-   true
+   false
+  ],
+  [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
   ],
   [
    "DSS14",
@@ -536,5 +596,5 @@
    true
   ]
  ],
- "points": 3372
+ "points": 3370
 }

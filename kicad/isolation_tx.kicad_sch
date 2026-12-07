@@ -5,15 +5,15 @@
 	(uuid "a1468dc1-5903-573a-bc03-b5493096a449")
 	(paper "A3")
 	(title_block
-		(title "Board-to-board isolation, to the panel: 3 x SN74LVC8T245")
-		(date "2026-10-24")
+		(title "Isolation to the panel: 3 x SN74LVC8T245")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
 	(lib_symbols)
-	(text "Board-to-board isolation, FPGA to panel: TX data and control lines, high-impedance when either board is off. A = FPGA side (F_ nets, FPGA_3V3), B = panel (+3V3). ISO3's spare A inputs follow F_ADC_SHDNZ (the SN74LVC8T245 needs its unused inputs held); spare outputs open. The other half: Isolation to FPGA and I2C."
+	(text "Board-to-board isolation, FPGA to panel: TX data and control lines, high-impedance when either board is off. A = FPGA side (F_ nets, FPGA_3V3), B ="
 		(exclude_from_sim no)
-		(at 38.10 30.48 0)
+		(at 38.10 27.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -21,7 +21,19 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "167f0f2b-8960-5fe2-9a20-331146102ab9")
+		(uuid "22aa750c-d471-5ae8-8342-efcd9b512b3a")
+	)
+	(text "panel (+3V3). ISO3's spare A inputs follow F_ADC_SHDNZ (a CMOS input must not float); spare outputs open. The other half: Isolation to FPGA and I2C."
+		(exclude_from_sim no)
+		(at 38.10 31.24 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "858b1b45-4bee-5e74-944e-9fd53e724fe9")
 	)
 	(wire
 		(pts

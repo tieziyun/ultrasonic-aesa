@@ -18,7 +18,7 @@ KICAD_SYMBOLS = KICAD_SHARE / "symbols"
 KICAD_3DMODELS = KICAD_SHARE / "3dmodels"
 
 # Title-block date and revision of every generated sheet
-DATE, REV = "2026-10-24", "1"  # every title block and the board silkscreen
+DATE, REV = "2026-12-06", "1"  # every title block and the board silkscreen
 
 
 def board_open(path):

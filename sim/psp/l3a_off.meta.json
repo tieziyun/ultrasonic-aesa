@@ -2,10 +2,10 @@
  "name": "l3a_off",
  "ok": true,
  "error": "",
- "seconds": 17.3,
- "digest": "6335dd79c204b096b9c026b8798f691b0ad6a0381d72b154816feef7c8d04473",
+ "seconds": 30.4,
+ "digest": "e2dcfd19337656a5ffe7e9b99d3440768915489da6dd6b019b839f8586286160",
  "proof": {
-  "parts": 7,
+  "parts": 11,
   "left_out": [
    [
     "power_analog",
@@ -68,6 +68,33 @@
     ],
     "10n"
    ],
+   "C9558": [
+    "power_analog",
+    "C",
+    [
+     "3V3A_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "D9518": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9518_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9529": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9518_A_"
+    ],
+    "DLEDR"
+   ],
    "JP9507": [
     "power_analog",
     "R",
@@ -76,6 +103,15 @@
      "P3V3A"
     ],
     "1m"
+   ],
+   "R9542": [
+    "power_analog",
+    "R",
+    [
+     "P3V3A",
+     "Net__D9518_A_"
+    ],
+    "2k"
    ],
    "U9507": [
     "power_analog",
@@ -112,7 +148,19 @@
    "DIDEAL",
    "(in the netlist)",
    false,
+   false
+  ],
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
    true
+  ],
+  [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
   ],
   [
    "D_D1",
@@ -145,5 +193,5 @@
    true
   ]
  ],
- "points": 15784
+ "points": 15830
 }

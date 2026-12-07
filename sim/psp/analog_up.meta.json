@@ -1,11 +1,11 @@
 {
  "name": "analog_up",
- "ok": false,
- "error": "no 'JOB CONCLUDED' in the output; last lines:\n    X_U9509.V_U5_V2   0.000E+00\n    X_U9509.V_U10_V6   0.000E+00\n    X_U9509.V_U10_V2   0.000E+00\n    X_U9509.V_U10_V3   0.000E+00\n    X_U9509.V_U10_V7   0.000E+00\n    X_U9509.V_U10_V1   0.000E+00\n    X_U9509.V_U10_V4   0.000E+00\n    X_U9509.V_U3_V53  -9.240E-06\n    X_U9509.V_U3_V47   0.000E+00\n    X_U9509.V_U3_V54   0.000E+00\n    X_U9509.V_U3_V51   0.000E+00\n    X_U9509.V_U6_V3   0.000E+00\n    X_U9509.V_U6_V2  -1.000E-11\n    X_U9509.V_U6_V1   0.000E+00\n    X_U9509.V_U2_V8   0.000",
- "seconds": 8524.0,
- "digest": "355c57d77942457cd011d0d8c8d2cd9b2da86beddd570836f3ce67ef7fcbd08a",
+ "ok": true,
+ "error": "",
+ "seconds": 1501.3,
+ "digest": "5472755aaa9f521ca3d1bccf6372fea646e6b688015bed6dc2c6aa93e07d2ab6",
  "proof": {
-  "parts": 63,
+  "parts": 75,
   "left_out": [
    [
     "power_analog",
@@ -345,6 +345,15 @@
     ],
     "22u"
    ],
+   "C9558": [
+    "power_analog",
+    "C",
+    [
+     "3V3A_REG",
+     "0"
+    ],
+    "10u"
+   ],
    "D9504": [
     "power_analog",
     "D",
@@ -398,6 +407,78 @@
      "0"
     ],
     "DSS54"
+   ],
+   "D9516": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9516_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9517": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9517_K_"
+    ],
+    "DLEDG"
+   ],
+   "D9518": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9518_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9522": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9505_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9523": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9507_K_",
+     "0"
+    ],
+    "DLEDR"
+   ],
+   "D9524": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9516_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9525": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9517_K_",
+     "0"
+    ],
+    "DLEDR"
+   ],
+   "D9529": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9518_A_"
+    ],
+    "DLEDR"
    ],
    "JP9502": [
     "power_analog",
@@ -505,7 +586,7 @@
      "P6V5",
      "Net__D9505_A_"
     ],
-    "3.3k"
+    "4.7k"
    ],
    "R9511": [
     "power_analog",
@@ -532,7 +613,7 @@
      "N6V5",
      "Net__D9507_K_"
     ],
-    "3.3k"
+    "4.7k"
    ],
    "R9514": [
     "power_analog",
@@ -596,6 +677,33 @@
      "0"
     ],
     "100k"
+   ],
+   "R9540": [
+    "power_analog",
+    "R",
+    [
+     "P5VA",
+     "Net__D9516_A_"
+    ],
+    "4.7k"
+   ],
+   "R9541": [
+    "power_analog",
+    "R",
+    [
+     "N5VA",
+     "Net__D9517_K_"
+    ],
+    "4.7k"
+   ],
+   "R9542": [
+    "power_analog",
+    "R",
+    [
+     "P3V3A",
+     "Net__D9518_A_"
+    ],
+    "2k"
    ],
    "U9502": [
     "power_analog",
@@ -691,6 +799,103 @@
    ]
   }
  },
- "models": [],
- "points": 159682
+ "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DSS14",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "DSS54",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "D_body",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D1",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D2",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9509.X_U6_U677.d_d1",
+   "lmr33630b_trans.lib",
+   true,
+   true
+  ],
+  [
+   "D_D1",
+   "tps61085.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9502.X_U1_U2_U604.DD",
+   "tps61085.lib",
+   true,
+   true
+  ],
+  [
+   "D_D1",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9507.X_U18.dd",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9507.X_U1_u8.dd",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9507.X_U1_u9.dd",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9507.X_U5.dd",
+   "tps7a84_trans.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 296430
 }

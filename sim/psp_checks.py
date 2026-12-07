@@ -304,7 +304,7 @@ def block_input():
     if r.ok:
         rows += [_row("Input 16 V: VIN peak", r.w("V(VIN)").max(), "V", hi=ABS["VIN"][0], why=ABS["VIN"][1]),
                  _row("Input 16 V: VIN at the end", r.avg("V(VIN)", r.end - 1e-3, r.end), "V", hi=1.0,
-                      why="over-voltage cut-off at 13.8 V"),
+                      why="over-voltage cut-off at 13.2 V (12.9-13.6 V)"),
                  _row("Input 16 V: jack voltage", r.w("V(VIN_JACK)").max(), "V", hi=0.8 * 50)]
     r = Res("in_reverse")
     if r.ok:
@@ -504,9 +504,9 @@ def block_vdrv():
                      _row(f"{lab}: VIN swing, last burst / largest of first three", g_in, "", hi=1.25,
                           why="the 12 V input filter (L9505 with the VIN capacitors) resonates near 11 kHz"),
                      _row(f"{lab}: VIN lowest", r.w("V(VIN)", a, b).min(), "V", lo=11.0,
-                          why="far above the eFuse's 8.8 V cut-off and the buck's 7.4 V enable"),
-                     _row(f"{lab}: adapter current peak", np.abs(r.w("I(LCABLE)", a, b)).max(), "A", hi=1.6,
-                          why="the eFuse limits at 1.6 A and would trip"),
+                          why="far above the eFuse's 8.6 V cut-off and the buck's 7.4 V enable"),
+                     _row(f"{lab}: adapter current peak", np.abs(r.w("I(LCABLE)", a, b)).max(), "A", hi=1.58,
+                          why="the eFuse's lowest circuit-breaker threshold (R9525 6.8 k: 1.58 A, typical 1.74 A)"),
                      _row(f"{lab}: L9504 peak", np.abs(r.w("I(L_L9504)", a, b)).max(), "A", hi=L_SAT["L9504"],
                           why="its minimum saturation current")]
     return names, rows

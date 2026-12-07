@@ -2,10 +2,10 @@
  "name": "vd_start",
  "ok": true,
  "error": "",
- "seconds": 739.3,
- "digest": "a7bb2ebdfa0aefa74fcfb4af5c8148227e2ab4789be99146198b1783ec114f36",
+ "seconds": 791.0,
+ "digest": "016d721ba9541a0377897982a6b2b0b57470228cabdd0c2c89c50200ef2aace9",
  "proof": {
-  "parts": 17,
+  "parts": 23,
   "left_out": [
    [
     "power",
@@ -105,6 +105,42 @@
     ],
     "DLEDG"
    ],
+   "D9526": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9509_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9530": [
+    "power",
+    "D",
+    [
+     "Net__D9530_A_",
+     "VDRV_REG"
+    ],
+    "DZ16"
+   ],
+   "D9531": [
+    "power",
+    "D",
+    [
+     "Net__D9531_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9532": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9531_A_"
+    ],
+    "DLEDR"
+   ],
    "J9502": [
     "power",
     "R",
@@ -157,7 +193,7 @@
      "VDRV",
      "Net__D9509_A_"
     ],
-    "15k"
+    "10k"
    ],
    "R9535": [
     "power",
@@ -176,6 +212,24 @@
      "0"
     ],
     "100k"
+   ],
+   "R9543": [
+    "power",
+    "R",
+    [
+     "FB_VDRV",
+     "Net__D9530_A_"
+    ],
+    "1k"
+   ],
+   "R9544": [
+    "power",
+    "R",
+    [
+     "VDRV_REG",
+     "Net__D9531_A_"
+    ],
+    "10k"
    ],
    "U9505": [
     "power",
@@ -199,10 +253,22 @@
    false
   ],
   [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
    "DSS14",
    "(in the netlist)",
    false,
    true
+  ],
+  [
+   "DZ16",
+   "(in the netlist)",
+   false,
+   false
   ],
   [
    "X_U9505._DMOD",
@@ -235,5 +301,5 @@
    true
   ]
  ],
- "points": 1335592
+ "points": 1319164
 }

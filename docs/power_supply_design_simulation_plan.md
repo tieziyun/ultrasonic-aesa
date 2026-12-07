@@ -93,7 +93,7 @@ The rules the power design follows, and why.
      their parts are checked for the heat of that cycle.
    - No part goes past its absolute maximum rating, even for microseconds.
 2. **One protected entry point.** All power enters through one eFuse. It limits current (1.6 A) and switches
-   off on over-voltage (13.8 V), under-voltage (8.8 V), reverse polarity (rated −60 V) and overload. A polyfuse
+   off on over-voltage (13.2 V), under-voltage (8.6 V), reverse polarity (rated −60 V) and overload. A polyfuse
    behind it is the back-up if the eFuse ever fails short. Every rail below can assume a sane input.
 3. **Switch for efficiency, filter for silence.**
    - Switchers make the rails that carry current: +5V, VDRV, ±6V5.
@@ -117,7 +117,8 @@ The rules the power design follows, and why.
    are SS54s: at the tens of mA of a slow power-down they drop about 0.15 V, half the 0.3 V the LDOs allow; in a
    fast spike of about 1 A they drop about 0.3 V, like any small Schottky.
 7. **Every rail can be tested on its own.** Each rail has:
-   - a solder jumper after its regulator (bridged as delivered; cut it to isolate the rail);
+   - a solder jumper after its regulator (open as delivered, soldered closed at the first power-up; opened again
+     with solder wick to isolate the rail);
    - a test point and a ground test point nearby;
    - an indicator on its load side (user, 2026-12-05, every power line including the jack, the analog rails and
      FPGA_3V3): a 1206 resistor, a green LED (rail up) and a red LED across it the other way round (rail
@@ -182,7 +183,7 @@ These are the checks of a standard worst-case power review, following the vendor
   - the TPS7A8400A runs on TI's TPS7A84 model (2016, the version before the A; there is no A model): same pinout and function;
   - the polyfuse is a fixed 0.1 Ω and never trips (the eFuse limits first);
   - the ferrite is its 0.45 Ω DC resistance only;
-  - jumpers and the VDRV shunt are 1 mΩ.
+  - jumpers (soldered closed) and the VDRV shunt are 1 mΩ.
 - **Passives** are ideal parts at the schematic's values, plus the electrolytics' ESR (100 µF: 0.34 Ω from its
   datasheet; 47 µF: 1 Ω, a worst case, since its datasheet gives no 100 kHz value). Inductors do not
   saturate in the model (section 6).
@@ -370,25 +371,39 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
 1. **Before any power.**
    - Measure each rail's resistance to GND at its test point (no shorts).
    - Leave J9502 (VDRV shunt) off.
-   - For a careful first board, cut all seven rail jumpers (JP9501–JP9507; they come bridged). A cut jumper is
-     re-bridged with a blob of solder.
-2. **Bench supply at 12 V, current limit 0.3 A.** Check:
+   - The seven rail jumpers (JP9501–JP9507) and JP9901 on the header sheet come open: no rail reaches its loads
+     until its jumper is soldered closed (a blob of solder across the two pads; solder wick opens it again).
+     Close them one at a time, with the power off, in the order below.
+2. **Bench supply at 12 V, current limit 1.5 A.** At switch-on the eFuse charges about 240 µF on VIN at 5.25 V/ms,
+   about 1.3 A for 2–3 ms (review 2026-12-07). A lower limit is not harmful, but the supply then sags under the
+   eFuse's under-voltage threshold, the eFuse restarts, and VIN climbs in steps with its LED flickering, which looks
+   like a fault. Once VIN is up the board draws only a few mA here (the LEDs). Check:
    - the jack LED D9515 green and VIN's LED D9502 green (D9515 green with D9502 dark: the eFuse is off; red
      D9519: the supply is reversed);
    - VIN at TP9501 (12 V);
    - the eFuse fault pin at TP9515 (high = no fault);
    - the input current from IMON at TP9514 (1.17 V per A typical, 1.08–1.28).
-3. **+5V:** bridge JP9501. Check 5.07 V and its ripple at TP9502. Then raise the current limit to 2 A.
-4. **The other rails**, one jumper at a time, checking each rail's voltage and its green LED before the next (a red
-   LED means that rail is reversed: switch off):
+3. **+5V:** measure 5.07 V on JP9501's regulator-side pad (5V_REG), power off, solder JP9501 closed. Check 5.07 V
+   and its ripple at TP9502 and the LED. Then raise the current limit to 2 A.
+4. **The other rails**, one jumper at a time: the voltage on the jumper's regulator-side pad (the `_REG` net) first,
+   then power off, solder it closed, and check the rail's test point and green LED before the next (a red LED means
+   that rail is reversed: switch off):
    - +3V3 (JP9504, TP9508), then 3V3_MIC (TP9511);
    - +3V3A (JP9507, TP9512);
    - +6V5 and −6V5 (JP9505, JP9506; TP9503, TP9504);
    - +5VA and −5VA (JP9502, JP9503; TP9505, TP9506).
 5. **VDRV.** It starts a few ms after +5V (its SHDN comes from the buck's output, before JP9501). With J9502
    off, measure 15.4 V on J9502 pin 1 (the boost side). TP9507 is after the shunt and
-   reads 0 V until J9502 is fitted. Then switch off, fit J9502 and switch on again (fitted live, the 20 µF behind it would dump into the 47 µF and the drivers' capacitors through the header pins). The TX drivers stay disabled: TX_EN is pulled low until the
+   reads 0 V until J9502 is fitted (with TX_EN high it can read a few volts instead: each gate driver's enable pin
+   has an internal 200 kΩ pull-up to its VDD, 64 of them in parallel, back-fed from the enable buffers; harmless).
+   **Never fit J9502 while JP9501 is open:** VDRV then feeds +5V through those pull-ups and the enable buffers' input
+   diodes (about 5 mA, harmless, but +5V's LED glows and its rail is not truly off). Then switch off, fit J9502 and switch on again (fitted live, the 20 µF behind it would dump into the 47 µF and the drivers' capacitors through the header pins). The TX drivers stay disabled: TX_EN is pulled low until the
    FPGA drives it.
+   Before connecting the FPGA board, solder JP9901 (FPGA_3V3, header sheet) closed; plug or unplug the ribbon only
+   with both boards off.
+   (With JP9901 open and the FPGA board connected, the FPGA's ISO_OE_N or I²C lines back-feed FPGA_3V3 through the
+   pull-ups and D9901 may glow dimly. Harmless, but close JP9901 first.) Between closing JP9501 and JP9504 the 74HCT595
+   clock inputs float (their clock buffers run on +3V3); harmless, since their /OE is pulled to +5V.
 6. **At worst-case load** (all 64 elements in CW, 10 minutes):
    - measure the case temperatures of the TPS54302, LM2731 and TPS7A8400A, with a thermocouple, or read TEMP1–3
      over I²C once the FPGA is connected;

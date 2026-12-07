@@ -1,6 +1,6 @@
 # Design check
 
-Run 2026-12-05 22:14 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
+Run 2026-12-06 12:04 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
 
 | # | Check | Result |
 |---|---|---|
@@ -32,7 +32,7 @@ kicad-cli ERC on the full hierarchy: 0 violations.
 <a id="2"></a>
 ## 2. Part counts and references: PASS
 
-2321 parts, 107 distinct values.
+2324 parts, 108 distinct values.
 | Part | Count |
 |---|---|
 | OPA1678IDR | 64 |
@@ -65,14 +65,14 @@ Duplicate references: 0.
 <a id="4"></a>
 ## 4. LCSC numbers: PASS
 
-Parts with an LCSC number: 2165; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
+Parts with an LCSC number: 2168; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
 
 TBD values (count): 
 
 <a id="5"></a>
 ## 5. Datasheets in docs/datasheets/ for every part: PASS
 
-91 distinct parts, 91 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
+92 distinct parts, 92 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
 
 <a id="6"></a>
 ## 6. 3D model for every part: PASS

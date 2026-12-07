@@ -2,10 +2,10 @@
  "name": "b5_start_nl",
  "ok": true,
  "error": "",
- "seconds": 1907.9,
- "digest": "52565cffe75db0b297fb194fb3671f37ceaf67d4f2cfd74e965dfb5fa0556032",
+ "seconds": 1773.1,
+ "digest": "bbca4e0a6c389b686c100156e16200c3706707ad273ce9fbfd869c503d37690f",
  "proof": {
-  "parts": 16,
+  "parts": 17,
   "left_out": [
    [
     "power",
@@ -103,6 +103,15 @@
     ],
     "DLEDG"
    ],
+   "D9521": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9503_A_"
+    ],
+    "DLEDR"
+   ],
    "JP9501": [
     "power",
     "R",
@@ -164,7 +173,7 @@
      "P5V",
      "Net__D9503_A_"
     ],
-    "2.2k"
+    "4.7k"
    ],
    "U9501": [
     "power",
@@ -187,6 +196,12 @@
    "(in the netlist)",
    false,
    true
+  ],
+  [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
   ],
   [
    "D_D",
@@ -225,5 +240,5 @@
    true
   ]
  ],
- "points": 994550
+ "points": 993709
 }

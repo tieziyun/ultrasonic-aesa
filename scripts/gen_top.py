@@ -21,6 +21,7 @@ Run it after editing any sheet (it then exports docs/schematics/aesa_schematic.p
 
 import re
 import sys
+import textwrap
 import uuid
 from pathlib import Path
 from common import DATE, REV, block_end, tx_element
@@ -60,24 +61,28 @@ def text(s, x, y, size, key, bold=False, color=None):
             f'\t\t(uuid "{uid("txt" + key)}")\n\t)\n')
 
 
-def line(pts, key, width=0.35, dash=False):
+def line(pts, key, width=0.35, dash=False, color=None):
     xy = " ".join(f"(xy {x:.2f} {y:.2f})" for x, y in pts)
+    c = f"\n\t\t\t(color {color})" if color else ""
     return (f'\t(polyline\n\t\t(pts\n\t\t\t{xy}\n\t\t)\n\t\t(stroke\n\t\t\t(width {width})\n'
-            f'\t\t\t(type {"dash" if dash else "default"})\n\t\t)\n\t\t(uuid "{uid("pl" + key)}")\n\t)\n')
+            f'\t\t\t(type {"dash" if dash else "default"}){c}\n\t\t)\n\t\t(uuid "{uid("pl" + key)}")\n\t)\n')
 
 
-def arrow(pts, key, label_text=None, label_at=None):
+POWER = "170 0 0 1"   # power arrows and power text: dark red, so blue means signal
+
+
+def arrow(pts, key, label_text=None, label_at=None, color=None):
     """Polyline with an open arrowhead at the last point, and an optional caption."""
-    out = [line(pts, key)]
+    out = [line(pts, key, color=color)]
     (x0, y0), (x1, y1) = pts[-2], pts[-1]
     dx, dy = (x1 > x0) - (x1 < x0), (y1 > y0) - (y1 < y0)
     a, w = 2.5, 1.2
     if dx:
-        out.append(line([(x1 - dx * a, y1 - w), (x1, y1), (x1 - dx * a, y1 + w)], key + "h"))
+        out.append(line([(x1 - dx * a, y1 - w), (x1, y1), (x1 - dx * a, y1 + w)], key + "h", color=color))
     else:
-        out.append(line([(x1 - w, y1 - dy * a), (x1, y1), (x1 + w, y1 - dy * a)], key + "h"))
+        out.append(line([(x1 - w, y1 - dy * a), (x1, y1), (x1 + w, y1 - dy * a)], key + "h", color=color))
     if label_text:
-        out.append(text(label_text, label_at[0], label_at[1], 1.6, key))
+        out.append(text(label_text, label_at[0], label_at[1], 1.6, key, color=color))
     return "".join(out)
 
 
@@ -226,8 +231,9 @@ def cells():
 
     # board-to-board buffers (2026-12-04): A = FPGA side (F_ nets at the headers), B = panel side (plain names)
     iso = []
-    # unused channels: an A-to-B spare's input follows a static FPGA signal (F_ADC_SHDNZ), its output is open;
-    # a B-to-A spare is open on both sides (its B input has the cell's 100 k pull-down)
+    # unused channels: an A-to-B spare's input follows a static FPGA signal (F_ADC_SHDNZ: four more CMOS inputs on
+    # that FPGA pin, a few uA and pF), its output is open; tied to GND instead, the buffer's bidirectional A pins
+    # would sit on a power net and fail ERC. A B-to-A spare is open on both sides (100 k pull-down on its B input).
     spare_a2b, spare_b2a = [("F_ADC_SHDNZ", None)], [(None, None)]
     groups8 = [("A2B", [(f"F_TX_SDI{i}", f"TX_SDI{i}") for i in range(0, 8)]),
                ("A2B", [(f"F_TX_SDI{i}", f"TX_SDI{i}") for i in range(8, 16)]),
@@ -258,8 +264,8 @@ def cells():
 
 GROUP_INFO = {  # file: (sheet name, paper, title, note)
     "tx.kicad_sch": ("TX drive", "A3", "TX drive: 16 shift-register/driver groups, 4 enable buffers",
-                     "TX drive. The FPGA streams 16 serial lines (TX_SDI0-15) into 16 tx_group cells; each "
-                     "drives 4 elements (DRV). TX_EN_FPGA reaches the drivers through 4 en_buf cells."),
+                     "TX drive. The FPGA streams 16 serial lines (TX_SDI0-15) into 16 tx_group cells (TX_SDIn feeds "
+                     "TXG n+1); each drives 4 elements (DRV). TX_EN_FPGA reaches the drivers through 4 en_buf cells."),
     "array.kicad_sch": ("Transceivers", "A3", "Transceivers: 64 channels (8 x 8 grid)",
                         "Transceiver array. Channel n = element n of the 8 x 8 grid, numbered down the columns (as on the board). Each channel "
                         "takes DRVn from the TX drive and returns its amplified echo RXn to the ADCs."),
@@ -275,13 +281,13 @@ GROUP_INFO = {  # file: (sheet name, paper, title, note)
                         "the +3V3A LDO, TEMP4 in the array area. All on TEMP_SDA (J2 pin 28) with ADC_SCL; "
                         "A1/A0 give addresses 0x48-0x4B; ALERT (open drain) shared on TEMP_ALERT (J2 pin 29)."),
     "isolation_tx.kicad_sch": ("Isolation to panel", "A3",
-                               "Board-to-board isolation, to the panel: 3 x SN74LVC8T245",
+                               "Isolation to the panel: 3 x SN74LVC8T245",
                                "Board-to-board isolation, FPGA to panel: TX data and control lines, high-impedance when "
                                "either board is off. A = FPGA side (F_ nets, FPGA_3V3), B = panel (+3V3). ISO3's spare A "
-                               "inputs follow F_ADC_SHDNZ (the SN74LVC8T245 needs its unused inputs held); spare outputs "
-                               "open. The other half: Isolation to FPGA and I2C."),
+                               "inputs follow F_ADC_SHDNZ (a CMOS input must not float); spare outputs open. The other "
+                               "half: Isolation to FPGA and I2C."),
     "isolation_rx.kicad_sch": ("Isolation to FPGA and I2C", "A3",
-                               "Board-to-board isolation, to the FPGA and I2C: 3 x SN74LVC8T245, 3 x TCA9517A",
+                               "Isolation to the FPGA, I2C: 3 x SN74LVC8T245, 3 x TCA9517A",
                                "Board-to-board isolation, panel to FPGA: ADC data, mic data, TEMP_ALERT (ISO4-6), and the "
                                "six I2C lines both ways (I2CB1-3). High-impedance when either board is off. ISO6's spare "
                                "B inputs sit on their 100 k pull-downs; spare outputs open. The clocks bypass these "
@@ -305,7 +311,7 @@ def top_blocks():
                                         20.32, 60.96, yellow),
         "clocks.kicad_sch": Sheet("Clock buffers", "clocks.kicad_sch", 0, 172.72, 104.14, 48.26, 20.32, grey),
         "tx.kicad_sch": Sheet("TX drive", "tx.kicad_sch", 0, 236.22, 60.96, 55.88, 25.4, orange),
-        "array.kicad_sch": Sheet("Transceivers", "array.kicad_sch", 0, 320.04, 60.96, 55.88, 121.92, blue),
+        "array.kicad_sch": Sheet("Transceivers", "array.kicad_sch", 0, 320.04, 60.96, 35.56, 121.92, blue),
         "adcs.kicad_sch": Sheet("ADCs", "adcs.kicad_sch", 0, 236.22, 157.48, 55.88, 25.4, green),
         "mics.kicad_sch": Sheet("MEMS mics", "mics.kicad_sch", 0, 172.72, 205.74, 48.26, 20.32, grey),
         "temps.kicad_sch": Sheet("Temperature sensors", "temps.kicad_sch", 0, 172.72, 134.62, 38.1, 15.24, grey),
@@ -320,7 +326,8 @@ def top_drawing():
     o.append(text("Hybrid 8x8 ultrasonic AESA: how the signal flows", 25.4, 27.94, 3.0, "t0", bold=True))
     steps = ["1. The FPGA streams one TX bit per element (16 serial lines, 10 MHz) and the clocks.",
              "2. TX drive: shift registers latch the bits; gate drivers switch each element between 0 and 15 V.",
-             "3. Transceivers: the 64 CUSP-TR80 elements emit 40 kHz; echoes return to the same elements.",
+             "3. Transceivers: the 64 CUSP-TR80 elements emit 40 kHz through the front waveguide (20 mm pitch -> 4.1 mm at its "
+             "face); echoes return the same way.",
              "4. The diode T/R switch and limiter protect the receiver; amplifier + 40 kHz band-pass give x22.",
              "5. ADCs: 16 x TLV320ADC5140 sample all 64 channels at once, 192 kSPS (raw waveform, amplitude and phase).",
              "6. The samples go back to the FPGA over the ribbon, which forms the beams. 8 MEMS mics add wideband audio."]
@@ -331,9 +338,15 @@ def top_drawing():
     o.append(text("ALINX AXU3EGB", 28.0, 70.0, 2.0, "f1", bold=True))
     for i, s in enumerate(["Zynq UltraScale+", "(off-board)", "", "beamforming,", "TX timing,", "ADC readout"]):
         o.append(text(s, 28.0, 76.0 + 4.0 * i, 1.6, f"f2{i}"))
-    o.append(rect(386.08, 60.96, 403.86, 182.88, "air", dash=True))  # inside the A3 frame (x < 410)
-    o.append(text("Air /", 388.0, 70.0, 2.0, "a1", bold=True))
-    o.append(text("target", 388.0, 75.0, 2.0, "a2", bold=True))
+    o.append(rect(391.16, 60.96, 403.86, 182.88, "air", dash=True))  # inside the A3 frame (x < 410)
+    o.append(text("Air /", 392.4, 70.0, 2.0, "a1", bold=True))
+    o.append(text("target", 392.4, 75.0, 2.0, "a2", bold=True))
+    # Front waveguide (mechanical, 3D-printed, not on the board): between the elements and the air
+    o.append(rect(365.76, 60.96, 384.81, 182.88, "wg", dash=True))
+    o.append(text("Waveguide", 367.0, 68.58, 1.8, "wg0", bold=True))
+    for i, s in enumerate(["3D-printed,", "off-board", "", "64 ducts:", "20 mm pitch", "-> 4.1 mm", "at the face",
+                           "", "8 mic ducts", "", "docs/", "waveguide.md"]):
+        o.append(text(s, 367.0, 73.66 + 3.3 * i, 1.4, f"wg{i + 1}"))
     # Ribbon between the FPGA board and the headers (both directions)
     o.append(arrow([(66.04, 73.66), (86.36, 73.66)], "r1"))
     o.append(arrow([(86.36, 172.72), (66.04, 172.72)], "r2"))
@@ -345,7 +358,7 @@ def top_drawing():
     o.append(arrow([(134.62, 170.18), (127.0, 170.18)], "w3"))
     o.append(arrow([(134.62, 177.8), (127.0, 177.8)], "w4"))
     # TX path
-    o.append(arrow([(154.94, 73.66), (236.22, 73.66)], "tx1", "TX_SDI0-15, TX_EN, /OE, /CLR", (157.48, 71.12)))
+    o.append(arrow([(154.94, 73.66), (236.22, 73.66)], "tx1", "TX_SDI0-15, TX_EN_FPGA, TX_OE_N, TX_CLR_N", (157.48, 71.12)))
     o.append(arrow([(127.0, 114.3), (172.72, 114.3)], "ck1", "clocks", (157.48, 111.76)))
     o.append(arrow([(220.98, 109.22), (264.16, 109.22), (264.16, 86.36)], "ck2", "SCK, LATCH", (223.52, 106.68)))
     o.append(arrow([(220.98, 119.38), (264.16, 119.38), (264.16, 157.48)], "ck3", "BCLK, FSYNC", (223.52, 124.46)))
@@ -353,8 +366,13 @@ def top_drawing():
     o.append(arrow([(292.1, 73.66), (320.04, 73.66)], "dr", "DRV1-64", (294.0, 71.12)))
     o.append(text("0 / 15 V", 294.0, 78.74, 1.5, "dr2"))
     # Acoustic path
-    o.append(arrow([(375.92, 99.06), (386.08, 99.06)], "us1", "40 kHz", (376.5, 96.52)))
-    o.append(arrow([(386.08, 139.7), (375.92, 139.7)], "us2", "echo", (376.5, 137.16)))
+    o.append(arrow([(355.6, 99.06), (365.76, 99.06)], "us1", "40 kHz", (356.2, 96.52)))
+    o.append(arrow([(384.81, 99.06), (391.16, 99.06)], "us3"))
+    o.append(arrow([(391.16, 139.7), (384.81, 139.7)], "us4"))
+    o.append(arrow([(365.76, 139.7), (355.6, 139.7)], "us2", "echo", (356.2, 137.16)))
+    # the mics listen through ducts of their own in the waveguide
+    o.append(arrow([(375.29, 182.88), (375.29, 218.44), (220.98, 218.44)], "us5",
+                   "sound: each mic has its own waveguide duct", (300.0, 215.9)))
     # RX path
     o.append(arrow([(320.04, 170.18), (292.1, 170.18)], "rx", "RX1-64", (294.0, 167.64)))
     o.append(text("echo x22", 294.0, 175.26, 1.5, "rx2"))
@@ -365,9 +383,10 @@ def top_drawing():
     # (captions sit inside the blocks, which are otherwise empty)
     # Captions under the boxes
     caps = [("16 x 74HCT595 + 32 x UCC27524", 238.76, 71.12), ("4 x enable buffer", 238.76, 74.93),
-            ("64 x: T/R diodes, CUSP-TR80,", 322.58, 73.66), ("limiter, x6 amp, 40 kHz band-pass", 322.58, 77.47),
+            ("64 x: T/R diodes,", 322.58, 73.66), ("CUSP-TR80, limiter,", 322.58, 77.47),
+            ("x6 amp, 40 kHz band-pass", 322.58, 81.28),
             ("16 x TLV320ADC5140, 192 kSPS", 238.76, 167.64), ("10 x 74LVC2G34, 47 R", 175.26, 112.4),
-            ("safe unpowered: not isolated", 175.26, 117.48),
+            ("inputs safe unpowered (Ioff)", 175.26, 117.48),
             ("8 x SPH0641 PDM", 175.26, 215.9), ("4 x TMP1075, I2C", 175.26, 143.51), ("J1 = AXU3EGB J46", 88.9, 96.52), ("(TX, mics)", 88.9, 100.33),
             ("J2 = AXU3EGB J45", 88.9, 106.68), ("(ADCs)", 88.9, 110.49),
             # inside the wall: which supply each side runs on, so either board can be off
@@ -377,16 +396,57 @@ def top_drawing():
             ("either board", 135.89, 100.33), ("may be off", 135.89, 103.51),
             ("3 x LVC8T245", 135.89, 128.27), ("3 x TCA9517A", 135.89, 132.08),
             ("left side:", 135.89, 152.4), ("FPGA_3V3", 135.89, 155.58),
-            ("right side:", 135.89, 161.29), ("panel +3V3", 135.89, 164.47)]
+            ("right side:", 135.89, 161.29), ("panel +3V3", 135.89, 164.47),
+            # inside the two power boxes, which are otherwise empty
+            ("12 V -> VIN, +5V, VDRV,", 88.9, 231.14), ("+3V3, 3V3_MIC", 88.9, 234.95),
+            ("+5V -> ±6V5, ±5VA, +3V3A", 88.9, 254.0), ("(receivers, ADCs)", 88.9, 257.81)]
     for i, (s, x, y) in enumerate(caps):
         o.append(text(s, x, y, 1.5, f"c{i}"))
-    o.append(text("Power 1: 12 V jack -> eFuse -> VIN -> +5V buck, VDRV 15 V boost (TX), +3V3, 3V3_MIC.",
-                  132.08, 232.41, 1.6, "p1"))
-    o.append(text("Power 2 (analog): +5V -> +-6V5 -> +-5VA (receivers), +3V3A (ADCs).", 132.08, 255.27, 1.6, "p3"))
-    o.append(text("Every rail: test point, isolation jumper, indicator (green LED = up, red = reversed).", 132.08,
-                  236.22, 1.6, "p2"))
+    # Where the power goes (dark red; blue is for signals). Power 1 feeds a bus along y 231 (right of its box),
+    # Power 2 a bus along y 250 that runs under it; each block gets a drop labelled with its rails. The Power 2
+    # drops sit right of the Power 1 bus's end, so the two buses never cross.
+    P = POWER
+    b1, b2 = 231.14, 250.19
+    o.append(arrow([(121.92, 238.76), (121.92, 246.38)], "pw1", "+5V", (123.19, 243.84), color=P))
+    o.append(line([(127.0, b1), (254.0, b1)], "pb1", color=P))                         # Power 1 bus
+    o.append(line([(127.0, b2), (342.9, b2)], "pb2", color=P))                         # Power 2 bus
+    o.append(arrow([(106.68, 223.52), (106.68, 182.88)], "pd1", "+3V3, +5V", (108.0, 203.2), color=P))    # headers
+    o.append(arrow([(142.24, b1), (142.24, 182.88)], "pd2", "+3V3", (143.5, 203.2), color=P))          # isolation
+    o.append(arrow([(144.78, 121.92), (144.78, 106.68)], "pd3", color=P))                             # both halves
+    o.append(text("+3V3", 146.0, 111.76, 1.5, "pd3t", color=P))
+    o.append(arrow([(196.85, b1), (196.85, 226.06)], "pd4", "3V3_MIC", (198.1, 230.0), color=P))         # mics
+    # TX drive, clock buffers, temperature sensors: one riser at x 228.6 between the mics and the ADCs
+    o.append(arrow([(228.6, b1), (228.6, 81.28), (236.22, 81.28)], "pd5", color=P))
+    o.append(text("VDRV, +5V, +3V3", 229.9, 200.66, 1.5, "pd5t", color=P))
+    o.append(arrow([(228.6, 129.54), (218.44, 129.54), (218.44, 124.46)], "pd6", "+3V3", (220.5, 133.35), color=P))
+    o.append(arrow([(228.6, 144.78), (210.82, 144.78)], "pd7", "+3V3", (220.5, 148.6), color=P))
+    o.append(arrow([(254.0, b1), (254.0, 182.88)], "pd8", "+3V3", (255.3, 203.2), color=P))             # ADC I/O
+    o.append(arrow([(279.4, b2), (279.4, 182.88)], "pd9", "+3V3A", (280.7, 203.2), color=P))           # ADC analog
+    o.append(arrow([(342.9, b2), (342.9, 182.88)], "pd10", "±5VA", (344.2, 203.2), color=P))           # receivers
+    o.append(text("Power 1: 12 V jack -> eFuse -> VIN; +5V buck, VDRV 15 V boost (TX), +3V3, 3V3_MIC (filtered +3V3).",
+                  132.08, 237.49, 1.6, "pw0", color=P))
+    o.append(text("Every rail: test point, isolation jumper, indicator (green LED = up, red = reversed). "
+                  "Dark red = power, blue = signals.", 132.08, 241.3, 1.6, "pw1t", color=P))
+    o.append(text("Power 2 (analog): +5V -> ±6V5 -> ±5VA (receivers), +3V3A (ADC analog supply).", 132.08, 257.81,
+                  1.6, "p3", color=P))
+    red = P
+    for k, (s, x, y) in enumerate([("FPGA_3V3, +3V3, +5V", 88.9, 180.98), ("+3V3", 175.26, 122.56),
+                                   ("VDRV (drivers), +5V (logic)", 238.76, 84.46), ("±5VA (receivers)", 322.58, 180.98),
+                                   ("+3V3A (analog), +3V3 (I/O)", 238.76, 180.98), ("3V3_MIC", 175.26, 224.15),
+                                   ("+3V3", 175.26, 148.0)]):
+        o.append(text(s, x, y, 1.5, f"rail{k}", color=red))
     o.append(text("Click a block to open it. Repeated parts are one sheet each: channel x64, adc x16, "
-                  "tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4, iso8_tx x3, iso8_rx x3, i2c_iso x3.", 25.4, 273.05, 1.6, "h1"))
+                  "tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4, iso8_tx x3, iso8_rx x3, i2c_iso x3.", 25.4, 266.7, 1.6, "h1"))
+    o.append(text("Numbering: serial lines and mic data count from 0 (TX_SDI0-15 feed TX groups TXG01-16, MIC_DATA0-3 "
+                  "carry mic pairs 1-2 ... 7-8); elements, channels, ADCs and groups count from 1.", 25.4, 270.5, 1.6, "h2"))
+    gloss = ("Words used: AESA = active electronically steered array. T/R = transmit/receive. TDM = several channels "
+             "on one data line in turn. PDM = 1-bit pulse-density audio stream. MEMS mic = silicon microphone. kSPS = "
+             "thousand samples per second. SDI = serial data in. BCLK / FSYNC = bit clock / frame sync of the TDM "
+             "lines. I2C = 2-wire control bus. eFuse = electronic fuse (current limit, over-voltage and reverse "
+             "protection). Buck / boost = step-down / step-up switching converter. LDO = quiet linear regulator. "
+             "DNP = not fitted. JP = solder jumper. TP = test point. F_ = FPGA side of a buffer. _N = active low.")
+    for k, gl in enumerate(textwrap.wrap(gloss, 165)):
+        o.append(text(gl, 25.4, 274.3 + 3.2 * k, 1.5, f"g{k}"))
     return "".join(o)
 
 
@@ -414,7 +474,8 @@ def write_all():
     # group sheets
     for f, cs in groups.items():
         name, paper, title, note = GROUP_INFO[f]
-        body = [text(note, 38.1, 30.48, 1.8, "gn" + f, bold=True)]
+        body = [text(line, 38.1, 27.94 + 3.3 * k, 1.8, f"gn{k}" + f, bold=True)
+                for k, line in enumerate(textwrap.wrap(note, 150))]
         for c in cs:
             a, b = c.text()
             body += [b, a]

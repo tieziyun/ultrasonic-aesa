@@ -2,10 +2,10 @@
  "name": "l33_short",
  "ok": true,
  "error": "",
- "seconds": 8.6,
- "digest": "05fddf711a11ff396bcd40908a31ac6dbe3f7449480e0f8d7039e866a3dcaba4",
+ "seconds": 15.4,
+ "digest": "dabc4c567c74ce5f0d087c1285d301ab5ccc99fe660089ff8b2a6d4603f0f613",
  "proof": {
-  "parts": 11,
+  "parts": 13,
   "left_out": [
    [
     "power",
@@ -82,6 +82,24 @@
     ],
     "DLEDG"
    ],
+   "D9527": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9510_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9528": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9511_A_"
+    ],
+    "DLEDR"
+   ],
    "FB9501": [
     "power",
     "R",
@@ -107,7 +125,7 @@
      "P3V3",
      "Net__D9510_A_"
     ],
-    "1k"
+    "2k"
    ],
    "R9521": [
     "power",
@@ -116,7 +134,7 @@
      "3V3_MIC",
      "Net__D9511_A_"
     ],
-    "1k"
+    "2k"
    ],
    "U9506": [
     "power",
@@ -140,6 +158,12 @@
    true
   ],
   [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
    "X_U9506.X_U1_U11.dd1",
    "tlv75733p_trans.lib",
    true,
@@ -152,5 +176,5 @@
    true
   ]
  ],
- "points": 495
+ "points": 503
 }

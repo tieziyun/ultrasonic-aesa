@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Hybrid 8x8 ultrasonic AESA: block diagram")
-		(date "2026-10-24")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
@@ -45,7 +45,7 @@
 		)
 		(uuid "89f68389-2d68-5d89-a97d-c32205493788")
 	)
-	(text "3. Transceivers: the 64 CUSP-TR80 elements emit 40 kHz; echoes return to the same elements."
+	(text "3. Transceivers: the 64 CUSP-TR80 elements emit 40 kHz through the front waveguide (20 mm pitch -> 4.1 mm at its face); echoes return the same way."
 		(exclude_from_sim no)
 		(at 25.40 44.20 0)
 		(effects
@@ -180,7 +180,7 @@
 		(uuid "bd208e90-55a2-5536-b8f7-efe57e8c8905")
 	)
 	(rectangle
-		(start 386.08 60.96)
+		(start 391.16 60.96)
 		(end 403.86 182.88)
 		(stroke
 			(width 0.35)
@@ -193,7 +193,7 @@
 	)
 	(text "Air /"
 		(exclude_from_sim no)
-		(at 388.00 70.00 0)
+		(at 392.40 70.00 0)
 		(effects
 			(font
 				(size 2.0 2.0)
@@ -205,7 +205,7 @@
 	)
 	(text "target"
 		(exclude_from_sim no)
-		(at 388.00 75.00 0)
+		(at 392.40 75.00 0)
 		(effects
 			(font
 				(size 2.0 2.0)
@@ -214,6 +214,162 @@
 			(justify left bottom)
 		)
 		(uuid "f1a5e735-3d56-5768-9715-64eb7f0935c5")
+	)
+	(rectangle
+		(start 365.76 60.96)
+		(end 384.81 182.88)
+		(stroke
+			(width 0.35)
+			(type dash)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "aa63cf03-47f6-5383-ac80-867cc85649f5")
+	)
+	(text "Waveguide"
+		(exclude_from_sim no)
+		(at 367.00 68.58 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "ad38006e-2167-5400-bbbc-40df3e2bfdcb")
+	)
+	(text "3D-printed,"
+		(exclude_from_sim no)
+		(at 367.00 73.66 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "09d1c220-6d1d-58d4-a86e-196a88e0a651")
+	)
+	(text "off-board"
+		(exclude_from_sim no)
+		(at 367.00 76.96 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "c1e8ea89-6423-5077-96d4-e2226b028d2d")
+	)
+	(text ""
+		(exclude_from_sim no)
+		(at 367.00 80.26 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "1dfaefb4-dcfd-5c18-befb-b431e0366872")
+	)
+	(text "64 ducts:"
+		(exclude_from_sim no)
+		(at 367.00 83.56 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "bf301e6f-7ffc-5fc1-a539-590b8aca0c27")
+	)
+	(text "20 mm pitch"
+		(exclude_from_sim no)
+		(at 367.00 86.86 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "5f3d63f3-fbdb-5f91-bccd-fbf6ac1da262")
+	)
+	(text "-> 4.1 mm"
+		(exclude_from_sim no)
+		(at 367.00 90.16 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "9a31a62f-0583-56ee-86a6-e116f2db943a")
+	)
+	(text "at the face"
+		(exclude_from_sim no)
+		(at 367.00 93.46 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "1b93edf9-9cce-51c7-a2b0-4ed19f6451fd")
+	)
+	(text ""
+		(exclude_from_sim no)
+		(at 367.00 96.76 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "5bf4ed71-663a-5f3d-a677-909ce1268c8c")
+	)
+	(text "8 mic ducts"
+		(exclude_from_sim no)
+		(at 367.00 100.06 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "70fea733-35fd-5b32-9cc8-af237d8e740e")
+	)
+	(text ""
+		(exclude_from_sim no)
+		(at 367.00 103.36 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "7ad10dc2-dc1c-5e28-a022-be52e35df9a2")
+	)
+	(text "docs/"
+		(exclude_from_sim no)
+		(at 367.00 106.66 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "c156503c-496f-5ce7-a899-3b7640909fa5")
+	)
+	(text "waveguide.md"
+		(exclude_from_sim no)
+		(at 367.00 109.96 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left bottom)
+		)
+		(uuid "97848010-6c70-5509-93a2-786d72562696")
 	)
 	(polyline
 		(pts
@@ -366,7 +522,7 @@
 		)
 		(uuid "5d124eeb-c281-5198-a958-e2e2852d1325")
 	)
-	(text "TX_SDI0-15, TX_EN, /OE, /CLR"
+	(text "TX_SDI0-15, TX_EN_FPGA, TX_OE_N, TX_CLR_N"
 		(exclude_from_sim no)
 		(at 157.48 71.12 0)
 		(effects
@@ -545,7 +701,7 @@
 	)
 	(polyline
 		(pts
-			(xy 375.92 99.06) (xy 386.08 99.06)
+			(xy 355.60 99.06) (xy 365.76 99.06)
 		)
 		(stroke
 			(width 0.35)
@@ -555,7 +711,7 @@
 	)
 	(polyline
 		(pts
-			(xy 383.58 97.86) (xy 386.08 99.06) (xy 383.58 100.26)
+			(xy 363.26 97.86) (xy 365.76 99.06) (xy 363.26 100.26)
 		)
 		(stroke
 			(width 0.35)
@@ -565,7 +721,7 @@
 	)
 	(text "40 kHz"
 		(exclude_from_sim no)
-		(at 376.50 96.52 0)
+		(at 356.20 96.52 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -576,7 +732,47 @@
 	)
 	(polyline
 		(pts
-			(xy 386.08 139.70) (xy 375.92 139.70)
+			(xy 384.81 99.06) (xy 391.16 99.06)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "4a59018e-50a4-53e0-9931-cacec62f8189")
+	)
+	(polyline
+		(pts
+			(xy 388.66 97.86) (xy 391.16 99.06) (xy 388.66 100.26)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "cc54fa7b-930a-5134-8cd8-903082a6b850")
+	)
+	(polyline
+		(pts
+			(xy 391.16 139.70) (xy 384.81 139.70)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "5218fff2-aa15-5264-b9e8-fd622a032c05")
+	)
+	(polyline
+		(pts
+			(xy 387.31 138.50) (xy 384.81 139.70) (xy 387.31 140.90)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "d680ca0c-b36a-5678-85fa-5309201e80d4")
+	)
+	(polyline
+		(pts
+			(xy 365.76 139.70) (xy 355.60 139.70)
 		)
 		(stroke
 			(width 0.35)
@@ -586,7 +782,7 @@
 	)
 	(polyline
 		(pts
-			(xy 378.42 138.50) (xy 375.92 139.70) (xy 378.42 140.90)
+			(xy 358.10 138.50) (xy 355.60 139.70) (xy 358.10 140.90)
 		)
 		(stroke
 			(width 0.35)
@@ -596,7 +792,7 @@
 	)
 	(text "echo"
 		(exclude_from_sim no)
-		(at 376.50 137.16 0)
+		(at 356.20 137.16 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -604,6 +800,37 @@
 			(justify left bottom)
 		)
 		(uuid "0221bb6d-0de0-510d-ab3e-f2ba0da98051")
+	)
+	(polyline
+		(pts
+			(xy 375.29 182.88) (xy 375.29 218.44) (xy 220.98 218.44)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "98024886-b234-5941-aa64-7486b87b7c68")
+	)
+	(polyline
+		(pts
+			(xy 223.48 217.24) (xy 220.98 218.44) (xy 223.48 219.64)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(uuid "16acf19e-3236-5e00-8842-aab3ece54ddf")
+	)
+	(text "sound: each mic has its own waveguide duct"
+		(exclude_from_sim no)
+		(at 300.00 215.90 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "af8afe5b-7835-5351-b1a4-b9f1d73bc635")
 	)
 	(polyline
 		(pts
@@ -773,7 +1000,7 @@
 		)
 		(uuid "7a188e8f-b0cc-5938-afda-1c5b100a941f")
 	)
-	(text "64 x: T/R diodes, CUSP-TR80,"
+	(text "64 x: T/R diodes,"
 		(exclude_from_sim no)
 		(at 322.58 73.66 0)
 		(effects
@@ -784,7 +1011,7 @@
 		)
 		(uuid "646a91d1-828d-5435-b4c6-a49e82783fc2")
 	)
-	(text "limiter, x6 amp, 40 kHz band-pass"
+	(text "CUSP-TR80, limiter,"
 		(exclude_from_sim no)
 		(at 322.58 77.47 0)
 		(effects
@@ -795,6 +1022,17 @@
 		)
 		(uuid "2356bd4d-6b94-55b1-84d3-e0ed038fcf20")
 	)
+	(text "x6 amp, 40 kHz band-pass"
+		(exclude_from_sim no)
+		(at 322.58 81.28 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "f9948474-9b8e-548e-a5f2-4c1fb254bda7")
+	)
 	(text "16 x TLV320ADC5140, 192 kSPS"
 		(exclude_from_sim no)
 		(at 238.76 167.64 0)
@@ -804,7 +1042,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "f9948474-9b8e-548e-a5f2-4c1fb254bda7")
+		(uuid "8528341b-9623-5b8d-adec-206f0d36d445")
 	)
 	(text "10 x 74LVC2G34, 47 R"
 		(exclude_from_sim no)
@@ -815,9 +1053,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8528341b-9623-5b8d-adec-206f0d36d445")
+		(uuid "e2e6690d-4fcd-5e44-bf80-27052f344039")
 	)
-	(text "safe unpowered: not isolated"
+	(text "inputs safe unpowered (Ioff)"
 		(exclude_from_sim no)
 		(at 175.26 117.48 0)
 		(effects
@@ -826,7 +1064,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "e2e6690d-4fcd-5e44-bf80-27052f344039")
+		(uuid "4d2ab882-7e5c-542d-a76d-c26b50a11035")
 	)
 	(text "8 x SPH0641 PDM"
 		(exclude_from_sim no)
@@ -837,7 +1075,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4d2ab882-7e5c-542d-a76d-c26b50a11035")
+		(uuid "67b378b1-a5c2-562f-b082-ce266f396ab5")
 	)
 	(text "4 x TMP1075, I2C"
 		(exclude_from_sim no)
@@ -848,7 +1086,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "67b378b1-a5c2-562f-b082-ce266f396ab5")
+		(uuid "3416d1c9-cc11-50af-b26e-cb9a6513ae09")
 	)
 	(text "J1 = AXU3EGB J46"
 		(exclude_from_sim no)
@@ -859,7 +1097,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3416d1c9-cc11-50af-b26e-cb9a6513ae09")
+		(uuid "8e569b11-9ef2-5203-88fe-3a828ab98339")
 	)
 	(text "(TX, mics)"
 		(exclude_from_sim no)
@@ -870,7 +1108,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8e569b11-9ef2-5203-88fe-3a828ab98339")
+		(uuid "2f36e497-41bd-5b4d-b8ad-8e1e9d95657f")
 	)
 	(text "J2 = AXU3EGB J45"
 		(exclude_from_sim no)
@@ -881,7 +1119,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "2f36e497-41bd-5b4d-b8ad-8e1e9d95657f")
+		(uuid "c9d4f6be-7d5c-531c-af49-bd9745383520")
 	)
 	(text "(ADCs)"
 		(exclude_from_sim no)
@@ -892,7 +1130,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c9d4f6be-7d5c-531c-af49-bd9745383520")
+		(uuid "ab1eb261-ebdb-52c1-985b-ddf816220400")
 	)
 	(text "3 x LVC8T245"
 		(exclude_from_sim no)
@@ -903,7 +1141,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ab1eb261-ebdb-52c1-985b-ddf816220400")
+		(uuid "9a99cdc9-1825-5796-a296-7ed6372512c7")
 	)
 	(text "left side:"
 		(exclude_from_sim no)
@@ -914,7 +1152,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9a99cdc9-1825-5796-a296-7ed6372512c7")
+		(uuid "0831584a-714f-523c-9f69-876b0ef4cd6b")
 	)
 	(text "FPGA_3V3"
 		(exclude_from_sim no)
@@ -925,7 +1163,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0831584a-714f-523c-9f69-876b0ef4cd6b")
+		(uuid "402d8144-ed51-5a15-83c3-62b0567f40d0")
 	)
 	(text "right side:"
 		(exclude_from_sim no)
@@ -936,7 +1174,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "402d8144-ed51-5a15-83c3-62b0567f40d0")
+		(uuid "678f98d4-cabd-5621-acb9-06585d524be8")
 	)
 	(text "panel +3V3"
 		(exclude_from_sim no)
@@ -947,7 +1185,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "678f98d4-cabd-5621-acb9-06585d524be8")
+		(uuid "3bbba289-b4bb-56cd-a26a-93249d469879")
 	)
 	(text "either board"
 		(exclude_from_sim no)
@@ -958,7 +1196,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3bbba289-b4bb-56cd-a26a-93249d469879")
+		(uuid "bebed006-d010-527a-970a-3f5e1d2e55f2")
 	)
 	(text "may be off"
 		(exclude_from_sim no)
@@ -969,7 +1207,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bebed006-d010-527a-970a-3f5e1d2e55f2")
+		(uuid "7b330c22-7d2a-54a5-93aa-c9686c08a753")
 	)
 	(text "3 x LVC8T245"
 		(exclude_from_sim no)
@@ -980,7 +1218,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7b330c22-7d2a-54a5-93aa-c9686c08a753")
+		(uuid "d903bcfd-7575-53c6-9eec-b4e84197d491")
 	)
 	(text "3 x TCA9517A"
 		(exclude_from_sim no)
@@ -991,7 +1229,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d903bcfd-7575-53c6-9eec-b4e84197d491")
+		(uuid "0c7ec3d3-9734-5322-9fe9-26de32e84ad3")
 	)
 	(text "left side:"
 		(exclude_from_sim no)
@@ -1002,7 +1240,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0c7ec3d3-9734-5322-9fe9-26de32e84ad3")
+		(uuid "dd9d0307-cbb2-51fb-bf6c-1d25e522f23b")
 	)
 	(text "FPGA_3V3"
 		(exclude_from_sim no)
@@ -1013,7 +1251,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "dd9d0307-cbb2-51fb-bf6c-1d25e522f23b")
+		(uuid "1333bfda-6e63-55e9-9895-4a5955802039")
 	)
 	(text "right side:"
 		(exclude_from_sim no)
@@ -1024,7 +1262,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "1333bfda-6e63-55e9-9895-4a5955802039")
+		(uuid "bfaafadb-c54e-5e57-a901-8e43039dd1a7")
 	)
 	(text "panel +3V3"
 		(exclude_from_sim no)
@@ -1035,44 +1273,571 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bfaafadb-c54e-5e57-a901-8e43039dd1a7")
+		(uuid "70db8e3f-e64c-535a-bc4c-e17416cdaf18")
 	)
-	(text "Power 1: 12 V jack -> eFuse -> VIN -> +5V buck, VDRV 15 V boost (TX), +3V3, 3V3_MIC."
+	(text "12 V -> VIN, +5V, VDRV,"
 		(exclude_from_sim no)
-		(at 132.08 232.41 0)
+		(at 88.90 231.14 0)
 		(effects
 			(font
-				(size 1.6 1.6)
+				(size 1.5 1.5)
 			)
 			(justify left bottom)
 		)
-		(uuid "4d29dabf-c948-59c2-aa8a-08aafff18901")
+		(uuid "a3a93213-3769-5d24-be49-9726b69174aa")
 	)
-	(text "Power 2 (analog): +5V -> +-6V5 -> +-5VA (receivers), +3V3A (ADCs)."
+	(text "+3V3, 3V3_MIC"
 		(exclude_from_sim no)
-		(at 132.08 255.27 0)
+		(at 88.90 234.95 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "2d0f329f-8f5c-5808-838a-6e74cc8c00aa")
+	)
+	(text "+5V -> ±6V5, ±5VA, +3V3A"
+		(exclude_from_sim no)
+		(at 88.90 254.00 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "625d90fd-068e-5d9f-af18-481d1214d824")
+	)
+	(text "(receivers, ADCs)"
+		(exclude_from_sim no)
+		(at 88.90 257.81 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "1b094b82-d3fc-5e13-9c4c-529c8d2d4203")
+	)
+	(polyline
+		(pts
+			(xy 121.92 238.76) (xy 121.92 246.38)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "75310304-a8ad-5c68-a5b2-044a135b4a13")
+	)
+	(polyline
+		(pts
+			(xy 120.72 243.88) (xy 121.92 246.38) (xy 123.12 243.88)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "84898baa-ad5f-5572-bb8a-8295121a3edb")
+	)
+	(text "+5V"
+		(exclude_from_sim no)
+		(at 123.19 243.84 0)
 		(effects
 			(font
 				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "0884ef0d-45ce-5fea-96d8-4756669b8fc8")
+	)
+	(polyline
+		(pts
+			(xy 127.00 231.14) (xy 254.00 231.14)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "86a3b6f2-ff37-5ac9-a4f1-85856393362e")
+	)
+	(polyline
+		(pts
+			(xy 127.00 250.19) (xy 342.90 250.19)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "ea096da2-0a71-567a-927b-360a0deebd62")
+	)
+	(polyline
+		(pts
+			(xy 106.68 223.52) (xy 106.68 182.88)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "99309b86-58d0-5999-afb9-593da7910a5b")
+	)
+	(polyline
+		(pts
+			(xy 105.48 185.38) (xy 106.68 182.88) (xy 107.88 185.38)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "ff750b2c-ecc1-597f-8c5d-af2361fc6d0f")
+	)
+	(text "+3V3, +5V"
+		(exclude_from_sim no)
+		(at 108.00 203.20 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "6bc55ce7-321a-5a6f-92d2-dae42ad65bf5")
+	)
+	(polyline
+		(pts
+			(xy 142.24 231.14) (xy 142.24 182.88)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "785201d3-1f43-52cf-8aeb-44783537aa93")
+	)
+	(polyline
+		(pts
+			(xy 141.04 185.38) (xy 142.24 182.88) (xy 143.44 185.38)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "3e626793-5e28-5754-8951-e7e94152d737")
+	)
+	(text "+3V3"
+		(exclude_from_sim no)
+		(at 143.50 203.20 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "4c3c9df0-bb05-5262-93d3-4fa80ed4a592")
+	)
+	(polyline
+		(pts
+			(xy 144.78 121.92) (xy 144.78 106.68)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "8d87f471-35ab-523c-a416-c2f35e345bd1")
+	)
+	(polyline
+		(pts
+			(xy 143.58 109.18) (xy 144.78 106.68) (xy 145.98 109.18)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "ee2d01e6-6f6a-50fb-ae23-5e551906ca56")
+	)
+	(text "+3V3"
+		(exclude_from_sim no)
+		(at 146.00 111.76 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "0df800da-b7dc-518a-b299-1a7e23b6cf6d")
+	)
+	(polyline
+		(pts
+			(xy 196.85 231.14) (xy 196.85 226.06)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "10358c9f-be42-59be-ae98-1d08ab001071")
+	)
+	(polyline
+		(pts
+			(xy 195.65 228.56) (xy 196.85 226.06) (xy 198.05 228.56)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "12423bbe-0797-51fe-99f0-94486e8d110c")
+	)
+	(text "3V3_MIC"
+		(exclude_from_sim no)
+		(at 198.10 230.00 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "57417d7b-d48a-56ee-9862-b15f4ae8e546")
+	)
+	(polyline
+		(pts
+			(xy 228.60 231.14) (xy 228.60 81.28) (xy 236.22 81.28)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "06538cb2-634a-5358-87b2-6087eb851db6")
+	)
+	(polyline
+		(pts
+			(xy 233.72 80.08) (xy 236.22 81.28) (xy 233.72 82.48)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "18d36eff-79c1-5632-86e3-6823f2116e3e")
+	)
+	(text "VDRV, +5V, +3V3"
+		(exclude_from_sim no)
+		(at 229.90 200.66 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "50d7e8d8-cc0b-593e-83a1-a78863a6fd3c")
+	)
+	(polyline
+		(pts
+			(xy 228.60 129.54) (xy 218.44 129.54) (xy 218.44 124.46)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "96e7c27e-7095-5ee9-ae00-f0ebe0e197e8")
+	)
+	(polyline
+		(pts
+			(xy 217.24 126.96) (xy 218.44 124.46) (xy 219.64 126.96)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "4d3ad928-23d3-5d14-9c0b-4a990d8d0a2c")
+	)
+	(text "+3V3"
+		(exclude_from_sim no)
+		(at 220.50 133.35 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "115a01b0-e8bd-5588-8c7b-45800c6a9e26")
+	)
+	(polyline
+		(pts
+			(xy 228.60 144.78) (xy 210.82 144.78)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "c959576a-dedc-57e6-b4c3-ddbfedf4fba7")
+	)
+	(polyline
+		(pts
+			(xy 213.32 143.58) (xy 210.82 144.78) (xy 213.32 145.98)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "42c2311c-a58d-5131-b4bb-cfd412877f53")
+	)
+	(text "+3V3"
+		(exclude_from_sim no)
+		(at 220.50 148.60 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "896d07f6-bde8-571f-8ca7-c2f3cac7b01d")
+	)
+	(polyline
+		(pts
+			(xy 254.00 231.14) (xy 254.00 182.88)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "5114eae7-57e1-5c1c-800b-66e4ac8c8d2b")
+	)
+	(polyline
+		(pts
+			(xy 252.80 185.38) (xy 254.00 182.88) (xy 255.20 185.38)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "13ef377c-0135-5081-9005-c8084af54266")
+	)
+	(text "+3V3"
+		(exclude_from_sim no)
+		(at 255.30 203.20 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "e54ac11a-fa6b-5846-a70d-e06fbf740713")
+	)
+	(polyline
+		(pts
+			(xy 279.40 250.19) (xy 279.40 182.88)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "59fdc4e2-587f-5520-96c0-a8b00aa78ada")
+	)
+	(polyline
+		(pts
+			(xy 278.20 185.38) (xy 279.40 182.88) (xy 280.60 185.38)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "56521659-491d-5592-86bd-8fe537a32484")
+	)
+	(text "+3V3A"
+		(exclude_from_sim no)
+		(at 280.70 203.20 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "7733c77b-6cf9-59e6-93d7-9507f54dbf1f")
+	)
+	(polyline
+		(pts
+			(xy 342.90 250.19) (xy 342.90 182.88)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "08281a44-c28b-58f9-8538-b116a02ca277")
+	)
+	(polyline
+		(pts
+			(xy 341.70 185.38) (xy 342.90 182.88) (xy 344.10 185.38)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+			(color 170 0 0 1)
+		)
+		(uuid "73d144b7-8b07-54ae-a111-2774633675b0")
+	)
+	(text "±5VA"
+		(exclude_from_sim no)
+		(at 344.20 203.20 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "800562a7-35e4-560c-9951-70ad6b72f75c")
+	)
+	(text "Power 1: 12 V jack -> eFuse -> VIN; +5V buck, VDRV 15 V boost (TX), +3V3, 3V3_MIC (filtered +3V3)."
+		(exclude_from_sim no)
+		(at 132.08 237.49 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "56490a95-b362-51b5-a463-f25c51e153e4")
+	)
+	(text "Every rail: test point, isolation jumper, indicator (green LED = up, red = reversed). Dark red = power, blue = signals."
+		(exclude_from_sim no)
+		(at 132.08 241.30 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "75ce9114-71a3-56d7-83ee-006adfc4e988")
+	)
+	(text "Power 2 (analog): +5V -> ±6V5 -> ±5VA (receivers), +3V3A (ADC analog supply)."
+		(exclude_from_sim no)
+		(at 132.08 257.81 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(color 170 0 0 1)
 			)
 			(justify left bottom)
 		)
 		(uuid "902f469e-9822-584a-bf20-ce8f05f97b2d")
 	)
-	(text "Every rail: test point, isolation jumper, indicator (green LED = up, red = reversed)."
+	(text "FPGA_3V3, +3V3, +5V"
 		(exclude_from_sim no)
-		(at 132.08 236.22 0)
+		(at 88.90 180.98 0)
 		(effects
 			(font
-				(size 1.6 1.6)
+				(size 1.5 1.5)
+				(color 170 0 0 1)
 			)
 			(justify left bottom)
 		)
-		(uuid "e421952c-a389-5bca-b6ca-3d8dab07967e")
+		(uuid "a1e6d510-6abd-56ec-bf0d-72b1345972c1")
+	)
+	(text "+3V3"
+		(exclude_from_sim no)
+		(at 175.26 122.56 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "b6b855d0-acf8-58c9-a656-b28f1ff5b053")
+	)
+	(text "VDRV (drivers), +5V (logic)"
+		(exclude_from_sim no)
+		(at 238.76 84.46 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "66115dd4-a7bc-5bc9-9a10-ffc8815965f6")
+	)
+	(text "±5VA (receivers)"
+		(exclude_from_sim no)
+		(at 322.58 180.98 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "339eb160-035a-50eb-9ac9-ebba169e8e1d")
+	)
+	(text "+3V3A (analog), +3V3 (I/O)"
+		(exclude_from_sim no)
+		(at 238.76 180.98 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "0d5d5a54-4f6d-5a82-a107-3cdc923424b8")
+	)
+	(text "3V3_MIC"
+		(exclude_from_sim no)
+		(at 175.26 224.15 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "7615c9c9-2f77-5c6a-94fe-569a6b3ec2b9")
+	)
+	(text "+3V3"
+		(exclude_from_sim no)
+		(at 175.26 148.00 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+				(color 170 0 0 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "735ea274-b19e-5540-aaad-64f3f838a086")
 	)
 	(text "Click a block to open it. Repeated parts are one sheet each: channel x64, adc x16, tx_group x16, en_buf x4, clk_buf x10, mic x8, temp x4, iso8_tx x3, iso8_rx x3, i2c_iso x3."
 		(exclude_from_sim no)
-		(at 25.40 273.05 0)
+		(at 25.40 266.70 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -1080,6 +1845,61 @@
 			(justify left bottom)
 		)
 		(uuid "56d907e6-1d4e-5bd7-be38-13293756d389")
+	)
+	(text "Numbering: serial lines and mic data count from 0 (TX_SDI0-15 feed TX groups TXG01-16, MIC_DATA0-3 carry mic pairs 1-2 ... 7-8); elements, channels, ADCs and groups count from 1."
+		(exclude_from_sim no)
+		(at 25.40 270.50 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "887254fd-a068-59cf-8de0-d41a89065d19")
+	)
+	(text "Words used: AESA = active electronically steered array. T/R = transmit/receive. TDM = several channels on one data line in turn. PDM = 1-bit pulse-density audio"
+		(exclude_from_sim no)
+		(at 25.40 274.30 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "a4fd123b-42b5-57dd-b290-c44060a38e5a")
+	)
+	(text "stream. MEMS mic = silicon microphone. kSPS = thousand samples per second. SDI = serial data in. BCLK / FSYNC = bit clock / frame sync of the TDM lines. I2C = 2-wire"
+		(exclude_from_sim no)
+		(at 25.40 277.50 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "e5f6424e-9dc0-58bd-bd84-a35763cae3b9")
+	)
+	(text "control bus. eFuse = electronic fuse (current limit, over-voltage and reverse protection). Buck / boost = step-down / step-up switching converter. LDO = quiet linear"
+		(exclude_from_sim no)
+		(at 25.40 280.70 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "733493c6-e3dd-5e2c-ae33-44813e32274d")
+	)
+	(text "regulator. DNP = not fitted. JP = solder jumper. TP = test point. F_ = FPGA side of a buffer. _N = active low."
+		(exclude_from_sim no)
+		(at 25.40 283.90 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "9e6f7d61-98f0-5629-81da-079cf42e425a")
 	)
 	(sheet
 		(at 86.36 60.96)
@@ -1283,7 +2103,7 @@
 	)
 	(sheet
 		(at 320.04 60.96)
-		(size 55.88 121.92)
+		(size 35.56 121.92)
 		(fields_autoplaced yes)
 		(stroke
 			(width 0.1524)

@@ -114,6 +114,8 @@ def build_board(net_file):
         props = {child_value(pr, "name"): child_value(pr, "value") for pr in children(comp, "property")}
         if "dnp" in props:
             fp.SetDNP(True)
+        if child_value(comp, "value").startswith("CUSP-TR80"):  # transducers: hand-soldered after JLCPCB assembly
+            fp.SetExcludedFromPosFiles(True)
         board.Add(fp)
         for pad in fp.Pads():
             item = pad_net.get((ref, pad.GetNumber()))

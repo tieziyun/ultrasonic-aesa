@@ -2,6 +2,8 @@
 * written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
 .LIB "C:/cds_spb_home/cdssetup/pspTILibDir/LP38798.LIB"
 .LIB "C:/cds_spb_home/cdssetup/pspTILibDir/TPS7A3301.lib"
+.MODEL DLEDG D(IS=5.8E-16 N=3.5 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603G InGaN green: 2.45 V at 0.3 mA, 2.55 V at 1 mA, 2.75 V at 5 mA (datasheet 2.6-3.1 V at 5 mA)
+.MODEL DLEDR D(IS=4.4E-17 N=2.2 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603R AlGaInP red: 1.75 V at 1 mA, 1.9 V at 5 mA
 .MODEL DSS54 D(IS=1.41E-3 RS=0.0466 N=1.5 CJO=500P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)  ; SS54 5 A / 40 V Schottky (MDD), fitted to its datasheet: 0.17 V at 0.1 A and 0.30 V at 1 A typical, 0.55 V at 5 A maximum; reverse leakage overstated (1.4 mA)
 .MODEL SSHORT VSWITCH(RON=0.02 ROFF=1MEG VON=0.6 VOFF=0.4)
 * ---- kicad/power_analog.kicad_sch, sections D
@@ -15,6 +17,10 @@ C_C9529 N5VA_REG FB_M5VA 10n
 C_C9530 N5VA_REG 0 22u
 D_D9512 0 P5VA DSS54
 D_D9513 N5VA 0 DSS54
+D_D9516 Net__D9516_A_ 0 DLEDG
+D_D9517 0 Net__D9517_K_ DLEDG
+D_D9524 0 Net__D9516_A_ DLEDR
+D_D9525 Net__D9517_K_ 0 DLEDR
 R_JP9502 5VA_REG P5VA 1m
 R_JP9503 N5VA_REG N5VA 1m
 R_R9514 N5VA_REG FB_M5VA 715k
@@ -23,6 +29,8 @@ R_R9532 Net__U9503_SET_ Net__U9503_FB_ 47.5k
 R_R9533 Net__U9503_FB_ 0 15k
 R_R9537 P6V5 Net__U9503_EN_ 100k
 R_R9538 Net__U9503_EN_ 0 100k
+R_R9540 P5VA Net__D9516_A_ 4.7k
+R_R9541 N5VA Net__D9517_K_ 4.7k
 X_U9503 P6V5 Net__U9503_EN_ Net__U9503_CP_ 0 Net__U9503_FB_ Net__U9503_SET_ 5VA_REG P6V5 0 5VA_REG LP38798-ADJ
 X_U9504 N6V5 N6V5 NR_M5VA 0 FB_M5VA N5VA_REG TPS7A3301
 * ---- testbench (sources, loads, fault switch)

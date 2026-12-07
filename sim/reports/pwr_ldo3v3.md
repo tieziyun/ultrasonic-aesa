@@ -1,0 +1,80 @@
+# Power 1, sections 3 and 5: +3V3 LDO (TLV75733P) and 3V3_MIC
+
+**Question:** Does +3V3 start cleanly, hold through load steps, limit a short, and power down without driving its input?
+
+**Answer (PASS):** Yes: all 9 checks pass (4 runs in PSpice for TI, TI's own models).
+
+## Why it matters
+
++3V3 feeds the ADCs' digital side, the clock buffers and (through a ferrite) the eight microphones.
+
+## What is simulated
+
+Sections 3 and 5 of `kicad/power.kicad_sch`, fed from +5V.
+
+## How to read the plot
+
+One plot per run, against time: the rail voltages (solid, left axis) and the currents (dashed, right axis). The table lists every check with its limit; the sections below prove the netlist is the schematic and list what each run does.
+
+![Power 1, sections 3 and 5: +3V3 LDO (TLV75733P) and 3V3_MIC](pwr_ldo3v3.png)
+
+## The numbers
+
+9 checks pass, 0 fail; 2 rows are for information.
+
+| What | Value | Unit | Limit | OK? | What it means |
+|---|---|---|---|---|---|
+| Start-up, 0.15 A: overshoot | 0.515 | % | ≤ 5 | yes | peak 3.317 V against 3.3 V |
+| Start-up, 0.15 A: peak against the absolute maximum | 3.32 | V | ≤ 3.9 | yes | TLV320ADC5140 IOVDD/AVDD 3.9 V |
+| Start-up, 0.15 A: settled value | 3.31 | V | 3.2 … 3.4 | yes | ±3 % |
+| 3V3_MIC settled (after the ferrite) | 3.3 | V | 3.2 … 3.6 | yes | SPH0641 VDD 1.62–3.6 V |
+| Step 0.05↔0.15 A: deviation on the load step | 0.455 | % | ≤ 2 | yes | 15 mV |
+| Step 0.05↔0.15 A: settling to 1 % | 0 | µs | ≤ 300 | yes | the response averaged over 10 µs (switching ripple removed) enters ±1 % and stays there for 100 µs; isolated later dips are in the 'lowest anywhere' rows |
+| Step 0.05↔0.15 A: recovery overshoot / first dip | 0 |  | — | — | about the settled value; the first dip is the output capacitors carrying the step before the loop responds, so this ratio mostly reflects that, not the damping |
+| Step 0.05↔0.15 A: ringing decay (each swing / the one before) | 0 |  | ≤ 0.35 | yes | ≤ 0.35: damping ratio above about 0.32, phase margin above about 35° |
+| Step 0.05↔0.15 A: value before the step | 3.31 | V | 3.2 … 3.4 | yes | ±3 % |
+| +3V3 short: current from +5V | 0.755 | A | — | — | the TLV75733P's current limit |
+| Power-down: output above input, worst | -0.00762 | V | ≤ 0.3 | yes | TLV75733P: VOUT ≤ VIN + 0.3 V |
+
+## Proof: the simulated circuit is the schematic
+
+Each netlist below is written by `sim/pspnet.py` straight from KiCad's own netlist of the sheet (`kicad-cli sch export netlist`): every part of the block with the value in its Value field and the net KiCad gives each of its pins, the ICs as TI's signed models from PSpice for TI's library wired by pin name. `pspnet.verify` reads the written lines back and compares them with KiCad's netlist again, part by part. The testbench adds only the supply, the loads and (fault tests) a shorting switch. PSpice for TI's own run report lists every model it loaded and whether it comes from a signed TI library.
+
+| Bench | Parts | Netlist differences | Models: signed TI / in the netlist (allowed) | Run time | Netlist |
+|---|---|---|---|---|---|
+| l33_start | 13 | 0 | tlv75733p_trans / DLEDG, DLEDR **NOT ALLOWED: DLEDR** | 0.3 min | `sim/psp/l33_start.cir` |
+| l33_step | 13 | 0 | tlv75733p_trans / DLEDG, DLEDR **NOT ALLOWED: DLEDR** | 0.3 min | `sim/psp/l33_step.cir` |
+| l33_short | 13 | 0 | tlv75733p_trans / DLEDG, DLEDR **NOT ALLOWED: DLEDR** | 0.3 min | `sim/psp/l33_short.cir` |
+| l33_off | 13 | 0 | tlv75733p_trans / DIDEAL, DLEDG, DLEDR **NOT ALLOWED: DIDEAL, DLEDR** | 0.3 min | `sim/psp/l33_off.cir` |
+
+Left out of the simulation:
+
+| Part | Value | Why |
+|---|---|---|
+| TP9508 | +3V3 | test point |
+| TP9511 | 3V3_MIC | test point |
+
+## What each run does
+
+| Run | What it answers | Testbench |
+|---|---|---|
+| l33_start | Start-up from +5V rising in 1 ms, full load (0.15 A, mics 8 mA). | `VSUP P5V 0 PWL(0 0 0.001 5.07); RLOAD P3V3 0 22; RMIC 3V3_MIC 0 412` |
+| l33_step | Load step 0.05 → 0.15 A → 0.05 A at 1 A/µs. | `VSUP P5V 0 5.07; RLOAD P3V3 0 66; RMIC 3V3_MIC 0 412; ISTEP P3V3 0 PWL(0 0 0.001 0 0.0010001 0.1 0.0015 0.1 0.0015001 0)` |
+| l33_short | +3V3 shorted: the LDO's current limit. | `VSUP P5V 0 5.07; RLOAD P3V3 0 22; SSHORT P3V3 0 SCTL 0 SSHORT; VSCTL SCTL 0 PWL(0 0 0.001 0 0.001001 1)` |
+| l33_off | Power-down as on the board: the +5V buck stops at 1 ms and +5V decays through the rest of its load (1.84 A) and capacitance (the buck's 44 µF). The output must never rise more than 0.3 V above the input. | `VSUP VSUP_S 0 PWL(0 5.07 0.001 5.07 0.00101 0); DVSUP VSUP_S P5V DIDEAL; RREST_VSUP P5V 0 2.76; CREST_VSUP P5V 0 44u; RLOAD P3V3 0 22; RMIC 3V3_MIC 0 412` |
+
+## Run it yourself in PSpice for TI
+
+Each run is a plain netlist: in PSpice for TI choose File → Open, pick `sim\psp\<run>.cir`, then Simulation → Run. The traces listed in its `.PROBE` line are saved; add them with Trace → Add Trace. Or from a command prompt: `C:\Cadence\PSpiceTI\tools\bin\pspice.exe -r C:/GitHub/ultrasonic-aesa/sim/psp/<run>.cir` (add `-e` to close PSpice when it finishes). The schematic of every block is the KiCad sheet itself: `docs/schematics/aesa_schematic.pdf`, pages Power 1 and Power 2.
+
+## Assumptions
+
+- Every power IC is TI's own transient model, loaded unedited from PSpice for TI's signed library (`C:\cds_spb_home\cdssetup\pspTILibDir`); PSpice for TI's run report confirms each one (table below).
+- Resistors, capacitors and inductors are ideal with their schematic values, except: the aluminium electrolytics carry their datasheet ESR (0.34 Ω, VZH101M1HTR-0810); the worst-case corner runs scale the ceramics of 1 µF and up to 60 % (tolerance and DC-bias loss) and the inductors to 80 %. No inductor saturation is modelled: in normal running and overload the peak currents are checked against the guaranteed saturation ratings instead; in output shorts the inductors go past them (see the plan, section 6).
+- SS14 Schottky: onsemi MBRS140 parameters (1 A / 40 V class). SS54 Schottky (the rail clamps D9506, D9512, D9513): fitted to the MDD datasheet, 0.17 V at 0.1 A and 0.30 V at 1 A typical, 0.55 V at 5 A maximum. LEDs: KT-0603G green (2.55 V at 1 mA) and KT-0603R red (1.75 V at 1 mA); BZT52C16 Zener 16 V at 5 mA, soft knee. All as inline .MODEL lines, which PSpice for TI accepts (isAllowed in its run report).
+- Bridged solder jumpers and the fitted J9502 shunt are 1 mΩ, the polyfuse 0.1 Ω (no trip), the ferrite its 0.45 Ω DC resistance.
+- Loads are the power budget's worst case (docs/power_budget.md) as resistors; load steps are current sources with a 1 A/µs edge; the adapter is an ideal source behind a 1 µH, 50 mΩ cable (about 1.5 m).
+- Runs that start in steady state set initial voltages (.IC) on the rails and feedback nodes and use the TPS54302 model's own STEADY_STATE option; PSpice solves the rest of the operating point from them.
+- Thermal behaviour (junction temperatures) is not simulated here: see docs/power_budget.md.
+
+Run 2026-12-05 22:04 with PSpice for TI by `sim/run.py pwr_ldo3v3`. Testbench: `sim/psp_benches.py`, `sim/pspnet.py`, `sim/psp_checks.py`, `sim/psp_queue.py`.

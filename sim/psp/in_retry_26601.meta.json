@@ -1,18 +1,12 @@
 {
- "name": "vd_short_clamp",
+ "name": "in_retry_26601",
  "ok": true,
  "error": "",
- "seconds": 4426.4,
- "digest": "7c28082999e56bf23420d54f02e72142da5cb9f756aea64b8f9fa8018cbda55f",
+ "seconds": 135.7,
+ "digest": "ef63ecf6d7069463977e217757b7a1568056d9d2dd0e7d58f365230ee2bb9f00",
  "proof": {
-  "parts": 32,
+  "parts": 23,
   "left_out": [
-   [
-    "power",
-    "C9549",
-    "470p 50V C0G DNP",
-    "not fitted (DNP)"
-   ],
    [
     "power",
     "J9501",
@@ -21,20 +15,8 @@
    ],
    [
     "power",
-    "R9531",
-    "4.7 1% DNP",
-    "not fitted (DNP)"
-   ],
-   [
-    "power",
     "TP9501",
     "VIN",
-    "test point"
-   ],
-   [
-    "power",
-    "TP9507",
-    "VDRV",
     "test point"
    ],
    [
@@ -61,11 +43,9 @@
    "VADP ADP 0 12",
    "LCABLE ADP CAB 1u",
    "RCABLE CAB VIN_JACK 0.05",
-   "RLOAD VDRV 0 64.2",
-   "RREST VIN 0 12",
-   "DCLAMP 0 VIN DSS14",
-   "SSHORT VDRV 0 SCTL 0 SSHORT",
-   "VSCTL SCTL 0 PWL(0 0 0.005 0 0.005001 1)"
+   "RLOAD VIN 0 9.3",
+   "SOVL VIN 0 SOVL_C 0 SOVL_M",
+   "VSOVL_C SOVL_C 0 PWL(0 0 0.025 0 0.025001 1)"
   ],
   "elements": {
    "C9501": [
@@ -85,51 +65,6 @@
      "0"
     ],
     "100n"
-   ],
-   "C9531": [
-    "power",
-    "C",
-    [
-     "VIN",
-     "0"
-    ],
-    "10u"
-   ],
-   "C9532": [
-    "power",
-    "C",
-    [
-     "VDRV_REG",
-     "FB_VDRV"
-    ],
-    "180p"
-   ],
-   "C9533": [
-    "power",
-    "C",
-    [
-     "VDRV_REG",
-     "0"
-    ],
-    "10u"
-   ],
-   "C9534": [
-    "power",
-    "C",
-    [
-     "VDRV_REG",
-     "0"
-    ],
-    "10u"
-   ],
-   "C9535": [
-    "power",
-    "C",
-    [
-     "VDRV",
-     "0"
-    ],
-    "47u"
    ],
    "C9543": [
     "power",
@@ -158,38 +93,20 @@
     ],
     "10u"
    ],
-   "C9550": [
+   "C9559": [
     "power",
     "C",
     [
-     "VIN",
+     "VIN_PROT",
      "0"
     ],
-    "100u"
+    "100n"
    ],
    "D9502": [
     "power",
     "D",
     [
      "Net__D9502_A_",
-     "0"
-    ],
-    "DLEDG"
-   ],
-   "D9508": [
-    "power",
-    "D",
-    [
-     "SW_VDRV",
-     "VDRV_REG"
-    ],
-    "DSS14"
-   ],
-   "D9509": [
-    "power",
-    "D",
-    [
-     "Net__D9509_A_",
      "0"
     ],
     "DLEDG"
@@ -203,6 +120,33 @@
     ],
     "DSS14"
    ],
+   "D9515": [
+    "power",
+    "D",
+    [
+     "Net__D9515_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9519": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9515_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9520": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9502_A_"
+    ],
+    "DLEDR"
+   ],
    "F9501": [
     "power",
     "R",
@@ -211,24 +155,6 @@
      "VIN_F"
     ],
     "0.1"
-   ],
-   "J9502": [
-    "power",
-    "R",
-    [
-     "VDRV_REG",
-     "VDRV"
-    ],
-    "1m"
-   ],
-   "L9504": [
-    "power",
-    "L",
-    [
-     "VIN",
-     "SW_VDRV"
-    ],
-    "10u"
    ],
    "L9505": [
     "power",
@@ -247,42 +173,6 @@
      "Net__D9502_A_"
     ],
     "10k"
-   ],
-   "R9516": [
-    "power",
-    "R",
-    [
-     "VIN",
-     "EN_VDRV"
-    ],
-    "51k"
-   ],
-   "R9517": [
-    "power",
-    "R",
-    [
-     "VDRV_REG",
-     "FB_VDRV"
-    ],
-    "150k"
-   ],
-   "R9518": [
-    "power",
-    "R",
-    [
-     "FB_VDRV",
-     "0"
-    ],
-    "13k"
-   ],
-   "R9519": [
-    "power",
-    "R",
-    [
-     "VDRV",
-     "Net__D9509_A_"
-    ],
-    "15k"
    ],
    "R9522": [
     "power",
@@ -307,7 +197,7 @@
     "R",
     [
      "Net__U9508_OVP_",
-     "EFUSE_RTN"
+     "Net__R9524_Pad2_"
     ],
     "10k"
    ],
@@ -318,7 +208,7 @@
      "Net__U9508_ILIM_",
      "EFUSE_RTN"
     ],
-    "7.5k"
+    "6.8k"
    ],
    "R9526": [
     "power",
@@ -338,17 +228,23 @@
     ],
     "100k"
    ],
-   "U9505": [
+   "R9539": [
     "power",
-    "X",
+    "R",
     [
-     "SW_VDRV",
-     "0",
-     "FB_VDRV",
-     "EN_VDRV",
-     "VIN"
+     "VIN_JACK",
+     "Net__D9515_A_"
     ],
-    "LM2731X_TRANS"
+    "10k"
+   ],
+   "R9561": [
+    "power",
+    "R",
+    [
+     "Net__R9524_Pad2_",
+     "EFUSE_RTN"
+    ],
+    "510"
    ],
    "U9508": [
     "power",
@@ -384,347 +280,323 @@
    false
   ],
   [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
    "DSS14",
    "(in the netlist)",
    false,
    false
   ],
   [
-   "X_U9505._DMOD",
-   "lm2731x_trans.lib",
-   true,
-   true
-  ],
-  [
-   "X_U9505.D_D_Ilimit",
-   "lm2731x_trans.lib",
-   true,
-   true
-  ],
-  [
-   "X_U9505.D_ideal",
-   "lm2731x_trans.lib",
-   true,
-   true
-  ],
-  [
-   "X_U9505.Dclamp",
-   "lm2731x_trans.lib",
-   true,
-   true
-  ],
-  [
-   "X_U9505.X1.D_D1",
-   "lm2731x_trans.lib",
-   true,
-   true
-  ],
-  [
    "X_U9508.X_U10.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U10.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U11.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U12.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U14.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U16.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U17.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U18.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U22.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U23.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U24.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U25.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U1_U27.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U2_U13.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U2_U29.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3_U10.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3_U11.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3_U12.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3_U13.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3_U28.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3_U29.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3_U8.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U3_U9.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U4_U13.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U4_U14.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U4_U15.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U4_U16.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U4_U29.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U4_U30.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U5.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U6.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U7_U13.D_D1",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U7_U14.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U7_U15.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U7_U1_U6.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U7_U1_U7.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U7_U1_U8.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U14.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U1_U6.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U1_U7.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U1_U8.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U2.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U27.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U28.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U3.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U4.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U5.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U6.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U8_U7.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ],
   [
    "X_U9508.X_U9.dd",
-   "tps26600_trans.lib",
+   "tps26601_trans.lib",
    true,
    true
   ]
  ],
- "points": 2215493
+ "points": 130389
 }

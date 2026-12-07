@@ -687,7 +687,7 @@ PSP_ASSUMPTIONS = [
     "D9513): fitted to the MDD datasheet, 0.17 V at 0.1 A and 0.30 V at 1 A typical, 0.55 V at 5 A maximum. LEDs: "
     "KT-0603G green (2.55 V at 1 mA) and KT-0603R red (1.75 V at 1 mA); BZT52C16 Zener 16 V at 5 mA, soft knee. All "
     "as inline .MODEL lines, which PSpice for TI accepts (isAllowed in its run report).",
-    "Bridged solder jumpers and the fitted J9502 shunt are 1 mΩ, the polyfuse 0.1 Ω (no trip), the ferrite its "
+    "Solder jumpers (simulated soldered closed) and the fitted J9502 shunt are 1 mΩ, the polyfuse 0.1 Ω (no trip), the ferrite its "
     "0.45 Ω DC resistance.",
     "Loads are the power budget's worst case (docs/power_budget.md) as resistors; load steps are current "
     "sources with a 1 A/µs edge; the adapter is an ideal source behind a 1 µH, 50 mΩ cable (about 1.5 m).",

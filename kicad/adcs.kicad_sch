@@ -6,14 +6,14 @@
 	(paper "A3")
 	(title_block
 		(title "ADCs: 16 x TLV320ADC5140 (4 channels each)")
-		(date "2026-10-24")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
 	(lib_symbols)
-	(text "ADCs. ADC k digitises RX 4(k-1)+1 ... 4k and returns one TDM line (SDOUTk). Group g (ADC 4g-3 ... 4g) shares SDAg and BCLK/FSYNC output g; A1/A0 give each ADC of a group its own I2C address."
+	(text "ADCs. ADC k digitises RX 4(k-1)+1 ... 4k and returns one TDM line (SDOUTk). Group g (ADC 4g-3 ... 4g) shares SDAg and BCLK/FSYNC output g; A1/A0 give"
 		(exclude_from_sim no)
-		(at 38.10 30.48 0)
+		(at 38.10 27.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -21,7 +21,19 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bb86ecb4-0b05-5c91-a61b-ad00463a7273")
+		(uuid "f67db4c3-f082-5a35-9bdd-26b1fda268d3")
+	)
+	(text "each ADC of a group its own I2C address."
+		(exclude_from_sim no)
+		(at 38.10 31.24 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "d621bb9f-6335-59a0-b9f3-81b5612dd36c")
 	)
 	(wire
 		(pts

@@ -1,27 +1,35 @@
 * vd_step: TX burst: VDRV load 0 -> 0.24 A -> 0 at 1 A/us, VIN 11.4 V.
 * written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
 .LIB "C:/cds_spb_home/cdssetup/pspTILibDir/LM2731X_TRANS.LIB"
-.MODEL DLEDG D(IS=1E-20 N=1.8 RS=10 BV=5 IBV=10U CJO=10P)  ; green LED, 2.0 V at 1 mA
+.MODEL DLEDG D(IS=5.8E-16 N=3.5 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603G InGaN green: 2.45 V at 0.3 mA, 2.55 V at 1 mA, 2.75 V at 5 mA (datasheet 2.6-3.1 V at 5 mA)
+.MODEL DLEDR D(IS=4.4E-17 N=2.2 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603R AlGaInP red: 1.75 V at 1 mA, 1.9 V at 5 mA
 .MODEL DSS14 D(IS=2.2E-6 RS=0.048 N=1.05 CJO=110P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)  ; SS14 1 A / 40 V Schottky (onsemi MBRS140 parameters)
+.MODEL DZ16 D(IS=1E-14 N=1 RS=1 CJO=150P M=0.4 VJ=0.75 BV=16.0 IBV=5M NBV=1.2 IBVL=10U NBVL=8)  ; BZT52C16: 16 V nominal at 5 mA (15.3-17.1 V), soft knee below 1 mA
 * ---- kicad/power.kicad_sch, sections E
 C_C9531 VIN 0 10u
 C_C9532 VDRV_REG FB_VDRV 180p
 C_C9533 VDRV_REG 0 10u
 C_C9534 VDRV_REG 0 10u
 C_C9535 VDRV C9535_esr 47u
-RESR_C9535 C9535_esr 0 0.1
+RESR_C9535 C9535_esr 0 1.0
 C_C9550 VIN C9550_esr 100u
 RESR_C9550 C9550_esr 0 0.34
 D_D9508 SW_VDRV VDRV_REG DSS14
 D_D9509 Net__D9509_A_ 0 DLEDG
+D_D9526 0 Net__D9509_A_ DLEDR
+D_D9530 Net__D9530_A_ VDRV_REG DZ16
+D_D9531 Net__D9531_A_ 0 DLEDG
+D_D9532 0 Net__D9531_A_ DLEDR
 R_J9502 Net__J9502_Pin_1_ VDRV 1m
 L_L9504 VIN SW_VDRV 10u
 R_R9516 EN_VDRV 5V_REG 51k
 R_R9517 VDRV_REG FB_VDRV 150k
 R_R9518 FB_VDRV 0 13k
-R_R9519 VDRV Net__D9509_A_ 15k
+R_R9519 VDRV Net__D9509_A_ 10k
 R_R9535 VDRV_REG Net__J9502_Pin_1_ 0.47
 R_R9536 EN_VDRV 0 100k
+R_R9543 FB_VDRV Net__D9530_A_ 1k
+R_R9544 VDRV_REG Net__D9531_A_ 10k
 X_U9505 SW_VDRV 0 FB_VDRV EN_VDRV VIN LM2731X_TRANS
 * ---- testbench (sources, loads, fault switch)
 VSUP VIN 0 11.4

@@ -2,10 +2,10 @@
  "name": "l3a_start",
  "ok": true,
  "error": "",
- "seconds": 16.9,
- "digest": "7e3ae0f2f903107d28db6f4dbeb8c68a39426a86ee77a5cdce1cadeb44ddec97",
+ "seconds": 30.7,
+ "digest": "3718ce521c4d77ac3e2f1e39444767a7fad921f654abfd6a704390b0df40e303",
  "proof": {
-  "parts": 7,
+  "parts": 11,
   "left_out": [
    [
     "power_analog",
@@ -65,6 +65,33 @@
     ],
     "10n"
    ],
+   "C9558": [
+    "power_analog",
+    "C",
+    [
+     "3V3A_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "D9518": [
+    "power_analog",
+    "D",
+    [
+     "Net__D9518_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9529": [
+    "power_analog",
+    "D",
+    [
+     "0",
+     "Net__D9518_A_"
+    ],
+    "DLEDR"
+   ],
    "JP9507": [
     "power_analog",
     "R",
@@ -73,6 +100,15 @@
      "P3V3A"
     ],
     "1m"
+   ],
+   "R9542": [
+    "power_analog",
+    "R",
+    [
+     "P3V3A",
+     "Net__D9518_A_"
+    ],
+    "2k"
    ],
    "U9507": [
     "power_analog",
@@ -106,6 +142,18 @@
  },
  "models": [
   [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
    "D_D1",
    "tps7a84_trans.lib",
    true,
@@ -136,5 +184,5 @@
    true
   ]
  ],
- "points": 20029
+ "points": 20035
 }

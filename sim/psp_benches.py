@@ -17,7 +17,7 @@ OPTIONS = [".OPTIONS RELTOL=0.003 ABSTOL=1E-10 VNTOL=1E-5 GMIN=1E-10 ITL4=100",
 
 # block -> list of (sheet, sections, explicit refs or None)
 BOOST = {"U9502", "L9502", "D9504", "C9511", "C9512", "C9513", "C9515", "C9516", "C9518", "R9507", "R9508",
-         "R9509", "R9510", "D9505", "JP9505", "C9547", "R9529"}
+         "R9509", "R9510", "D9505", "D9522", "JP9505", "C9547", "R9529"}   # D9505/D9522: the +6V5 indicator
 BLOCKS = {
     "input": [("power", {"A"}, None)],
     "buck5": [("power", {"B"}, None)],
@@ -372,7 +372,7 @@ BENCHES = [
       "part's rating?",
       ["VADP ADP 0 PWL(0 0 1u 12.6)"] + CABLE,
       [f"RLOAD P5V 0 {R_5V_REST}", f"RLVD VDRV 0 {R_VDRV}", f"RL33 P3V3 0 {R_3V3}", f"RMIC 3V3_MIC 0 {R_MIC}"],
-      "0 14m", ["V([Net__U9508___FLT__])", "V([VIN])", "V([P5V])", "V([VDRV])"], timeout=28800),
+      "0 14m", ["V([Net__U9508___FLT__])", "V([VIN])", "V([P5V])", "V([VDRV])"], timeout=36000),  # 6.7 h on 2026-12-06; a slow night took 14 h
     B("main_tx", "main", "Power 1, the whole sheet, as the board starts: plugged in at 12 V with TX off (the FPGA "
       "holds the drivers disabled), then two TX bursts with all 64 elements in CW (0.24 A on VDRV, 0.5 ms each, at "
       "10 and 12 ms), with the rest of the board at its worst-case load. How much does a burst disturb VIN, +5V "

@@ -36,8 +36,8 @@ def field(text, key):
 
 
 def same_size(doc):
-    """Every page on an A3 landscape canvas, so the pages read at one scale (the cell sheets are A4, a
-    few group sheets A2; ISO A-sizes share one aspect ratio, so each page just scales). Links follow."""
+    """Every page on an A3 landscape canvas, so the pages read at one scale (every sheet is drawn on A3
+    now; a sheet of another ISO A-size would just scale, as they share one aspect ratio). Links follow."""
     a3 = fitz.paper_rect("a3-l")
     out = fitz.open()
     for k in range(len(doc)):

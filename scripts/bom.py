@@ -53,7 +53,7 @@ PICKS = {
     "LM2731XMF": ("C485804", "TI boost for VDRV; the LM2731XMFX/NOPB reel (2,830 in stock) of the same part"),
     "TLV75733PDBVR": ("C485517", "TI 1 A LDO, +3V3"),
     "74AHCT1G125": ("C7484", "TI SN74AHCT1G125DBVR"),
-    "74LVC2G34": ("C52140488", "Nexperia 74LVC2G34GW, SOT-363"),
+    "74LVC2G34": ("C14461", "TI SN74LVC2G34DCKR, SC-70-6, from the original maker (Ioff, 5.5 V tolerant inputs)"),
     "SN74LVC8T245PWR": ("C27643", "TI 8-bit dual-supply translator, board-to-board buffer: VCC isolation and Ioff, so "
                                   "each port is high-impedance when either board is unpowered (any power-up order)"),
     "TCA9517ADGKR": ("C201698", "TI I2C repeater, board-to-board buffer for the 6 I2C lines: I2C pins high-impedance "
@@ -89,8 +89,8 @@ PICKS = {
                                        "(one 16 mJ pulse, 320 W for microseconds; an alloy element takes it, a "
                                        "thick film may not)"),
     "TX power (shunt)": ("C492401", "1x2 2.54 mm pin header (add a 2.54 mm jumper shunt)"),
-    "EX_IO1 (AXU3EGB J46)": ("C19193815", "2x20 2.54 mm shrouded box header, 826 in stock"),
-    "EX_IO2 (AXU3EGB J45)": ("C19193815", "2x20 2.54 mm shrouded box header, 826 in stock"),
+    "EX_IO1 (AXU3EGB J46)": ("C19193815", "2x20 2.54 mm shrouded box header"),
+    "EX_IO2 (AXU3EGB J45)": ("C19193815", "2x20 2.54 mm shrouded box header"),
     "mic bus left (DNP)": ("C53200688", "2x4 2.54 mm through-hole pin header, not fitted (mic bus test / expansion)"),
     "mic bus right (DNP)": ("C53200688", "2x4 2.54 mm through-hole pin header, not fitted (mic bus test / expansion)"),
 }
@@ -101,6 +101,11 @@ OFFBOARD = {
                              "Same Sky 40 kHz transceiver, Ø9.8 mm, DNP for JLCPCB (hand-soldered); LCSC C4360724 "
                              "lists it from $0.95 but has none in stock (2026-10-23)"),
 }
+# Loose items that are not on the schematic but must be bought with the boards: (qty per board, part, source,
+# unit USD, note)
+LOOSE = [(1, "2.54 mm jumper shunt, long handle", "LCSC C2938578 (X2541-A1NIB)", 0.04,
+          "fits J9502: without it VDRV never reaches the TX drivers; the handle makes it easy to pull "
+          "(fit or pull only with the power off)")]
 NO_PART = ("TestPoint:", "Jumper:SolderJumper")  # copper only
 
 # Choices made for cost or availability (current state only: replaced parts are not recorded, user 2026-11-28)
@@ -307,6 +312,10 @@ def main():
            "|---:|---|---|---:|---|"]
     for b, src, u, note in offboard:
         md.append(f"| {b['qty']} | {b['value']} | {src} | {u:.2f} | {note} |")
+    md += ["", "## Loose items (not on the schematic; add them to the LCSC order)", "",
+           "| Qty per board | Part | Source | Unit USD | Note |", "|---:|---|---|---:|---|"]
+    for q, part, src, u, note in LOOSE:
+        md.append(f"| {q} | {part} | {src} | {u:.2f} | {note} |")
     md += ["", "## Not ordered", "", "| Qty | Value | Why |", "|---:|---|---|"]
     for b in nopart:
         md.append(f"| {b['qty']} | {b['value']} | copper only ({b['fp'].split(':')[0]}) |")

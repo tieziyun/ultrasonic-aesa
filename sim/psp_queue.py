@@ -85,6 +85,7 @@ def libs_digest(text):
 
 
 def run_one(b, force=False):
+    keep_awake()  # also when started through sim/run.py (2026-12-07: it was only called from __main__)
     OUT.mkdir(exist_ok=True)
     text, proof = netlist(b)
     cir = OUT / f"{b['name']}.cir"
@@ -137,7 +138,8 @@ def load(name):
 def keep_awake():
     """Ask Windows not to sleep while the queue runs (released when the process ends). In standby PSpice stops but
     the run's time-out keeps counting, so runs failed as time-outs (2026-12-01). Closing the lid or pressing the
-    power button still puts the laptop to sleep."""
+    power button still puts the laptop to sleep, and so does a laptop on battery once its screen times out
+    (Modern Standby, 2026-12-07: 42 min lost): run the queue on mains power."""
     if sys.platform == "win32":
         import ctypes
         ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001

@@ -6,14 +6,14 @@
 	(paper "A3")
 	(title_block
 		(title "Temperature sensors: 4 x TMP1075")
-		(date "2026-10-24")
+		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")
 	)
 	(lib_symbols)
-	(text "Temperature sensors. TEMP1 beside the +5V buck, TEMP2 beside the VDRV boost, TEMP3 beside the +3V3A LDO, TEMP4 in the array area. All on TEMP_SDA (J2 pin 28) with ADC_SCL; A1/A0 give addresses 0x48-0x4B; ALERT (open drain) shared on TEMP_ALERT (J2 pin 29)."
+	(text "Temperature sensors. TEMP1 beside the +5V buck, TEMP2 beside the VDRV boost, TEMP3 beside the +3V3A LDO, TEMP4 in the array area. All on TEMP_SDA (J2"
 		(exclude_from_sim no)
-		(at 38.10 30.48 0)
+		(at 38.10 27.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -21,7 +21,19 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "b1fce616-f9e7-55ec-ac3e-4c827fda2be4")
+		(uuid "71c8c742-10e7-5d44-925c-468d377c7d99")
+	)
+	(text "pin 28) with ADC_SCL; A1/A0 give addresses 0x48-0x4B; ALERT (open drain) shared on TEMP_ALERT (J2 pin 29)."
+		(exclude_from_sim no)
+		(at 38.10 31.24 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "6ca1af08-389d-53d1-8f1a-3665ea9ba702")
 	)
 	(wire
 		(pts

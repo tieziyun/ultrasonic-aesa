@@ -1,0 +1,304 @@
+{
+ "name": "vd_fbopen",
+ "ok": true,
+ "error": "",
+ "seconds": 1077.5,
+ "digest": "d2f55010e1efce020ca95d6154596d35d2b913a499e1c509f05727c4323e6acd",
+ "proof": {
+  "parts": 23,
+  "left_out": [
+   [
+    "power",
+    "C9549",
+    "470p 50V C0G DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power",
+    "R9531",
+    "4.7 1% DNP",
+    "not fitted (DNP)"
+   ],
+   [
+    "power",
+    "TP9507",
+    "VDRV",
+    "test point"
+   ]
+  ],
+  "errors": [],
+  "testbench": [
+   "VSUP VIN 0 PWL(0 0 0.001 12.6)",
+   "V5 5V_REG 0 PWL(0 0 0.61m 0 5.61m 5.07)"
+  ],
+  "elements": {
+   "C9531": [
+    "power",
+    "C",
+    [
+     "VIN",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9532": [
+    "power",
+    "C",
+    [
+     "VDRV_REG",
+     "FB_VDRV"
+    ],
+    "180p"
+   ],
+   "C9533": [
+    "power",
+    "C",
+    [
+     "VDRV_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9534": [
+    "power",
+    "C",
+    [
+     "VDRV_REG",
+     "0"
+    ],
+    "10u"
+   ],
+   "C9535": [
+    "power",
+    "C",
+    [
+     "VDRV",
+     "0"
+    ],
+    "47u"
+   ],
+   "C9550": [
+    "power",
+    "C",
+    [
+     "VIN",
+     "0"
+    ],
+    "100u"
+   ],
+   "D9508": [
+    "power",
+    "D",
+    [
+     "SW_VDRV",
+     "VDRV_REG"
+    ],
+    "DSS14"
+   ],
+   "D9509": [
+    "power",
+    "D",
+    [
+     "Net__D9509_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9526": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9509_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9530": [
+    "power",
+    "D",
+    [
+     "Net__D9530_A_",
+     "VDRV_REG"
+    ],
+    "DZ16"
+   ],
+   "D9531": [
+    "power",
+    "D",
+    [
+     "Net__D9531_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9532": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9531_A_"
+    ],
+    "DLEDR"
+   ],
+   "J9502": [
+    "power",
+    "R",
+    [
+     "Net__J9502_Pin_1_",
+     "VDRV"
+    ],
+    "1m"
+   ],
+   "L9504": [
+    "power",
+    "L",
+    [
+     "VIN",
+     "SW_VDRV"
+    ],
+    "10u"
+   ],
+   "R9516": [
+    "power",
+    "R",
+    [
+     "EN_VDRV",
+     "5V_REG"
+    ],
+    "51k"
+   ],
+   "R9517": [
+    "power",
+    "R",
+    [
+     "VDRV_REG",
+     "FB_VDRV"
+    ],
+    "150k"
+   ],
+   "R9518": [
+    "power",
+    "R",
+    [
+     "FB_VDRV",
+     "0"
+    ],
+    "13k"
+   ],
+   "R9519": [
+    "power",
+    "R",
+    [
+     "VDRV",
+     "Net__D9509_A_"
+    ],
+    "10k"
+   ],
+   "R9535": [
+    "power",
+    "R",
+    [
+     "VDRV_REG",
+     "Net__J9502_Pin_1_"
+    ],
+    "0.47"
+   ],
+   "R9536": [
+    "power",
+    "R",
+    [
+     "EN_VDRV",
+     "0"
+    ],
+    "100k"
+   ],
+   "R9543": [
+    "power",
+    "R",
+    [
+     "FB_VDRV",
+     "Net__D9530_A_"
+    ],
+    "1k"
+   ],
+   "R9544": [
+    "power",
+    "R",
+    [
+     "VDRV_REG",
+     "Net__D9531_A_"
+    ],
+    "10k"
+   ],
+   "U9505": [
+    "power",
+    "X",
+    [
+     "SW_VDRV",
+     "0",
+     "FB_VDRV",
+     "EN_VDRV",
+     "VIN"
+    ],
+    "LM2731X_TRANS"
+   ]
+  }
+ },
+ "models": [
+  [
+   "DLEDG",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DSS14",
+   "(in the netlist)",
+   false,
+   true
+  ],
+  [
+   "DZ16",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "X_U9505._DMOD",
+   "lm2731x_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9505.D_D_Ilimit",
+   "lm2731x_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9505.D_ideal",
+   "lm2731x_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9505.Dclamp",
+   "lm2731x_trans.lib",
+   true,
+   true
+  ],
+  [
+   "X_U9505.X1.D_D1",
+   "lm2731x_trans.lib",
+   true,
+   true
+  ]
+ ],
+ "points": 2260087
+}
