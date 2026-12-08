@@ -17,6 +17,7 @@ thermal-pad mask opening (see the table).
 | 74HCT595 (16) | SO-16 | Nexperia Q0–Q7 / DS / SHCP / STCP / MR = KiCad QA–QH / SER / SRCLK / RCLK / SRCLR, same pins | standard SO-16 |
 | SN74LVC8T245 (6) | TSSOP-24 | VCCA 1, DIR 2, A1–A8 3–10, GND 11–13, B8–B1 14–21, OE 22, VCCB 23–24 match | standard TSSOP-24 |
 | TCA9517A (3) | VSSOP-8 | VCCA 1, SCLA 2, SDAA 3, GND 4, EN 5, SDAB 6, SCLB 7, VCCB 8 match | standard VSSOP-8 |
+| TPD2E2U06DRL (1, U9901, 2026-12-08) | SOT-553 | NC 1, NC 2, IO1 3, GND 4, IO2 5 match (TI datasheet, DRL package); NC pins left open, as the datasheet allows | KiCad SOT-553 (0.5 mm pitch, pads 0.15 mm apart: a pad-to-pad rule of 0.127 mm in aesa.kicad_dru) |
 | SN74LVC2G34 (10) | SC-70-6 | 1A 1, GND 2, 2A 3, 2Y 4, VCC 5, 1Y 6 match | standard SC-70-6 |
 | SN74AHCT1G125 (4) | SOT-23-5 | OE 1 (inverted input in the symbol), A 2, GND 3, Y 4, VCC 5 match | standard SOT-23-5 |
 | TMP1075 (4) | VSSOP-8 | SDA 1, SCL 2, ALERT 3, GND 4, A2 5, A1 6, A0 7, V+ 8 match | standard VSSOP-8 |
@@ -37,6 +38,7 @@ thermal-pad mask opening (see the table).
 | BAV99 (128) | KiCad's hidden pin names read 1 = K, 2 = A, but its drawing matches Nexperia's pinning (1 = anode D1, 2 = cathode D2, 3 = common). Both uses (crossed diodes DRV–XD, clamp LIM–GND) are back-to-back pairs, so they work either way round. |
 | SS14, SS54 | Both SMA (DO-214AC), as the footprint. Every Schottky points the intended way (boost rectifiers, rail clamps D9506/D9512/D9513/D9514). |
 | BZT52C16 | SOD-123, cathode on VDRV_REG. |
+| SMBJ24CA (D9533, 2026-12-08) | SMB (DO-214AA), as the footprint. Bidirectional: no polarity, either way round. |
 | LEDs (26) | Green LEDs anode to the resistor, red LEDs across them reversed; both turned over on −6V5 and −5VA. |
 | SPH0641LU4H-1 (8) | Pins 1 DATA, 2 SELECT, 3 GND (ring), 4 CLOCK, 5 VDD match. Pads 0.725 × 0.522 at 1.675 / 0.822 mm, mirrored correctly from Knowles' bottom view. The footprint has a 0.5 mm hole through the board, centred on the sound port and the ring. |
 | CUSP-TR80 (64) | 5.0 mm pitch, Ø2 mm pads, Ø0.9 mm holes, Ø9.8 mm body = Same Sky's recommended layout; pad 1 = "+". |

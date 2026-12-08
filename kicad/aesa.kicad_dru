@@ -48,6 +48,11 @@
 	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('U15?01') && B.memberOfFootprint('U15?01')")
 	(constraint clearance (min 0.127mm)))
 
+# TPD2E2U06 ESD clamp U9901 (SOT-553, 0.5 mm pitch): its pads are 0.15 mm apart
+(rule "U9901 pad to pad: 0.127 mm (JLCPCB minimum)"
+	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('U9901') && B.memberOfFootprint('U9901')")
+	(constraint clearance (min 0.127mm)))
+
 (rule "TCA9517A pad to pad: 0.127 mm (JLCPCB minimum)"
 	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('U17?01') && B.memberOfFootprint('U17?01')")
 	(constraint clearance (min 0.127mm)))

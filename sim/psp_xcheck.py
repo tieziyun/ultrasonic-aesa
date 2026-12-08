@@ -172,7 +172,7 @@ def check(text, expect=None):
     for sect, tok in els:
         if sect != "sch":
             continue
-        m = re.match(r"(RESR|RNC2|RNC|[RCLDX])_(.+)$", tok[0])
+        m = re.match(r"(RESR|RNC2|RNC|DT2|DT|[RCLDX])_(.+)$", tok[0])
         if not m:
             errs.append(f"{tok[0]}: element in a schematic section that is not a schematic part")
             continue
@@ -209,6 +209,15 @@ def check(text, expect=None):
                 continue
             simpin[(ref, an[0])], simpin[(ref, ka[0])] = tok[1], tok[2]
             notes.append(f"{ref} '{c['value']}': model {tok[3]}")
+        elif kind in ("DT", "DT2"):    # bidirectional TVS: two diodes in anti-series, cathodes on pins 1 and 2
+            if c["lib"] != "Device:D_TVS":
+                errs.append(f"{ref}: TVS element on a {c['lib']}")
+                continue
+            other = by_name.get(f"{'DT2' if kind == 'DT' else 'DT'}_{ref}")
+            if other is None or other[1] != tok[1]:
+                errs.append(f"{ref}: TVS half {tok[0]} without its partner on the same anode node")
+            simpin[(ref, "1" if kind == "DT" else "2")] = tok[2]
+            notes.append(f"{ref} '{c['value']}': model {tok[3]} (anti-series pair)")
         elif kind == "X":
             model = tok[tok.index("PARAMS:") - 1] if "PARAMS:" in tok else tok[-1]
             order = subckt_order(model)

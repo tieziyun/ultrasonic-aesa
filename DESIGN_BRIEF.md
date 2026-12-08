@@ -6,12 +6,12 @@ This file holds the requirements, the decisions and why they were made, the part
 
 **Contents:** 1 Status · 2 Requirements · 3 Architecture · 4 Key numbers · 5 Circuit blocks · 6 Power · 7 Link to the FPGA board · 8 Schematic organisation · 9 Board layout · 10 Heat, enclosure, safety · 11 Open items · 12 Decisions · 13 References
 
-## 1. Status (2026-12-05)
+## 1. Status (2026-12-08)
 
 | Area | State |
 |---|---|
-| Schematic | Complete in KiCad (`kicad/aesa.kicad_pro`, the source of truth; PDF [docs/schematics/aesa_schematic.pdf](docs/schematics/aesa_schematic.pdf)). ERC 0 violations. Design checks 19 of 19 pass ([docs/design-check.md](docs/design-check.md)). Every IC, diode, LED, connector, mic and transducer checked against its datasheet's pin table and package drawing: no errors ([docs/footprint_pinout_check.md](docs/footprint_pinout_check.md), 2026-12-07, with the list to check at JLCPCB's placement preview). Every part has an LCSC number ([docs/bom.md](docs/bom.md), about $354 of parts per board). |
-| Simulations | Signal path, clocks and board-to-board link: 13 LTspice runs. Power: 45 PSpice-for-TI runs with TI's own models, built straight from the power sheets. All pass ([sim/reports/](sim/reports/README.md)). |
+| Schematic | Complete in KiCad (`kicad/aesa.kicad_pro`, the source of truth; PDF [docs/schematics/aesa_schematic.pdf](docs/schematics/aesa_schematic.pdf)). ERC 0 violations. Design checks 19 of 19 pass ([docs/design-check.md](docs/design-check.md)). Every IC, diode, LED, connector, mic and transducer checked against its datasheet's pin table and package drawing: no errors ([docs/footprint_pinout_check.md](docs/footprint_pinout_check.md), 2026-12-07, with the list to check at JLCPCB's placement preview). Every part has an LCSC number ([docs/bom.md](docs/bom.md), about $357 of parts per board). Checked against public pre-layout schematic checklists on 2026-12-08; what that added is in section 12. |
+| Simulations | Signal path, clocks and board-to-board link: 13 LTspice runs. Power: 45 PSpice-for-TI runs with TI's own models, built straight from the power sheets. All pass; the 11 runs that contain the 12 V input are re-run with the TVS D9533 added on 2026-12-08 ([sim/reports/](sim/reports/README.md)). |
 | Board | Placed, and being routed block by block (section 9). All schematic parts are on the board (2026-12-05). The board-to-board buffers sit in a 20 mm strip under the ribbon headers; everything below moved down with its copper, so the board is 192 × 335 mm. |
 | Before routing | Section 11. |
 
@@ -212,9 +212,10 @@ Each rail runs: regulator node `*_REG` → solder jumper (open as delivered, sol
   - Chosen over latch-off, which needs the TPS26601 (VQFN-24 only, $6.36): both are safe, but auto-retry recovers from a nuisance trip by itself and is easier to rework.
   - "Current limiting with latch" (402 kΩ MODE to RTN) is not used: it holds 1.6 A at a sagging VIN, 6.8 W in the eFuse.
 - **Only faults drawing more than 1.6 A from VIN trip it** (a VIN or VDRV short); the other rails limit their own shorts.
+- **D9533** (SMBJ24CA, bidirectional TVS, 600 W) across the jack: clamps ESD and surges to 38.9 V at 15.5 A, under the eFuse's 62 V rating. Bidirectional, so a reversed adapter does not forward-bias it (the eFuse blocks that); its 24 V stand-off keeps it off for any 12–24 V adapter (19 V laptop adapters included), which the eFuse's 13.2 V over-voltage cut-off then blocks. Place it by the jack.
 - **D9514** (SS14) across the eFuse output absorbs the input inductor's negative kick when it switches off (datasheet 10.1). It sits close to U9508's OUT and GND pins.
 - **EFUSE_RTN:** the eFuse's RTN pin, its pad and its support parts sit on their own net, not GND. The reverse-polarity block is between RTN and GND inside the chip, and tying them would disable it (datasheet 9.3.5.5). On the board: a small RTN copper island under U9508.
-- **Test points:** adapter voltage TP9513, VIN TP9501, FLT TP9515 (low = fault), IMON TP9514 (1.17 V per A typical, 1.08–1.28).
+- **Test points:** adapter voltage TP9513, VIN TP9501, FLT TP9515 (low = fault), IMON TP9514 (1.17 V per A typical, 1.08–1.28), SHDN TP9520 (open = on, its internal pull-up holds it at 2.7 V; ground it to switch the whole board off while testing).
 - **Long supply runs:** the switchers sit at the bottom edge, far from the ADCs, so VIN runs about 280 mm from the jack and +5V about 300 mm back up to the top LDOs. A 100 µF 50 V electrolytic sits at each far end (C9550 on VIN, C9551 on +5V); its ESR damps the feed inductance against the ceramic capacitors. Route both trunks 2 mm wide.
 - **Snubbers:** unfitted RC snubbers (4.7 Ω + 470 pF, DNP) on SW_5V, SW_P, SW_N and SW_VDRV, fitted only if a measurement shows ringing.
 
@@ -424,7 +425,8 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 - **TX drive:** each element's drive can be probed on its transducer pad on the front.
 - **FPGA lines:** every one can be probed on the header pins on the back.
 - **Assembly drawing** [docs/assembly/aesa_assembly.pdf](docs/assembly/aesa_assembly.pdf): every reference, front and back, for finding a part during repair.
-- **3D models:** every part has one, except three power ICs still to be added (board item). Project models are in `kicad/aesa.3dshapes` (`scripts/make_3d.py`).
+- **Clocks and control lines:** 30 test pads TP9902–TP9931 (1.0 mm, back) on the panel side of the board-to-board buffers, each at the far end of its net: ADC_BCLK_A–D, ADC_FSYNC_A–D, TX_SCK_A–D, TX_LATCH_A–D (series-terminated clocks are clean only there), ADC_SCL, ADC_SDA1–4, TEMP_SDA, TEMP_ALERT, TX_EN1–4, TX_OE_N, TX_CLR_N, ADC_SHDNZ. The mic clocks and data are on the J9903/J9904 holes. Scope ground: the nearest GND via. Where a pad had no room for its net name on the silkscreen, the assembly drawing names it.
+- **3D models:** every part has one. Project models are in `kicad/aesa.3dshapes` (`scripts/make_3d.py`).
 
 ### 9.4 How it is routed (user, 2026-11-04)
 
@@ -458,7 +460,7 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 
 | # | Item | Blocks |
 |---|---|---|
-| 1 | Route the buffer strip (ISO1–6, I2CB1–3) and the header-to-strip and strip-to-panel connections; only the 5 FPGA clocks cross the strip, about 20 mm longer than before | inter-block routing |
+| 1 | Route the buffer strip (ISO1–6, I2CB1–3) and the header-to-strip and strip-to-panel connections; only the 5 FPGA clocks cross the strip, about 20 mm longer than before. Also route the 2026-12-08 additions (35 parts, placed): the 30 test pads, D9533 by the jack, TP9520, and R9914 / R9915 / U9901 by J9905 | inter-block routing |
 | 2 | **Copper for the two SOT-23 switchers** (TPS54302, LM2731), which pass 125 °C at worst-case load as drawn | power routing |
 | 3 | Route the new power parts and redo the copper of the LDO sections 7 and 8 | power routing |
 | 4 | Ribbon cables (checked 2026-12-05): both ends are keyed box headers numbered alike, so two standard straight-through 40-way IDC ribbons, at most 15 cm, need no twist or crossing ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 2). Left: compare with the silkscreen of the board in hand | — Mounting (2026-12-07): with the AXU3EGB behind the panel, its components facing away and both header edges at the top, pin 1 points the same way at both ends, so each ribbon arches over the top edge with no twist (about 6–8 cm). Facing the panel, each ribbon needs a harmless half-twist. Back silkscreen beside each header names its AXU3EGB header (J46 TX, J45 ADCs). J46 is the AXU3EGB's left header seen from its component side (schematic J15), J45 the right (J16), so in the twist-free mounting the two ribbons cross once, harmlessly; facing the panel they run parallel with a half-twist each. Swapping our two headers would give both, but means moving them and mirroring the buffer strip under them: not worth it for a cosmetic gain (2026-12-07) |
@@ -471,7 +473,7 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 | 11 | **Pre-select the transducers:** buy about 10 % spares, measure each one's resonance and sensitivity, fit the best-matched 64, pin 1 ("+") the same way on every one (Allevato recommends pre-selection plus calibration) | assembly |
 | 12 | **First board: measure the round-trip echo against transmit frequency.** A piezo that both transmits and receives has its receive peak above its transmit peak (3 kHz on Darmstadt's MA40S4S). The CUSP-TR80 datasheet shows 39.9 kHz transmit and 39.8 kHz receive, under unstated loading; our receiver loads it almost open-circuit. If the peaks are apart, transmit between them (firmware) | test |
 | 13 | **Waveguide:** each duct's inlet perpendicular to the duct's centre line (Rutsch: otherwise higher modes). Our ducts are 96–133 mm; Rutsch's 80 → 28 mm shortening gave +5 dB and a 57 % smaller blind zone, so measure our blind zone rather than trust the estimate. Optional: a hydrophobic fabric over the outlets (IPx7, no effect on steering) | waveguide |
-| 14 | **Air temperature** (speed of sound, steering, duct calibration): the four TMP1075 measure the board, not the air. **Done 2026-12-07:** J9905 (not fitted, right board edge) takes an off-board sensor module in free air (e.g. SHT4x, I²C 0x44) on the TEMP bus, pins GND, 3V3, SDA, SCL (Qwiic order). Without it, estimate the speed of sound from a reflector at a known distance | firmware |
+| 14 | **Air temperature** (speed of sound, steering, duct calibration): the four TMP1075 measure the board, not the air. **Done 2026-12-07:** J9905 (not fitted, right board edge) takes an off-board sensor module in free air (e.g. SHT4x, I²C 0x44) on the TEMP bus, pins GND, 3V3, SDA, SCL (Qwiic order). The cable lands on the ADCs' I²C bus, so R9914 / R9915 (100 Ω in series) and U9901 (TPD2E2U06, two-line ESD clamp, 1.5 pF) sit at the connector (2026-12-08). Without it, estimate the speed of sound from a reflector at a known distance | firmware |
 
 ## 12. Decisions
 
@@ -494,6 +496,7 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 | Mic bus headers J9903/J9904, not fitted | 2026-12-05 | 5.5 |
 | Board-to-board buffers in one strip under the ribbon headers; board grows 20 mm to 192 × 335 mm | 2026-12-05 | 9 |
 | Schematic review fixes: TX_OE_N pull-up to +5V; eFuse over-voltage 13.2 V (R9561 510 Ω in series with R9524, Basic parts); third +3V3A output capacitor; 10 µF on FPGA_3V3; transducers marked hand-soldered instead of DNP; J9502 shunt on the BOM. VDRV clamp kept, checked at bring-up; clock buffers TI SN74LVC2G34DCKR (C14461) | 2026-12-06 | 5.3, 6, 7.2 |
+| Pre-layout checklist additions: 30 test pads on the panel-side clocks, I²C and control lines (far end of each net); 100 Ω + TPD2E2U06 ESD clamp on the off-board air-sensor I²C header J9905; SMBJ24CA bidirectional TVS on the 12 V jack; test point TP9520 on the eFuse's SHDN | 2026-12-08 | 6.3, 9.3, 11 |
 
 ## 13. References
 

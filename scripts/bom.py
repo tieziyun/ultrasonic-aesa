@@ -93,6 +93,12 @@ PICKS = {
     "EX_IO2 (AXU3EGB J45)": ("C19193815", "2x20 2.54 mm shrouded box header"),
     "mic bus left (DNP)": ("C53200688", "2x4 2.54 mm through-hole pin header, not fitted (mic bus test / expansion)"),
     "mic bus right (DNP)": ("C53200688", "2x4 2.54 mm through-hole pin header, not fitted (mic bus test / expansion)"),
+    "air sensor I2C (DNP)": ("C32713270", "1x4 2.54 mm through-hole pin header, not fitted (off-board air sensor)"),
+    "SMBJ24CA": ("C113995", "MDD SMBJ24CA, 600 W bidirectional TVS (24 V stand-off, 26.7 V breakdown, 38.9 V clamp): "
+                            "D9533 on the jack. Bidirectional, so a reversed adapter does not forward-bias it; "
+                            "off for 12-24 V adapters; clamps under the TPS26600's 62 V rating"),
+    "TPD2E2U06DRLR": ("C1972959", "TI two-line ESD clamp, 1.5 pF, 5.5 V working voltage, IEC 61000-4-2 level 4: "
+                                  "U9901 on the off-board air-sensor I2C lines (J9905)"),
 }
 # Bought elsewhere and soldered by hand: value -> (source, unit USD, note)
 OFFBOARD = {

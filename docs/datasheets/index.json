@@ -18,7 +18,6 @@
   "sha1": "eece2f033039735fb3ab6ed3e2dc3d979398b885",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/075a7e54e3698b3e27011665ed540992.pdf?productCode=C105196",
   "used_as": [
-   "10u 16V X7R 1206",
    "10u 25V X7R 1206"
   ]
  },
@@ -31,6 +30,17 @@
   "url": "https://www.ti.com/lit/ds/symlink/tps61085.pdf",
   "used_as": [
    "TPS61085DGKR"
+  ]
+ },
+ "C113995": {
+  "date": "2026-12-08",
+  "file": "SMBJ24CA_C113995.pdf",
+  "maker": "MDD(Microdiode Semiconductor)",
+  "mpn": "SMBJ24CA",
+  "sha1": "3990d4a1348a0930398eb8cf1bfb1f832274b81e",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/2fdb55289569ebfc0bc21eab3853afe6.pdf?productCode=C113995",
+  "used_as": [
+   "SMBJ24CA"
   ]
  },
  "C12624": {
@@ -219,6 +229,17 @@
   "url": "https://www.ti.com/lit/ds/symlink/opa1678.pdf",
   "used_as": [
    "OPA1678IDR"
+  ]
+ },
+ "C1972959": {
+  "date": "2026-12-08",
+  "file": "TPD2E2U06DRLR_C1972959.pdf",
+  "maker": "TI",
+  "mpn": "TPD2E2U06DRLR",
+  "sha1": "e2bbd1a22b74305d2605b5a587694bdca94094a0",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/91df222c66cac1493b2ab5a5aa737745.pdf?productCode=C1972959",
+  "used_as": [
+   "TPD2E2U06DRLR"
   ]
  },
  "C201698": {
@@ -474,15 +495,15 @@
    "51k 1%"
   ]
  },
- "C23234": {
-  "date": "2026-10-23",
+ "C23212": {
+  "date": "2026-12-08",
   "file": "0603WAF1001T5E_C21190.pdf",
   "maker": "UNI-ROYAL",
-  "mpn": "0603WAF7501T5E",
+  "mpn": "0603WAF6801T5E",
   "sha1": "0b871c05c72f4ded9d586d26725a01cfe886e4b9",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C23234",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C23212",
   "used_as": [
-   "7.5k 1%"
+   "6.8k 1%"
   ]
  },
  "C23242": {
@@ -703,6 +724,17 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/1fdbe8489cfdbe4917930f5e1bb150ed.pdf?productCode=C321989",
   "used_as": [
    "715k 1%"
+  ]
+ },
+ "C32713270": {
+  "date": "2026-12-08",
+  "file": "HX_PZ2.54-1x4P_ZZ_C32713270.pdf",
+  "maker": "hanxia",
+  "mpn": "HX PZ2.54-1x4P ZZ",
+  "sha1": "03b87abeb8cd4b66f15e2f42cad8edcffc1c3c85",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/98f9d1b96e707a9c30bcf0ccd8a51ba5.pdf?productCode=C32713270",
+  "used_as": [
+   "air sensor I2C (DNP)"
   ]
  },
  "C376771": {

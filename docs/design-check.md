@@ -1,6 +1,6 @@
 # Design check
 
-Run 2026-12-06 12:04 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
+Run 2026-12-08 17:35 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
 
 | # | Check | Result |
 |---|---|---|
@@ -32,7 +32,7 @@ kicad-cli ERC on the full hierarchy: 0 violations.
 <a id="2"></a>
 ## 2. Part counts and references: PASS
 
-2324 parts, 108 distinct values.
+2361 parts, 141 distinct values.
 | Part | Count |
 |---|---|
 | OPA1678IDR | 64 |
@@ -60,24 +60,24 @@ Duplicate references: 0.
 <a id="3"></a>
 ## 3. Footprints exist and match the symbol pins: PASS
 
-41 distinct footprints, all checked for existence and pad numbers.
+44 distinct footprints, all checked for existence and pad numbers.
 
 <a id="4"></a>
 ## 4. LCSC numbers: PASS
 
-Parts with an LCSC number: 2168; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
+Parts with an LCSC number: 2174; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
 
 TBD values (count): 
 
 <a id="5"></a>
 ## 5. Datasheets in docs/datasheets/ for every part: PASS
 
-92 distinct parts, 92 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
+94 distinct parts, 94 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
 
 <a id="6"></a>
 ## 6. 3D model for every part: PASS
 
-2229 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
+2238 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
 
 <a id="7"></a>
 ## 7. TX chain, all 64 elements (header -> buffer -> 595 -> UCC27524 -> DRVn -> channel): PASS
@@ -276,7 +276,7 @@ Limits at the fault voltage: LED current <= 12 mA (half its rating), resistor <=
 ## 18. Single-pin and unconnected nets: PASS
 
 Single-pin nets: 3. Unexpected: []
-Intentionally unconnected pins (no-connect flags): 125: GPIO1 x16, MICBIAS x16, QE x16, QF x16, QG x16, QH' x16, QH x16, NC x3, Pin_2 x2, PG x2, 50mV x1, 200mV x1, 400mV x1, BIAS x1, MODE x1
+Intentionally unconnected pins (no-connect flags): 126: GPIO1 x16, MICBIAS x16, QE x16, QF x16, QG x16, QH' x16, QH x16, NC x5, Pin_2 x2, PG x2, 50mV x1, 200mV x1, 400mV x1, BIAS x1, MODE x1
 
 <a id="19"></a>
 ## 19. Power budget (estimates from datasheet currents): PASS

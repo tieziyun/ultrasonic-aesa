@@ -93,6 +93,8 @@ Started 2026-12-04.
 
 - **TDM, ADC as slave:** the FPGA makes **BCLK 18.432 MHz** and **FSYNC 192 kHz** (one each, fanned out on the panel
   to four groups A–D). All 64 channels sample at the same instant.
+- **GPIO1 is not connected** on any ADC (pin 22). Its default (GPIO1_CFG = 2, interrupt output, open drain) is fine; never configure it as an input (it would float). *Source: schematic review 2026-12-08; TLV320ADC5140 datasheet, P0_R33.*
+- **Debug access:** every clock, I²C and control line on the panel side of the buffers has a test pad at the far end of its net (TP9902–TP9931, DESIGN_BRIEF 9.3): scope BCLK/FSYNC there, not at the clock buffer, where the series termination shows a half-height step.
 - **Data:** ADC k (1–16) sends on **ADC_SDOUTk**: 4 slots × 24 bits per frame. Set TX_EDGE = 1; the FPGA latches
   SDOUT one BCLK after the ADC launches it.
 - **SDOUT timing budget** (worst case, from the FPGA's BCLK pin back to its SDOUT pin, `sim/reports/iso_sdout.md`):

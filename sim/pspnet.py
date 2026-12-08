@@ -9,6 +9,8 @@ build(sheet, sections=None, corner=None) -> Net
     - R, C, L: the number in the Value field ("47.5k 1%" -> 47.5k). A corner can scale the ceramic capacitors
       (CSCALE), the inductors (LSCALE); electrolytics get their datasheet ESR (ESR below);
     - Schottky and LED: inline .MODEL lines (PSpice for TI accepts them: "isAllowed" in its run report);
+    - bidirectional TVS: two such diodes in anti-series (DT_ and DT2_, cathodes on pins 1 and 2);
+    - an IC pin whose net reaches nothing but test points is simulated as open, like an unconnected pin;
     - jumpers, the fitted J9502 shunt, the polyfuse and the ferrite: their resistance (scripts/sch_sim.FIXED_R);
     - left out: test points, the barrel jack (the testbench drives its net) and unfitted (DNP) parts.
     Nets keep KiCad's names, made PSpice-safe (node() below); GND is node 0.
@@ -83,6 +85,12 @@ DIODE_BY_VALUE = {
                        "2.45 V at 0.3 mA, 2.55 V at 1 mA, 2.75 V at 5 mA (datasheet 2.6-3.1 V at 5 mA)"),
     "red": ("DLEDR", ".MODEL DLEDR D(IS=4.4E-17 N=2.2 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603R AlGaInP red: "
                      "1.75 V at 1 mA, 1.9 V at 5 mA"),
+}
+# bidirectional TVS by value: two diodes in anti-series (each takes the breakdown one way, conducts the other)
+TVS = {
+    "SMBJ24CA": ("DTVS24", ".MODEL DTVS24 D(IS=1E-12 N=1 RS=0.37 BV=26.7 IBV=1M CJO=800P M=0.33 VJ=0.75)  ; "
+                           "SMBJ24CA (D9533): 26.7 V minimum breakdown at 1 mA, 38.9 V at 15.5 A through the pair; "
+                           "about 400 pF for the pair (two 800 pF junctions in series)"),
 }
 # electrolytic ESR (ohms), from the LCSC listing / datasheet of the part ordered
 ESR = {"100u 50V": ("0.34", "C294509 VZH101M1HTR-0810 (100 uF 50 V, 8x10): impedance 0.34 ohm at "
@@ -178,6 +186,12 @@ def build(sheet, kicad_cli, sections=None, corner=None, refs=None, params=None):
     keep = section_refs(sheet, kicad_cli, sections) if sections else None
     net = Net(sheet, tuple(sections or ()), comps=comps)
     libs, models = set(), set()
+    on_net = {}  # KiCad net -> the parts on it (power symbols and flags excluded)
+    for r, cc in comps.items():
+        if not r.startswith("#"):
+            for x in cc["pins"].values():
+                on_net.setdefault(x, set()).add(r)
+    tp_refs = {r for r, cc in comps.items() if cc["lib"].endswith("TestPoint")}
     for ref in sorted(comps, key=lambda r: (re.sub(r"\d", "", r), r)):
         c = comps[ref]
         if ref.startswith("#"):
@@ -188,6 +202,9 @@ def build(sheet, kicad_cli, sections=None, corner=None, refs=None, params=None):
             continue
         lib, val, pins = c["lib"], c["value"], c["pins"]
         n = {p: node(x) for p, x in pins.items()}
+        # a pin whose net reaches only test points (e.g. the eFuse's SHDN pad) is open in the simulation
+        pins = {p: ("unconnected-tp" if x != "GND" and on_net.get(x, set()) <= tp_refs | {ref} else x)
+                for p, x in pins.items()}
         if lib.endswith("TestPoint"):
             net.left_out.append((ref, val, "test point"))
             continue
@@ -223,6 +240,12 @@ def build(sheet, kicad_cli, sections=None, corner=None, refs=None, params=None):
             r = sch_sim.FIXED_R[lib]
             net.lines.append(f"R_{ref} {n['1']} {n['2']} {r}")
             net.parts[ref] = (f"R_{ref}", "R", (n["1"], n["2"]), r)
+        elif lib == "Device:D_TVS":
+            mname, mline = TVS[val.split(" ")[0]]
+            models.add(mline)
+            mid = f"{ref}_MID"
+            net.lines += [f"DT_{ref} {mid} {n['1']} {mname}", f"DT2_{ref} {mid} {n['2']} {mname}"]
+            net.parts[ref] = (f"DT_{ref}", "DT", (n["1"], n["2"]), mname)
         elif lib in DIODE:
             mname, mline = DIODE_BY_VALUE.get(val.split(" ")[0]) or DIODE[lib]
             models.add(mline)
@@ -269,6 +292,12 @@ def verify(net):
     for ln in net.lines:
         tok = ln.split()
         by_el[tok[0]] = tok
+    on_net = {}
+    for r, cc in net.comps.items():
+        if not r.startswith("#"):
+            for x in cc["pins"].values():
+                on_net.setdefault(x, set()).add(r)
+    tps = {r for r, cc in net.comps.items() if cc["lib"].endswith("TestPoint")}
     for ref, (el, kind, _, _) in net.parts.items():
         c = net.comps[ref]
         tok = by_el.get(el)
@@ -284,6 +313,10 @@ def verify(net):
                 nodes = {tok[1], by_el[f"RESR_{ref}"][2]}
             if powernet.spice_number(got) != powernet.spice_number(want) or nodes != {pn["1"], pn["2"]}:
                 errs.append(f"{ref}: {got} on {sorted(nodes)}; schematic {c['value']} on {pn['1']}/{pn['2']}")
+        elif kind == "DT":
+            t2 = by_el.get(f"DT2_{ref}")
+            if t2 is None or t2[1] != tok[1] or (tok[2], t2[2]) != (pn["1"], pn["2"]):
+                errs.append(f"{ref}: TVS pair on {tok[2]} / {t2[2] if t2 else '?'}; schematic {pn['1']} / {pn['2']}")
         elif kind == "D":
             if (tok[1], tok[2]) != (pn["2"], pn["1"]):
                 errs.append(f"{ref}: anode {tok[1]} cathode {tok[2]}; schematic A {pn['2']} K {pn['1']}")
@@ -294,7 +327,10 @@ def verify(net):
                 errs.append(f"{ref}: model {tok[1 + len(mpins)]}, expected {sub}")
             for mp, nd in zip(mpins, tok[1:1 + len(mpins)]):
                 sp = pmap.get(mp)
-                if sp and not c["pins"].get(sp, "unconnected").startswith("unconnected"):
+                kn = c["pins"].get(sp, "unconnected")
+                if kn != "GND" and on_net.get(kn, set()) <= tps | {ref}:
+                    kn = "unconnected-tp"   # reaches only test points: open in the simulation
+                if sp and not kn.startswith("unconnected"):
                     if pn[sp] != nd:
                         errs.append(f"{ref}: model pin {mp} on {nd}, symbol pin {sp} is {pn[sp]}")
             # every connected symbol pin reaches the model: directly, or as a duplicate (second IN/OUT pin,

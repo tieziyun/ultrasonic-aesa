@@ -27,6 +27,10 @@ staged first power-up answer the rest, and section 6 says which covers what.
   on 7–8 December after the eFuse changes (R9525 6.8 kΩ, C9559 100 nF). The +5V dips during TX bursts of Power 1
   (skipped switching cycles of the buck's model, up to 110 mV for a few µs) were accepted as a model artefact on
   8 December; the check now measures +5V averaged over 100 µs (section 8).
+- **Re-run queued (2026-12-08):** the TVS D9533 (SMBJ24CA, bidirectional) went across the jack, so the 11 runs that
+  contain the 12 V input (`in_*`, `vd_short`, `vd_train`, `main_plug`, `main_tx`) are simulated again with it. Below
+  its 26.7 V breakdown it is about 400 pF across VIN_JACK. The new SHDN test point TP9520 changes nothing in the
+  simulation: a pin whose net reaches only test points is simulated as open, as before.
 - **The simulated circuit is the schematic, checked twice (section 8):** an independent cross-check of every
   netlist against KiCad's netlist of the whole design found no difference in connections, values or IC pins.
   It found one weak model value, C9535's ESR (a 0.1 Ω default); with a worst-case 1 Ω all 7 runs that include
@@ -383,7 +387,9 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
      D9519: the supply is reversed);
    - VIN at TP9501 (12 V);
    - the eFuse fault pin at TP9515 (high = no fault);
-   - the input current from IMON at TP9514 (1.17 V per A typical, 1.08–1.28).
+   - the input current from IMON at TP9514 (1.17 V per A typical, 1.08–1.28);
+   - TP9520 (the eFuse's SHDN) at about 2.7 V. Grounding it switches the whole board off (VIN's LED goes dark,
+     the jack's stays on): a quick way to cut power while probing.
 3. **+5V:** measure 5.07 V on JP9501's regulator-side pad (5V_REG), power off, solder JP9501 closed. Check 5.07 V
    and its ripple at TP9502 and the LED. Then raise the current limit to 2 A.
 4. **The other rails**, one jumper at a time: the voltage on the jumper's regulator-side pad (the `_REG` net) first,

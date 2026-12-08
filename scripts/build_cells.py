@@ -922,13 +922,46 @@ def headers():
     s.field_ov.append("J5=2.54,-7.62,2.54,-5.08")
     s.pwr("GND", "J5.1")
     s.pwr("+3V3", "J5.2")
-    s.glb("TEMP_SDA", "J5.3", shape="bidirectional")
-    s.glb("ADC_SCL", "J5.4", shape="input")
+    # the cable to it brings ESD onto the bus shared with all 16 ADCs (2026-12-08): 100 R in series and a 1.5 pF
+    # two-line ESD clamp at the connector (TPD2E2U06: 5.5 V working voltage, IEC 61000-4-2 level 4)
+    s.part("Device:R", "R14", 139.7, 63.5, "100 1%", R0603, rot=90)
+    s.part("Device:R", "R15", 139.7, 71.12, "100 1%", R0603, rot=90)
+    s.field_ov += ["R14=0,-2.54,0,2.54", "R15=0,-2.54,0,2.54"]
+    s.glb("TEMP_SDA", "R14.1", shape="bidirectional")
+    s.glb("ADC_SCL", "R15.1", shape="input")
+    s.poly("R14.2", "J5.3")
+    s.poly("R15.2", (152.4, None), (None, 66.04), "J5.4")
+    s.netname("AIR_SDA", (149.86, 63.5))
+    s.netname("AIR_SCL", (149.86, 71.12))
+    s.part("Power_Protection:TPD2E2U06DRL", "U1", 139.7, 88.9, "TPD2E2U06DRLR", "Package_TO_SOT_SMD:SOT-553")
+    s.poly("U1.3", (127.0, None))
+    s.netname("AIR_SDA", (127.0, 86.36), 180)
+    s.poly("U1.5", (127.0, None))
+    s.netname("AIR_SCL", (127.0, 91.44), 180)
+    s.pwr("GND", "U1.4")
+    s.nc("U1.1", "U1.2")
     for k, line in enumerate(("J9905 (not fitted): an off-board air temperature / humidity",
                               "sensor (e.g. SHT4x, I2C 0x44) on the temperature-sensor bus,",
                               "kept in free air away from the board's heat. Pins GND, 3V3,",
-                              "SDA, SCL (Qwiic order).")):
+                              "SDA, SCL (Qwiic order). R9914 / R9915 (100 R) and U9901",
+                              "(ESD clamp) keep a cable's ESD off the ADCs' I2C bus.")):
         s.note(line, 198.12, 55.88 + 5.08 * k)
+    # Test pads on the panel side of every clock, I2C and control line (2026-12-08; CLAUDE.md: test points on each
+    # block's key signals). The FPGA side is probed on the header pins; these are behind the buffers. On the board
+    # each sits at the far end of its net (series-terminated clocks are only clean there), back side, 1.0 mm.
+    tps = ([f"ADC_BCLK_{g}" for g in "ABCD"] + [f"ADC_FSYNC_{g}" for g in "ABCD"] + [f"TX_SCK_{g}" for g in "ABCD"]
+           + [f"TX_LATCH_{g}" for g in "ABCD"] + ["ADC_SCL", "ADC_SDA1", "ADC_SDA2", "ADC_SDA3", "ADC_SDA4", "TEMP_SDA"]
+           + ["TEMP_ALERT", "TX_EN1", "TX_EN2", "TX_EN3", "TX_EN4", "TX_OE_N", "TX_CLR_N", "ADC_SHDNZ"])
+    s.note("Test pads TP9902 - TP9931: the panel side of every clock, I2C and control line, each at the far end of",
+           30.48, 241.3)
+    s.note("its net on the back (series-terminated clocks are clean only there). Scope ground: the nearest GND via.",
+           30.48, 245.11)
+    for k, net in enumerate(tps):
+        x, y = 66.04 + 53.34 * (k // 6), 251.46 + 5.08 * (k % 6)
+        ref = f"TP{k + 2}"
+        s.part("Connector:TestPoint", ref, x, y, net, "TestPoint:TestPoint_Pad_D1.0mm", rot=270)
+        s.field_ov.append(f"{ref}=3.81,-0.64,3.81,1.91")                 # name and net right of the pad
+        s.glb(net, f"{ref}.1", shape="passive")
     for k, line in enumerate(("J9903 / J9904 (not fitted): the mic bus, one per mic column:",
                               "logic-analyser access to the PDM clocks and data, or a",
                               "cable to front-mounted mics. Those share the bus: fit one set",
@@ -1008,7 +1041,7 @@ def power():
     nflag = [0]
     SYM2 = {"C": "Device:C", "CP": "Device:C_Polarized", "R": "Device:R", "L": "Device:L",
             "FB": "Device:L_Ferrite", "F": "Device:Polyfuse", "D": "Device:D_Schottky", "LED": "Device:LED",
-            "DZ": "Device:D_Zener"}
+            "DZ": "Device:D_Zener", "TVS": "Device:D_TVS"}
 
     def box(key, title, *notes):
         """Frame a section on its sheet, write its heading and wrapped notes; returns the drawing origin.
@@ -1029,7 +1062,7 @@ def power():
     def v(kind, ref, x, ytop, val, fp, k_top=False):
         """Upright part with its top pin at (x, ytop). Returns (top pin, bottom pin).
         Diodes/LEDs: anode on top, or cathode on top with k_top."""
-        if kind in ("D", "LED", "DZ"):
+        if kind in ("D", "LED", "DZ", "TVS"):
             s.part(SYM2[kind], ref, x, ytop + 3.81, val, fp, rot=270 if k_top else 90)
             s.field_ov.append(f"{ref}=12.7,-0.64,12.7,1.91")
             return (f"{ref}.1", f"{ref}.2") if k_top else (f"{ref}.2", f"{ref}.1")
@@ -1131,12 +1164,21 @@ def power():
     # under the LM2731's 14 V input maximum and above a 12 V adapter's 12.6 V
     r61t, r61b = v("R", "R61", ux - 25.4, ry + 22.86, "510 1%", R0603)          # top pin on R24's bottom pin
     s.poly("J1.1", flag(ox + 22.86, ry), tp("TP13", ox + 30.48, ry, "VIN_JACK"), c44t, r22t, "U8.1")
+    # TVS across the jack, below it (2026-12-08): bidirectional, so a reversed adapter does not forward-bias it
+    s.poly((ox + 22.86, ry), (None, ry + 12.7))
+    _, d33b = v("TVS", "D33", ox + 22.86, ry + 12.7, "SMBJ24CA", "Diode_SMD:D_SMB")
+    s.sym("GND", d33b)
+    s.field_ov[-1] = "D33=-2.54,-1.27,-2.54,1.27"                                 # text left, under the jack
     s.netname("VIN_JACK", (ox + 48.26, ry))                  # left of R9522: the FLT pull-up leaves right of it
     # jack indicator under the jack, wired to the VIN_JACK line: green = adapter in, red = adapter reversed
     s.poly((ox + 27.94, ry), led("R39", "D15", "D19", ox + 27.94, ry + 15.24, "10k 1%", "VIN_JACK"))
     s.poly(r23t, r22b, "U8.3")                                                 # UVLO
     s.poly(r24t, r23b, "U8.5")                                                   # OVP
-    s.nc("U8.6", "U8.7")  # (pins 4 and 13 are no-connect pins of the symbol)
+    s.nc("U8.6")  # MODE open: auto-retry (pins 4 and 13 are no-connect pins of the symbol)
+    # SHDN (internal pull-up, 2.7 V): open = on. Its test point switches the whole board off when grounded
+    s.poly("U8.7", (ux - 15.24, None), (None, ry + 33.02))
+    s.part("Connector:TestPoint", "TP20", ux - 15.24, ry + 33.02, "SHDN", TPFP, rot=180)
+    s.field_ov.append("TP20=-2.54,1.27,-2.54,3.81")                              # text left of the pad, clear of its wire
     # RTN (pin 8) and the PowerPad are the eFuse's reference, kept apart from GND: the reverse-polarity block
     # sits between RTN and GND inside the chip, and tying them disables it (TPS2660 datasheet 9.3.5.5)
     s.pwr("GND", "U8.9")
@@ -1170,8 +1212,8 @@ def power():
     s.poly("U8.15", c59t, d14k, f1)
     for i, line in enumerate(textwrap.wrap(
             "Jack LED D9515 on, VIN LED D9502 off: eFuse off (wrong adapter or fault). Red D9519: adapter reversed. "
-            "FLT TP9515 low = fault; IMON TP9514 1.17 V/A.", 46)):
-        s.note(line, ux + 76.2, ry + 25.4 + 4.32 * i)
+            "FLT TP9515 low = fault; IMON TP9514 1.17 V/A. TP9520 (SHDN) to GND: board off. D9533: jack TVS.", 46)):
+        s.note(line, ux + 76.2, ry + 22.86 + 4.32 * i)
     s.netname("VIN_PROT", (ux + 60.96, ry))
     # input filter: keeps the switchers' input ripple off the 12 V cable (C45 - L5 - C1, C1's ESR damps it)
     caps_to_gnd(("C", "C45", ux + 91.44, ry, "10u 50V X7R 1210", C1210))
