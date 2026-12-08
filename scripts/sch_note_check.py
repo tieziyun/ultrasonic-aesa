@@ -84,6 +84,20 @@ def text_box(x, y, ang, txt, size, just):
     return (x - c1, y + a0, x - c0, y + a1)
 
 
+def shown(ang, just, rot):
+    """How KiCad draws a field of a rotated symbol: the file stores the field's angle as if the symbol were not
+    turned. On a symbol turned 90 or 270 degrees a 90-degree field reads horizontally and a 0-degree one vertically;
+    turned 90 or 180, left and right justification swap (a left-justified field is anchored at its right end)."""
+    rot = int(float(rot)) % 360
+    ang = int(float(ang)) % 360
+    if rot in (90, 270):
+        ang = 0 if ang in (90, 270) else 90
+    if rot in (90, 180):
+        swap = {"left": "right", "right": "left"}
+        just = {swap.get(w, w) for w in just}
+    return ang, just
+
+
 def lib_shapes(lib):
     """Points of a library symbol's body and pins, in library coordinates (y up)."""
     pts = []
@@ -170,8 +184,9 @@ def check(path):
             if hidden(p) or not p[2]:
                 continue
             pa = kid(p, "at")
-            obst.append((text_box(float(pa[1]), float(pa[2]), pa[3] if len(pa) > 3 else 0, p[2], font_size(p),
-                                  justify(p)), f"{ref} {p[1].lower()} text"))
+            ang, just = shown(pa[3] if len(pa) > 3 else 0, justify(p), rot)
+            obst.append((text_box(float(pa[1]), float(pa[2]), ang, p[2], font_size(p), just),
+                         f"{ref} {p[1].lower()} text"))
 
     frames = []
     for r in kids(tree, "rectangle"):

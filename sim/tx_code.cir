@@ -1,0 +1,21 @@
+* Transmit waveforms (sim/run.py tx_codes): one element driven by a 1-bit pattern (burst, square chirp or Barker
+* code; sim/run.py writes it as gen/code_<case>.pwl and sets QM and the stop time). Channel exported from
+* kicad/channel.kicad_sch. The motional current (what makes sound) is element current minus the C0 current.
+.include gen/channel.cir
+.param ECHO_AC=0 QM=20 VDRV=15
+.func echo(t)=0
+VP VP5A 0 5
+VN VN5A 0 -5
+Vlog lg 0 PWL file=gen/code_CASE.pwl
+Binv lgn 0 V=1-V(lg)
+Vdd vdd 0 {VDRV}
+S1 vdd DRV_OUT lg 0 SWH
+S2 DRV_OUT 0 lgn 0 SWL
+.model SWH SW(Ron=5 Roff=1G Vt=0.5 Vh=0.01)
+.model SWL SW(Ron=0.4 Roff=1G Vt=0.5 Vh=0.01)
+.include models/adc_in.lib
+XADC RX_OUT ADC ADC_IN
+.save V(XD) V(lg) I(R101) I(R102) I(R103)
+.options method=gear plotwinsize=0
+.tran 0 TSTOP 0 20n
+.end

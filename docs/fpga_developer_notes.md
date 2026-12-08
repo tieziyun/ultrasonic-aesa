@@ -131,13 +131,50 @@ Started 2026-12-04.
   alternate 62- and 63-step periods (31 + 31 / 31 + 32 steps high + low), which averages exactly 40.000 kHz with
   0.4 µs of jitter and changes nothing else, or run TX_SCK at 20 MHz (0.2 µs steps, 3° of phase): then a period is
   125 steps, but the falling-edge launch above leaves only about 19 ns of set-up against the 595's 24 ns at 125 °C,
-  so the data must be launched at a tuned phase and `sim/iso_sdi` re-run at 20 MHz first. *Source: literature
-  review 2026-12-07; `sim/reports/iso_sdi.md`.*
+  so the data must be launched at a tuned phase and `sim/iso_sdi` re-run at 20 MHz first. **Simulated
+  (`sim/reports/tx_freq.md`): use the 62/63 alternation.** It gives the full output of an ideal 40.000 kHz drive,
+  by-products at 20/60 kHz below −51 dBc and no measurable phase wobble; a fixed 62- or 63-step period loses
+  1.3–1.4 dB per pass at Q 40. Other mixes of 62- and 63-step periods tune the frequency anywhere from 39.68 to
+  40.32 kHz, so the drive can follow the transducers' measured resonance. *Source: literature review 2026-12-07;
+  `sim/reports/iso_sdi.md`, `sim/reports/tx_freq.md`.*
+- **The 0.4 µs steps are fine for steering:** rounding the transmit delays to 0.4 µs changes the round-trip side
+  lobes by less than 0.3 dB. Calibration is what matters: it lowers them by 4–6 dB. *Source:
+  `sim/reports/array_mc.md`.*
 - **Calibration lives here too:** per-element delay (0.4 µs steps) and per-element duty cycle (1.6 % steps) correct
   each transmitter's phase and amplitude, as Allevato did (errors ±15 % / ±62° down to ±5 % / ±8°). Record the
   board and air temperature with every calibration: a duct's level swings ±4.8 dB over −25 to 75 °C (Rutsch).
 - **Per element:** transmit = toggle its bit at the drive frequency; listen = hold 0. This gives split mode and
   continuous wave (CW) with no extra lines.
+- **Transmit waveforms: burst (default), tapered square chirp, Barker-13.** All are 1-bit patterns on the same
+  0.4 µs grid; steering delays apply to the whole pattern of each element. *Source: `sim/reports/tx_codes.md`
+  (LTspice, the schematic's channel on transmit and receive, matched filter in Python).*
+  - **How to make them.** A phase accumulator per element, advanced every 0.4 µs: bit = (phase fraction < duty).
+    Burst: constant 40 kHz increment (this is the 62/63 alternation done implicitly), duty 0.5. **Square chirp:**
+    the increment ramps linearly from 38.5 to 41.5 kHz over 4 ms. **Taper** (recommended): duty =
+    asin(w(t)) / π with w a Tukey window (25 % cosine ends), so the 40 kHz part follows w; 1.6 % duty steps are
+    enough. **Barker-13** (+ + + + + − − + + − + − +, 12 cycles = 0.3 ms per chip): duty 0.5, and the bit is
+    inverted during '−' chips (the square wave jumps by half a period; one high or low lasts a full period at each
+    sign change).
+  - **Matched filter on receive:** complex baseband (mixer + FIR, section 9), decimate to about 12 kSPS complex,
+    correlate each channel with its replica. The replica is that channel's echo from a flat reflector recorded at
+    calibration (it then includes each channel's own transducer and filter); a computed one also works. A 4 ms
+    replica is about 48 complex taps per channel. Beamform after the filter (or before: it is linear).
+  - **What they buy** (same 15 V drive, against the 8-cycle burst): tapered chirp +15 dB signal-to-noise, range
+    resolution 11 / 17 cm at Q 20 / 40 (burst 9 / 17), side lobes −42 / −48 dB; Barker-13 +15 dB, 11 / 20 cm,
+    side lobes about −20 dB; a plain 4 ms burst +18–20 dB but 71 cm resolution. +15 dB takes a 5 cm ball from about
+    6 m to about 9 m.
+  - **Limits:** an element is deaf while it transmits, so a 4 ms waveform blinds the transmitting element to 0.69 m:
+    listen with other elements (split mode rules below) or use coded waveforms for far targets only. A target
+    moving at 1 m/s (233 Hz Doppler) shifts the chirp's peak by about 6 cm and loses 2 dB; the Barker code loses
+    4–5 dB (longer chips: worse, −18 cm at 20 cycles per chip), so prefer the chirp when things move. The transducers'
+    narrow band caps resolution near the burst's whatever the code.
+- **Split mode and CW: listen only with elements at least 3 pitches from every transmitter.** The waveguide's
+  crosstalk puts 0.43 V on a transmitter's direct neighbours, 7 dB beyond the receiver's linear range; 2 pitches
+  away is marginal, 3 or more is at least 8 dB inside it with one corner element transmitting (55 listeners left).
+  Four transmitting corners are acceptable (−6 dB typically); a 2 × 2 block, a column or half the array overloads
+  its listeners. To use the neighbours anyway, cut the transmitters' duty cycle to about 7 %. A listener 3 pitches
+  away hears echoes from 0.11–0.19 m (blind zone), against 0.20–0.36 m when the transmitting element listens
+  itself. *Source: `sim/reports/leak_budget.md` (crosstalk measured by Jäger, ±10 dB).*
 - **TX_EN_FPGA** (through a board-to-board buffer, then four 74AHCT1G125 on the panel) enables the drivers; **TX_OE_N** high puts all 595 outputs
   in high-Z (driver inputs then pulled low); **TX_CLR_N** low clears the shift registers.
 - **Limit continuous CW until the board's temperatures are measured.** The VDRV boost (LM2731) is estimated at
@@ -198,6 +235,23 @@ duct, 96 mm (centre) to 133 mm (corner) long.
   and ±59°.
 
 *Source: sim/reports/wg_ducts.md (duct model), docs/waveguide.md sections 2 and 5.*
+
+### Imaging: the reference model
+
+`sim/imaging.py` makes the panel's ADC samples for a scene (noise, calibrated element errors, transmit leakage,
+24-bit quantisation) and images them; use it as the golden model and test-data source for the FPGA's processing.
+
+- **Baseband with a mixer and an FIR low-pass**, not an FFT-based Hilbert transform: the FFT version is circular and
+  wraps the large transmit leakage at the start of a record onto echoes at its end (it put a 6 m target 6° off in
+  the simulation). The model: multiply by the 40 kHz carrier, 129-tap low-pass at 10 kHz (192 kSPS).
+- **Delay at baseband, then put the carrier phase back:** interpolate the baseband samples to each pixel's delay
+  and multiply by exp(j2π·40 kHz·delay). Interpolating the 40 kHz signal itself at 192 kSPS gave 2–4° of angle error.
+- **Two modes** (`sim/reports/imaging.md`): one ping (one corner element transmits, the 55 elements 3 or more
+  pitches from it listen, every pixel from the same record) gives a frame every 38 ms at 6.5 m range and sees a
+  5 cm ball at 6 m 24 dB above the noise; line by line (all 64 transmit a beam per direction) sees it 61 dB above
+  the noise and separates two objects better (14° apart: 5 of 8 phase relations against 3 of 8), but takes 4.6 s
+  per 121-direction slice. Both put isolated targets within 0.5° and 1 cm.
+- **Show the image range-compensated** (× r² and the air loss, 2.6 dB per metre of range), as sonar displays do.
 
 ## 10. Header pin tables
 

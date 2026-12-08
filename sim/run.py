@@ -505,6 +505,748 @@ def tx_cw():
     return checks, fig, answer
 
 
+TXF_CASES = [  # name, label, step (s), list of (high steps, low steps) repeated
+    ("ideal", "ideal 40.000 kHz (reference)", None, None),
+    ("fixed62", "fixed 62 steps of 0.4 µs: 40.32 kHz", 0.4e-6, [(31, 31)]),
+    ("fixed63", "fixed 63 steps of 0.4 µs: 39.68 kHz", 0.4e-6, [(31, 32)]),
+    ("alt", "62 / 63 steps alternating: 40.000 kHz average", 0.4e-6, [(31, 31), (31, 32)]),
+    ("s20", "20 MHz clock, 0.2 µs steps (62 + 63): 40.000 kHz", 0.2e-6, [(62, 63)]),
+]
+
+
+def _txf_pwl(path, step, pattern, t_end=3.05e-3, t0=10e-6, edge=10e-9):
+    """1-bit drive pattern as an LTspice PWL file (logic 0/1, 10 ns edges)."""
+    pts, t, k = [(0.0, 0.0), (t0, 0.0)], t0, 0
+    while t < t_end:
+        if pattern is None:
+            hi = lo = 12.5e-6
+        else:
+            h, l = pattern[k % len(pattern)]
+            hi, lo = h * step, l * step
+        pts += [(t + edge, 1.0), (t + hi, 1.0), (t + hi + edge, 0.0), (t + hi + lo, 0.0)]
+        t += hi + lo
+        k += 1
+    path.write_text("\n".join(f"{a:.9e} {b:g}" for a, b in pts) + "\n")
+
+
+def _tone(t, x, f, t1, t2):
+    """Amplitude and phase of the f component of x(t) over [t1, t2] (uniformly resampled at 4 MHz)."""
+    import numpy as np
+    tt = np.arange(t1, t2, 0.25e-6)
+    xx = np.interp(tt, t, x)
+    z = 2 * np.mean(xx * np.exp(-2j * np.pi * f * tt))
+    return abs(z), np.angle(z)
+
+
+def _cycle_phase(t, x, f, t1, t2):
+    """Phase of each cycle (one period window, sine fit) against a steady tone at f, linear trend removed, in degrees."""
+    import numpy as np
+    per = 1.0 / f
+    ph = []
+    k = 0
+    while t1 + (k + 1) * per <= t2:
+        sel = (t >= t1 + k * per) & (t < t1 + (k + 1) * per)
+        ph.append(np.angle(np.sum(x[sel] * np.exp(-2j * np.pi * f * t[sel]))))
+        k += 1
+    ph = np.unwrap(np.asarray(ph))
+    n = np.arange(len(ph))
+    return np.degrees(ph - np.polyval(np.polyfit(n, ph, 1), n))
+
+
+def _band(t, x, f_lo=20e3, f_hi=80e3):
+    """x band-limited to f_lo..f_hi (uniform t), for display."""
+    import numpy as np
+    X = np.fft.rfft(x)
+    fr = np.fft.rfftfreq(len(x), t[1] - t[0])
+    X[(fr < f_lo) | (fr > f_hi)] = 0
+    return np.fft.irfft(X, len(x))
+
+
+def tx_freq():
+    import numpy as np
+    template = (HERE / "tx_freq.cir").read_text()
+    res = {}
+    for name, label, step, pat in TXF_CASES:
+        _txf_pwl(GEN / f"txfreq_{name}.pwl", step, pat)
+        for q in (20, 40):
+            cir = HERE / f"tx_freq_{name}_q{q}.cir"
+            cir.write_text(template.replace("CASE", name).replace("QM=20", f"QM={q}"))
+            run_ltspice(cir, timeout=1200)
+            d = read_raw(cir.with_suffix(".raw"))
+            t = np.asarray(d["time"], float)
+            # motional current = element current minus the current into C0 (2.0 nF, sim/models/aesa_parts.lib).
+            # The C0 charging spikes last about 94 ns (47 ohm x 2 nF), shorter than any resampling grid, so integrate
+            # the element current into charge on LTspice's own time points first: the motional charge
+            # q_m = integral(i_el) - C0 * V(XD) is smooth, and its derivative on a 20 MHz grid is the motional current.
+            t_raw = t
+            iel = np.asarray(d["I(R101)"], float) - np.asarray(d["I(R102)"], float) - np.asarray(d["I(R103)"], float)
+            q_el = np.concatenate([[0.0], np.cumsum(0.5 * (iel[1:] + iel[:-1]) * np.diff(t_raw))])
+            q_m = q_el - 2.0e-9 * np.asarray(d["V(XD)"], float)
+            t = np.arange(0.0, t_raw[-1], 0.05e-6)
+            im = np.gradient(np.interp(t, t_raw, q_m), t)
+            d = {"V(lg)": np.interp(t, t_raw, np.asarray(d["V(lg)"], float))}
+            a40, _ = _tone(t, im, 40e3, 2e-3, 3e-3)
+            f_avg = 40e3 if name in ("ideal", "alt", "s20") else (1 / (62 * 0.4e-6) if name == "fixed62" else 1 / (63 * 0.4e-6))
+            a_main, _ = _tone(t, im, f_avg, 2e-3, 3e-3)
+            a20, _ = _tone(t, im, 20e3, 2e-3, 3e-3)
+            a60, _ = _tone(t, im, 60e3, 2e-3, 3e-3)
+            # cycle-to-cycle phase: a sine fit over each period against a steady tone at the drive frequency
+            ph = _cycle_phase(t, _band(t, im, 10e3, 90e3), f_avg, 2e-3, 3e-3)  # edge residue removed first
+            res[(name, q)] = dict(a=a_main, a20=a20, a60=a60, jit=float(np.max(np.abs(ph))), ph=ph,
+                                  t=t, im=im, lg=np.asarray(d["V(lg)"], float))
+    ref = {q: res[("ideal", q)]["a"] for q in (20, 40)}
+    db = lambda name, q: 20 * math.log10(res[(name, q)]["a"] / ref[q])  # noqa: E731
+    checks = []
+    for name, label, _, _ in TXF_CASES[1:]:
+        for q in (20, 40):
+            lim = dict(lo=-0.2) if name in ("alt", "s20") else {}
+            checks.append(Check(f"{label}: sound vs ideal, Q = {q}", db(name, q), "dB", **lim,
+                                why="motional current (the part that makes sound) at the drive frequency"))
+    for name in ("alt", "s20"):
+        for q in (20, 40):
+            r = res[(name, q)]
+            side = 20 * math.log10(max(r["a20"], r["a60"]) / r["a"])
+            checks.append(Check(f"{dict((c[0], c[1]) for c in TXF_CASES)[name]}: strongest by-product (20 or 60 kHz), "
+                                f"Q = {q}", side, "dBc", hi=-30,
+                                why="the alternation repeats every 50 µs, so it can make 20 and 60 kHz; the transducer "
+                                    "filters them"))
+            checks.append(Check(f"{dict((c[0], c[1]) for c in TXF_CASES)[name]}: cycle-to-cycle phase wobble, Q = {q}",
+                                r["jit"], "°", hi=5, why="zero crossings of the sound against a steady 40 kHz; "
+                                                          "beam steering needs a few degrees at most"))
+    # resonance tolerance (analytic BVD): how the fixed frequencies fare if the transducer is not exactly at 40 kHz
+    q_bvd = 30
+    fs_off = np.linspace(-1000, 1000, 201)
+    def resp(fdrive, fs):  # motional admittance magnitude, normalised to resonance
+        x = q_bvd * (fdrive / fs - fs / fdrive)
+        return 1 / np.sqrt(1 + x ** 2)
+    answer = (f"Use **alternating 62- and 63-step periods**: it gives the full 40 kHz output "
+              f"({db('alt', 20):+.2f} dB at Q 20, {db('alt', 40):+.2f} dB at Q 40 against an ideal 40.000 kHz), "
+              f"its 20/60 kHz by-products stay below "
+              f"{max(20 * math.log10(max(res[('alt', q)]['a20'], res[('alt', q)]['a60']) / res[('alt', q)]['a']) for q in (20, 40)):.0f} dBc "
+              f"and the sound's phase wobbles by at most {max(res[('alt', q)]['jit'] for q in (20, 40)):.1f}° (the ideal drive "
+              f"shows {max(res[('ideal', q)]['jit'] for q in (20, 40)):.1f}°: that is the measurement's own floor). "
+              f"A fixed 62- or 63-step period is 0.8 % off and costs {db('fixed62', 40):.1f} / {db('fixed63', 40):.1f} dB "
+              f"at Q 40 ({db('fixed62', 20):.1f} / {db('fixed63', 20):.1f} dB at Q 20), per pass. A 20 MHz clock is as "
+              f"good ({db('s20', 40):+.2f} dB) but needs the set-up time re-checked; alternation needs no hardware or "
+              f"timing change. Mixing 62- and 63-step periods in other ratios can also tune the frequency anywhere "
+              f"from 39.68 to 40.32 kHz, to match the transducers' measured resonance.")
+    fig, axs = plt.subplots(2, 2, figsize=(11.5, 8))
+    names = [c for c in TXF_CASES[1:]]
+    xs = np.arange(len(names))
+    for k, q in enumerate((20, 40)):
+        axs[0, 0].bar(xs + (k - 0.5) * 0.38, [db(c[0], q) for c in names], 0.38, label=f"transducer Q = {q}")
+    axs[0, 0].axhline(-0.2, color=GREEN, ls="--", lw=1, label="−0.2 dB limit for the exact-40 kHz options")
+    axs[0, 0].set_xticks(xs)
+    axs[0, 0].set_xticklabels(["fixed 62\n40.32 kHz", "fixed 63\n39.68 kHz", "62/63 alt.\n40.000 kHz", "20 MHz\n40.000 kHz"],
+                              fontsize=8)
+    axs[0, 0].set_title("sound at the drive frequency, against an ideal 40.000 kHz")
+    finish(axs[0, 0], None, "dB")
+    r = res[("alt", 40)]
+    w = (r["t"] > 2.0e-3) & (r["t"] < 2.1e-3)
+    axs[0, 1].plot(r["t"][w] * 1e6, r["lg"][w] * 1.0, lw=0.8, color="tab:grey", label="drive bit (0/1)")
+    imb = _band(r["t"], r["im"])
+    axs[0, 1].plot(r["t"][w] * 1e6, imb[w] / np.max(np.abs(imb[w])), lw=1.0, color="tab:blue",
+                   label="sound (motional current, 20-80 kHz, normalised)")
+    axs[0, 1].set_title("62/63 alternation, Q = 40: four cycles")
+    finish(axs[0, 1], "time (µs)", None)
+    for name, col in (("alt", "tab:blue"), ("s20", "tab:green"), ("fixed62", "tab:orange")):
+        ph = res[(name, 40)]["ph"]
+        axs[1, 0].plot(np.arange(len(ph)), ph, ".-", lw=0.7, color=col,
+                       label=dict((c[0], c[1]) for c in TXF_CASES)[name])
+    axs[1, 0].set_title("phase of each cycle against a steady tone (Q = 40)")
+    finish(axs[1, 0], "cycle", "phase (°)")
+    for fd, col, lab in ((40e3, "tab:blue", "40.000 kHz (alternation or 20 MHz)"), (1 / (62 * 0.4e-6), "tab:orange", "40.32 kHz"),
+                         (1 / (63 * 0.4e-6), "tab:red", "39.68 kHz")):
+        axs[1, 1].plot(fs_off, 20 * np.log10(resp(fd, 40e3 + fs_off)), color=col, label=lab)
+    axs[1, 1].set_title(f"if the transducer's resonance is off 40 kHz (Q = {q_bvd}, model)")
+    finish(axs[1, 1], "transducer resonance − 40 kHz (Hz)", "sound per pass (dB)")
+    return checks, fig, answer
+
+
+AMC_ERR = {"ideal": (0.0, 0.0), "calibrated": (0.05, 8.0), "uncalibrated": (0.15, 62.0)}  # Allevato 2023, 4.5
+
+
+def array_mc():
+    """Beam quality of the 8 x 8 array with real element errors, before and after calibration, and with the
+    transmit delays on the FPGA's 0.4 us (or 0.2 us) grid (sim/array_beams.py)."""
+    import numpy as np
+    sys.path.insert(0, str(HERE))
+    import array_beams as ab
+    trials, steers = 150, (0, 30, 60)
+    st = {}
+    for name, (amp, ph) in AMC_ERR.items():
+        for s in steers:
+            st[(name, s, None)] = ab.monte_carlo(s, amp, ph, None, trials=1 if name == "ideal" else trials, seed=s + 7)
+    for step in (0.2e-6, 0.4e-6):
+        for s in steers:
+            st[("calibrated", s, step)] = ab.monte_carlo(s, *AMC_ERR["calibrated"], step, trials=trials, seed=s + 7)
+    p95 = lambda key, mode, col=0: float(np.percentile(st[key][mode][:, col], 95))  # noqa: E731
+    med = lambda key, mode, col=0: float(np.median(st[key][mode][:, col]))  # noqa: E731
+    checks = []
+    for s in steers:
+        checks.append(Check(f"Ideal array, steered {s}°: side lobes, receive / round trip",
+                            st[("ideal", s, None)]["pe"][0, 0], "dB",
+                            why=f"receive {st[('ideal', s, None)]['rx'][0, 0]:.1f} dB; beam "
+                                f"{st[('ideal', s, None)]['rx'][0, 1]:.1f}° receive, "
+                                f"{st[('ideal', s, None)]['pe'][0, 1]:.1f}° round trip"))
+    for s in steers:
+        checks.append(Check(f"Calibrated (±5 %, ±8°), steered {s}°: round-trip side lobes, worst 5 %",
+                            p95(("calibrated", s, None), "pe"), "dB", hi=-20,
+                            why=f"median {med(('calibrated', s, None), 'pe'):.1f} dB; one image's ghost of a bright echo"))
+        checks.append(Check(f"Calibrated, steered {s}°: receive-only side lobes, worst 5 %",
+                            p95(("calibrated", s, None), "rx"), "dB", hi=-10,
+                            why="one-ping imaging (wide transmit, receive beams only) relies on these"))
+        ideal_pull = st[("ideal", s, None)]["pe"][0, 2]
+        checks.append(Check(f"Calibrated, steered {s}°: pointing error added by the element errors, worst 5 %",
+                            p95(("calibrated", s, None), "pe", 2) - ideal_pull, "°", hi=0.5,
+                            why=f"the ideal array already points {ideal_pull:.2f}° toward broadside (each outlet's own "
+                                f"beam pulls it; fixed, so the imaging software corrects it with a table)"))
+    for s in steers:
+        checks.append(Check(f"Uncalibrated (±15 %, ±62°), steered {s}°: round-trip side lobes, worst 5 %",
+                            p95(("uncalibrated", s, None), "pe"), "dB",
+                            why=f"median {med(('uncalibrated', s, None), 'pe'):.1f} dB; receive-only worst 5 % "
+                                f"{p95(('uncalibrated', s, None), 'rx'):.1f} dB"))
+    for s in steers:
+        d = med(("calibrated", s, 0.4e-6), "pe") - med(("calibrated", s, None), "pe")
+        checks.append(Check(f"0.4 µs transmit steps, steered {s}°: change of the round-trip side lobes (median)",
+                            d, "dB", hi=1.0, why="delays rounded to the 10 MHz shift clock's grid (6° of phase)"))
+    gain_cal = {s: p95(("uncalibrated", s, None), "pe") - p95(("calibrated", s, None), "pe") for s in steers}
+    answer = (f"Calibration matters, the 0.4 µs transmit steps do not. With Allevato's measured element spread "
+              f"(±15 %, ±62°) the round-trip side lobes reach "
+              f"{max(p95(('uncalibrated', s, None), 'pe') for s in steers):.1f} dB in the worst 5 % of arrays; "
+              f"calibrated (±5 %, ±8°) they stay at or below "
+              f"{max(p95(('calibrated', s, None), 'pe') for s in steers):.1f} dB, "
+              f"{min(gain_cal.values()):.0f}–{max(gain_cal.values()):.0f} dB better, close to the ideal array's "
+              f"{st[('ideal', 0, None)]['pe'][0, 0]:.1f} dB. Receive-only beams (one-ping imaging) are the weak point: "
+              f"{max(p95(('uncalibrated', s, None), 'rx') for s in steers):.1f} dB uncalibrated, "
+              f"{max(p95(('calibrated', s, None), 'rx') for s in steers):.1f} dB calibrated (ideal "
+              f"{st[('ideal', 0, None)]['rx'][0, 0]:.1f} dB). Rounding the transmit delays to 0.4 µs changes the side "
+              f"lobes by less than {max(abs(med(('calibrated', s, 0.4e-6), 'pe') - med(('calibrated', s, None), 'pe')) for s in steers) + 0.005:.2f} dB "
+              f"either way (the rounding puts at most about 3° of phase on any element). "
+              f"The beam is {st[('ideal', 0, None)]['rx'][0, 1]:.0f}° wide on receive and "
+              f"{st[('ideal', 0, None)]['pe'][0, 1]:.0f}° on the round trip straight ahead.")
+    fig, axs = plt.subplots(2, 2, figsize=(12, 8.5))
+    for (amp, ph), lab, col in (((0, 0), "ideal", "black"), (AMC_ERR["calibrated"], "calibrated (one array)", "tab:green"),
+                                (AMC_ERR["uncalibrated"], "uncalibrated (one array)", RED)):
+        th, lv = ab.cut(30, amp, ph, seed=11)
+        axs[0, 0].plot(th, lv, lw=1.0, color=col, label=lab)
+    axs[0, 0].set_ylim(-40, 2)
+    axs[0, 0].set_title("receive beam steered to 30°, azimuth cut")
+    finish(axs[0, 0], "angle (°)", "dB re peak")
+    data, labels = [], []
+    for name in ("calibrated", "uncalibrated"):
+        for s in steers:
+            data.append(st[(name, s, None)]["pe"][:, 0])
+            labels.append(f"{'cal.' if name == 'calibrated' else 'uncal.'}\n{s}°")
+    axs[0, 1].boxplot(data, whis=(5, 95), showfliers=False)
+    axs[0, 1].set_xticks(range(1, len(labels) + 1))
+    axs[0, 1].set_xticklabels(labels, fontsize=8)
+    for k, s in enumerate(steers):
+        axs[0, 1].plot([k + 1, k + 4], [st[("ideal", s, None)]["pe"][0, 0]] * 2, "k_", ms=18)
+    axs[0, 1].axhline(-20, color=GREEN, ls="--", lw=1, label="−20 dB limit (calibrated)")
+    axs[0, 1].set_title(f"round-trip side lobes, {trials} arrays (whiskers 5–95 %)")
+    finish(axs[0, 1], None, "dB")
+    U, V, vis = ab.grid(201)
+    rng = np.random.default_rng(3)
+    u0 = math.sin(math.radians(30))
+    P = ab.pattern(U, V, ab.weights(rng, *AMC_ERR["calibrated"]), ab.steer_phase(u0, 0, 0.4e-6)) * \
+        ab.pattern(U, V, ab.weights(rng, *AMC_ERR["calibrated"]), ab.steer_phase(u0, 0))
+    L = np.where(vis, 20 * np.log10(P / P.max() + 1e-9), np.nan)
+    im = axs[1, 0].imshow(L, extent=(-1, 1, -1, 1), origin="lower", vmin=-45, vmax=0, cmap="viridis")
+    fig.colorbar(im, ax=axs[1, 0], label="dB re peak")
+    axs[1, 0].set_title("round trip, calibrated, steered 30°, 0.4 µs transmit steps (u = sinθ·cosφ)")
+    axs[1, 0].set_xlabel("u")
+    axs[1, 0].set_ylabel("v")
+    for k, (step, lab) in enumerate(((None, "exact"), (0.2e-6, "0.2 µs (20 MHz)"), (0.4e-6, "0.4 µs (10 MHz)"))):
+        axs[1, 1].plot(steers, [med(("calibrated", s, step), "pe") for s in steers], "o-", label=f"median, {lab}")
+        axs[1, 1].plot(steers, [p95(("calibrated", s, step), "pe") for s in steers], "s--", alpha=0.6,
+                       label=f"worst 5 %, {lab}")
+    axs[1, 1].set_title("calibrated round-trip side lobes against the transmit step")
+    finish(axs[1, 1], "steering angle (°)", "dB")
+    return checks, fig, answer
+
+
+def leak_budget():
+    """Split / CW mode: transmit leakage (Jäger's measured waveguide crosstalk) into listening elements against the
+    receiver's linear range; the guard distance it implies; the board's allowed stray coupling (sim/leakage.py)."""
+    import numpy as np
+    sys.path.insert(0, str(HERE))
+    import leakage as lk
+    db_lin = lambda v: 20 * math.log10(v / lk.V_LIN)  # noqa: E731  (dB re the receiver's linear limit)
+    rms_fit = lk.fit_check()
+    worst = {}
+    for name, (desc, tx) in lk.CONFIGS.items():
+        L = lk.leakage(tx)
+        for g in (1, 2, 3, 4):
+            m = lk.guard_mask(tx, g)
+            worst[(name, g)] = db_lin(np.nanmax(np.where(m, L, np.nan))) if m.any() else None
+    # duty that keeps a direct neighbour of one transmitter 6 dB inside the linear range
+    lead1 = lk.V_TX * 10 ** (lk.coupling_db(1.0) / 20)
+    need = lk.V_LIN * 10 ** (-6 / 20) / lead1
+    duty_nb = math.asin(min(1.0, need)) / math.pi
+    # board stray coupling allowed into another channel's LIM node (R103 4.7 k from XD, C106 100 pF to GND; looking
+    # back through R103 the element's C0 is about 2 k at 40 kHz): keep it 10 dB under the acoustic leakage that a
+    # listener 3 pitches away gets
+    w = 2 * math.pi * 40e3
+    z_lim = 1 / abs(1 / (4.7e3 + 2.0e3) + 1j * w * 100e-12)
+    target = 10 ** ((lk.coupling_db(3.0) - 10) / 20) * 0.85   # referred to LIM (XD -> LIM about 0.85 at 40 kHz)
+    c_lim_pf = target / (w * z_lim) * 1e12
+    # split-mode pulse: after an 8-cycle ping the leakage decays with the transmitter's ring-down (time constant
+    # Q / (pi f)). The listener is ready once its amplifier output (RX_OUT) is quiet below 0.1 V, the same test as
+    # tx_burst; a listener driven past its linear range first needs the op-amps' 0.45 ms recovery (rx_overload).
+    t_end = 8 / 40e3
+    quiet = 0.1 / ((0.80 / 0.12) / ADC_DIV)        # 0.1 V at RX_OUT, referred to the element
+    bz = {}
+    for q in (20, 40):
+        tau = q / (math.pi * 40e3)
+        for g in (1, 2, 3):
+            l0 = lk.V_TX * 10 ** (lk.coupling_db(float(g)) / 20)
+            t_dec = tau * math.log(l0 / quiet) if l0 > quiet else 0.0
+            t_rec = 0.45e-3 if l0 > lk.V_LIN else 0.0
+            bz[(q, g)] = SOUND * (t_end + t_dec + t_rec) / 2
+    checks = [Check("Crosstalk model against Jäger's measured matrix (RMS difference)", rms_fit, "dB", hi=3.0,
+                    why="fit: −27 dB next door, −31.5 dB per decade of distance"),
+              Check("Leakage on a direct neighbour of one transmitter, CW", db_lin(lead1), "dB re linear limit",
+                    why=f"{lead1:.2f} V at the element against {lk.V_LIN:.2f} V where the op-amps start to clip")]
+    typ = {}
+    for name, (desc, tx) in lk.CONFIGS.items():
+        Lp = lk.leakage(tx, coherent=False)
+        m = lk.guard_mask(tx, 3)
+        typ[name] = db_lin(np.nanmax(np.where(m, Lp, np.nan))) if m.any() else None
+    for name, (desc, tx) in lk.CONFIGS.items():
+        n3 = int(lk.guard_mask(tx, 3).sum())
+        if name == "corner1":
+            checks.append(Check(f"{desc} (recommended): worst listener ≥ 3 pitches away, CW", worst[(name, 3)],
+                                "dB re linear limit", hi=-6.0, why=f"{n3} listeners; next door: {worst[(name, 1)]:+.1f} dB"))
+        elif name == "corners4":
+            checks.append(Check(f"{desc}: worst listener ≥ 3 pitches away, CW, typical (random phase)", typ[name],
+                                "dB re linear limit", hi=-3.0,
+                                why=f"{n3} listeners; all in phase (worst case) {worst[(name, 3)]:+.1f} dB"))
+        else:
+            checks.append(Check(f"{desc}: worst listener ≥ 3 pitches away, CW", worst[(name, 3)], "dB re linear limit",
+                                why=f"typical {typ[name]:+.1f} dB; overloads: not for split or CW mode"))
+    checks += [
+        Check("Drive duty that lets a direct neighbour listen (6 dB inside the linear range)", duty_nb * 100, "%",
+              why=f"the 40 kHz part scales with sin(π·duty): {20 * math.log10(math.sin(math.pi * duty_nb)):.1f} dB of "
+                  f"transmit power"),
+        Check("Board: allowed stray capacitance from any DRV net into another channel's LIM node", c_lim_pf, "pF",
+              lo=0.3, why="keeps the board's electrical leakage 10 dB under the acoustic leakage 3 pitches away; "
+                          "a layout rule for the channel blocks"),
+    ]
+    for q in (20, 40):
+        checks.append(Check(f"Split-mode blind zone, listener 3 pitches away, Q = {q}", bz[(q, 3)], "m", hi=0.20,
+                            why=f"next door: {bz[(q, 1)]:.2f} m; the transmitting element listening itself: 0.20–0.36 m "
+                                f"(tx_burst)"))
+    answer = (f"In split and CW mode the waveguide's crosstalk overloads the **direct neighbours** of a transmitter: "
+              f"{lead1:.2f} V reaches them, {db_lin(lead1):+.0f} dB beyond the receiver's linear range "
+              f"({lk.V_LIN:.2f} V at the element). Two pitches away it is marginal "
+              f"({worst[('corner1', 2)]:+.0f} dB); **three or more pitches away** the leakage stays at or below "
+              f"{worst[('corner1', 3)]:+.0f} dB with one corner transmitting ({int(lk.guard_mask(lk.CONFIGS['corner1'][1], 3).sum())} "
+              f"listeners left); four corners give {typ['corners4']:+.0f} dB typically ({worst[('corners4', 3)]:+.0f} dB "
+              f"if all leakage adds in phase), and blocks, columns or halves of transmitters overload. Rule for the "
+              f"firmware: listen only with elements at least 3 pitches from every transmitter, or cut the drive duty to about "
+              f"{duty_nb * 100:.0f} % to use the neighbours. Rule for the board: keep the stray capacitance from any "
+              f"DRV trace into another channel's LIM node below about {c_lim_pf:.1f} pF. In split mode a listener 3 "
+              f"pitches away hears an echo from {bz[(20, 3)]:.2f}–{bz[(40, 3)]:.2f} m, against 0.20–0.36 m when the "
+              f"transmitting element listens itself.")
+    fig, axs = plt.subplots(2, 2, figsize=(11.5, 8.5))
+    r, c = np.meshgrid(range(8), range(8), indexing="ij")
+    d = np.hypot(r, c)
+    axs[0, 0].plot(d[d > 0], lk.JAEGER[d > 0], "o", ms=4, label="Jäger 2019, fig. 3.12 (read from the colours)")
+    dd = np.linspace(1, 10, 100)
+    axs[0, 0].plot(dd, lk.coupling_db(dd), color=RED, label="fit used here")
+    axs[0, 0].set_title("crosstalk through a printed waveguide")
+    finish(axs[0, 0], "distance (pitches)", "dB (received / drive voltage)")
+    Lm = lk.leakage(lk.CONFIGS["corners4"][1])
+    im = axs[0, 1].imshow(20 * np.log10(Lm / lk.V_LIN), cmap="RdYlGn_r", vmin=-30, vmax=10)
+    fig.colorbar(im, ax=axs[0, 1], label="dB re linear limit")
+    for rr in range(8):
+        for cc in range(8):
+            v = Lm[rr, cc]
+            axs[0, 1].text(cc, rr, "TX" if np.isnan(v) else f"{20 * math.log10(v / lk.V_LIN):.0f}", ha="center",
+                           va="center", fontsize=7)
+    axs[0, 1].set_title("CW, four corners transmitting: leakage at each listener")
+    axs[0, 1].set_xticks([])
+    axs[0, 1].set_yticks([])
+    names = list(lk.CONFIGS)
+    x = np.arange(len(names))
+    for k, g in enumerate((1, 2, 3, 4)):
+        vals = [worst[(n, g)] if worst[(n, g)] is not None else np.nan for n in names]
+        axs[1, 0].bar(x + (k - 1.5) * 0.2, vals, 0.2, label=f"listeners ≥ {g} pitch{'es' if g > 1 else ''} away")
+    axs[1, 0].axhline(0, color="black", lw=1)
+    axs[1, 0].axhline(-6, color=GREEN, ls="--", lw=1, label="6 dB inside the linear range")
+    axs[1, 0].set_xticks(x)
+    axs[1, 0].set_xticklabels(["1 corner", "4 corners", "2×2 block", "edge column", "half"], fontsize=8)
+    axs[1, 0].set_title("worst listener, CW, against the guard distance")
+    finish(axs[1, 0], None, "dB re linear limit")
+    for q, ls in ((20, "-"), (40, "--")):
+        axs[1, 1].plot([1, 2, 3], [bz[(q, g)] for g in (1, 2, 3)], "o" + ls, label=f"Q = {q}")
+    axs[1, 1].axhspan(0.20, 0.36, color=GREY, alpha=0.25, label="transmitter listening itself (tx_burst)")
+    axs[1, 1].set_title("split-mode blind zone (8-cycle ping)")
+    finish(axs[1, 1], "listener's distance from the transmitter (pitches)", "closest echo (m)")
+    return checks, fig, answer
+
+
+BARKER13 = [1, 1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1]
+TXC_STEP = 0.4e-6          # the FPGA's transmit step (10 MHz TX_SCK, 4 bits per line)
+TXC_CASES = [  # name, label, kind, parameters
+    ("burst8", "8-cycle burst (today)", "burst", dict(cycles=8)),
+    ("burst160", "4 ms burst (160 cycles)", "burst", dict(cycles=160)),
+    ("chirp", "square chirp 38.5→41.5 kHz, 4 ms", "chirp", dict(f0=38.5e3, f1=41.5e3, T=4e-3, taper=False)),
+    ("chirp_taper", "same chirp, duty-cycle taper", "chirp", dict(f0=38.5e3, f1=41.5e3, T=4e-3, taper=True)),
+    ("barker12", "Barker-13, 12 cycles per chip (3.9 ms)", "barker", dict(cyc=12)),
+    ("barker20", "Barker-13, 20 cycles per chip (6.5 ms)", "barker", dict(cyc=20)),
+]
+
+
+def _txc_bits(kind, p):
+    """The 1-bit drive on the FPGA's 0.4 µs grid: high while the phase's fraction is below the duty cycle;
+    a Barker '-' chip inverts the pattern (a half-period shift = 180°). Returns (bits, duration)."""
+    import numpy as np
+    f = 40e3
+    if kind == "burst":
+        T = p["cycles"] / f
+    elif kind == "chirp":
+        T = p["T"]
+    else:
+        T = 13 * p["cyc"] / f
+    t = np.arange(int(round(T / TXC_STEP))) * TXC_STEP
+    duty = np.full(len(t), 0.5)
+    sign = np.ones(len(t))
+    if kind == "chirp":
+        k = (p["f1"] - p["f0"]) / T
+        ph = p["f0"] * t + 0.5 * k * t ** 2
+        if p["taper"]:            # Tukey window (25 % cosine ends) made with the duty cycle: 40 kHz part ~ sin(pi d)
+            a = 0.25
+            w = np.ones(len(t))
+            edge = t < a * T / 2
+            w[edge] = 0.5 * (1 - np.cos(2 * math.pi * t[edge] / (a * T)))
+            edge = t > T - a * T / 2
+            w[edge] = 0.5 * (1 - np.cos(2 * math.pi * (T - t[edge]) / (a * T)))
+            duty = np.arcsin(np.clip(w, 0, 1)) / math.pi
+    else:
+        ph = f * t
+        if kind == "barker":
+            sign = np.array(BARKER13)[np.minimum((t * f / p["cyc"]).astype(int), 12)]
+    bits = (np.mod(ph, 1.0) < duty).astype(int)
+    bits = np.where(sign < 0, 1 - bits, bits)
+    return bits, T
+
+
+def _txc_pwl(path, bits, t0=10e-6, edge=10e-9):
+    pts, prev = [(0.0, 0.0)], 0
+    for k, b in enumerate(bits):
+        if b != prev:
+            tk = t0 + k * TXC_STEP
+            pts += [(tk, float(prev)), (tk + edge, float(b))]
+            prev = b
+    tk = t0 + len(bits) * TXC_STEP
+    if prev:
+        pts += [(tk, 1.0), (tk + edge, 0.0)]
+    path.write_text("\n".join(f"{a:.9e} {b:g}" for a, b in pts) + "\n")
+
+
+def tx_codes():
+    """Burst, square chirps and Barker codes: transmit and receive on the channel, then a matched filter."""
+    import numpy as np
+    sys.path.insert(0, str(HERE))
+    import imaging as im
+    FS = im.FS
+    K_ECHO = 2.0                 # V of echo in the listener's motional branch per A of the sender's motional current
+    T_E0 = 0.2e-3                # echo start in the receive run
+    NOISE_ADC = 13.5e-6          # V rms at the ADC pin in 30-50 kHz (receiver 10 uV + ADC 9 uV, rx_noise)
+    V_MOVE = 1.0                 # m/s toward the panel (walking pace) for the motion check
+    rng = np.random.default_rng(7)
+    nz = rng.standard_normal(int(FS))           # 1 s of noise, band-limited to 30-50 kHz
+    Z = np.fft.rfft(nz)
+    fr = np.fft.rfftfreq(len(nz), 1 / FS)
+    Z[(fr < 30e3) | (fr > 50e3)] = 0
+    nz = np.fft.irfft(Z, len(nz))
+    nz *= NOISE_ADC / nz.std()
+    tn = np.arange(len(nz)) / FS
+    nzb = im.baseband(nz[None, :], tn)[0]
+    tx_tmpl, rx_tmpl = (HERE / "tx_code.cir").read_text(), (HERE / "rx_code.cir").read_text()
+    res = {}
+    for name, label, kind, p in TXC_CASES:
+        bits, T = _txc_bits(kind, p)
+        _txc_pwl(GEN / f"code_{name}.pwl", bits)
+        for q in (20, 40):
+            tag = f"{name}_q{q}"
+            cir = HERE / f"tx_code_{tag}.cir"
+            cir.write_text(tx_tmpl.replace("CASE", name).replace("QM=20", f"QM={q}")
+                           .replace("TSTOP", f"{T + 2.5e-3:.6g}"))
+            run_ltspice(cir, timeout=3600)
+            d = read_raw(cir.with_suffix(".raw"))
+            t_raw = np.asarray(d["time"], float)
+            iel = np.asarray(d["I(R101)"], float) - np.asarray(d["I(R102)"], float) - np.asarray(d["I(R103)"], float)
+            q_el = np.concatenate([[0.0], np.cumsum(0.5 * (iel[1:] + iel[:-1]) * np.diff(t_raw))])
+            q_m = q_el - 2.0e-9 * np.asarray(d["V(XD)"], float)
+            t = np.arange(0.0, t_raw[-1], 0.05e-6)
+            imot = np.gradient(np.interp(t, t_raw, q_m), t)
+            # square-wave by-products: power above the band (90-210 kHz: 3rd and 5th harmonics) against 30-50 kHz
+            S = np.abs(np.fft.rfft(imot)) ** 2
+            fq = np.fft.rfftfreq(len(imot), t[1] - t[0])
+            hdb = 10 * math.log10(S[(fq > 90e3) & (fq < 210e3)].sum() / S[(fq > 30e3) & (fq < 50e3)].sum())
+            # echo: the sender's motional current (after a 2-sample-per-us smoothing) into the listener
+            te = np.arange(0.0, t[-1], 0.2e-6)
+            ie = np.interp(te, t, imot)
+            pts = np.column_stack([te + T_E0, K_ECHO * ie])
+            (GEN / f"code_{tag}_echo.pwl").write_text("0 0\n" + "\n".join(f"{a:.9e} {b:.6e}" for a, b in pts) + "\n")
+            rcir = HERE / f"rx_code_{tag}.cir"
+            rcir.write_text(rx_tmpl.replace("CASE", tag).replace("QM=20", f"QM={q}")
+                            .replace("TSTOP", f"{T_E0 + t[-1] + 3e-3:.6g}"))
+            run_ltspice(rcir, timeout=3600)
+            r = read_raw(rcir.with_suffix(".raw"))
+            tr = np.asarray(r["time"], float)
+            # the ADC: its decimation filter is flat to about 86 kHz; resample V(ADC) at 192 kSPS
+            tf = np.arange(0.0, tr[-1], 1e-6)
+            vf = np.interp(tf, tr, np.asarray(r["V(ADC)"], float))
+            Vf = np.fft.rfft(vf)
+            Vf[np.fft.rfftfreq(len(vf), 1e-6) > 86e3] = 0
+            vf = np.fft.irfft(Vf, len(vf))
+            ts = np.arange(0.0, tf[-1], 1 / FS)
+            x = np.interp(ts, tf, vf)
+            xb = im.baseband(x[None, :], ts)[0]
+            # replica: the noise-free echo as recorded (what a calibration on a flat reflector gives)
+            a = np.abs(xb)
+            on = np.where(a > 1e-3 * a.max())[0]
+            rep = xb[on[0]:on[-1] + 1]
+            mf = lambda s: np.convolve(s, np.conj(rep[::-1]), mode="full")   # noqa: E731
+            y = mf(xb)
+            ya = np.abs(y)
+            k0 = int(np.argmax(ya))
+            # noise through the same filter: complex rms
+            yn = mf(nzb[:200000])
+            yn = yn[len(rep):-len(rep)]
+            snr = 20 * math.log10(ya[k0] / np.sqrt(np.mean(np.abs(yn) ** 2)))
+            # main lobe: down to the first minimum each side; side lobes beyond it
+            lo = k0
+            while lo > 0 and ya[lo - 1] < ya[lo]:
+                lo -= 1
+            hi = k0
+            while hi < len(ya) - 1 and ya[hi + 1] < ya[hi]:
+                hi += 1
+            side = np.concatenate([ya[:lo], ya[hi + 1:]])
+            psl = 20 * math.log10(side.max() / ya[k0]) if len(side) else -99.0
+            half = np.where(ya >= ya[k0] / 2)[0]
+            half = half[(half >= lo) & (half <= hi)]
+            res_cm = (half[-1] - half[0]) / FS * SOUND / 2 * 100
+            # motion: the echo of a target closing at V_MOVE is time-compressed by (1 + 2v/c)
+            s = 1 + 2 * V_MOVE / SOUND
+            t_on = ts[on[0]]
+            xd = np.interp(t_on + (ts - t_on) * s, ts, x, left=0, right=0)
+            yd = np.abs(mf(im.baseband(xd[None, :], ts)[0]))
+            kd = int(np.argmax(yd))
+            # range shift beyond the true change of the echo's start (none here: the compression is about its start)
+            res[(name, q)] = dict(T=T, hdb=hdb, snr=snr, psl=psl, res=res_cm, ya=ya, k0=k0,
+                                  dloss=20 * math.log10(yd[kd] / ya[k0]),
+                                  dshift=(kd - k0) / FS * SOUND / 2 * 100, bits=bits, imot=imot, t=t)
+    checks = []
+    ref = {q: res[("burst8", q)]["snr"] for q in (20, 40)}
+    for name, label, kind, p in TXC_CASES:
+        for q in (20, 40):
+            r = res[(name, q)]
+            pre = f"{label}, Q {q}"
+            checks.append(Check(f"{pre}: square-wave by-products (90–210 kHz) in the sound", r["hdb"], "dBc", hi=-30.0,
+                                why="the transducer's resonance removes the square wave's 3rd and 5th harmonics"))
+            if name != "burst8":
+                checks.append(Check(f"{pre}: signal-to-noise after the matched filter, against the 8-cycle burst",
+                                    r["snr"] - ref[q], "dB", why=f"same peak drive; transmit lasts {r['T'] * 1e3:.1f} ms"))
+            checks.append(Check(f"{pre}: range resolution (matched-filter peak, −6 dB width)", r["res"], "cm",
+                                why="c × width / 2"))
+            checks.append(Check(f"{pre}: highest range side lobe", max(r["psl"], -60.0), "dB",
+                                why="outside the main lobe" if r["psl"] > -60 else
+                                "none: the compressed echo falls smoothly (shown as −60 dB)"))
+            checks.append(Check(f"{pre}: target closing at 1 m/s: peak lost / range error", r["dloss"], "dB",
+                                why=f"range error {r['dshift']:+.1f} cm (233 Hz Doppler shift)"))
+    g = lambda n, q: res[(n, q)]["snr"] - ref[q]  # noqa: E731
+    answer = (f"**Square drives are fine:** in every case the square wave's harmonics reach the sound at "
+              f"{max(r['hdb'] for r in res.values()):.0f} dBc or less; what the transducer sends is a clean 40 kHz "
+              f"waveform. **The matched filter works** with every waveform. Against today's 8-cycle burst (same "
+              f"drive voltage, matched filter on both) it gains: 4 ms burst {g('burst160', 20):+.1f} / "
+              f"{g('burst160', 40):+.1f} dB (Q 20 / 40) but blurs the range to {res[('burst160', 20)]['res']:.0f} cm; "
+              f"tapered chirp {g('chirp_taper', 20):+.1f} / {g('chirp_taper', 40):+.1f} dB at "
+              f"{res[('chirp_taper', 20)]['res']:.0f} / {res[('chirp_taper', 40)]['res']:.0f} cm (burst: "
+              f"{res[('burst8', 20)]['res']:.0f} / {res[('burst8', 40)]['res']:.0f} cm), side lobes "
+              f"{res[('chirp_taper', 20)]['psl']:.0f} / {res[('chirp_taper', 40)]['psl']:.0f} dB; Barker-13 at 12 "
+              f"cycles per chip {g('barker12', 20):+.1f} / {g('barker12', 40):+.1f} dB at "
+              f"{res[('barker12', 20)]['res']:.0f} / {res[('barker12', 40)]['res']:.0f} cm, side lobes "
+              f"{res[('barker12', 20)]['psl']:.0f} / {res[('barker12', 40)]['psl']:.0f} dB. A target closing at "
+              f"1 m/s moves the chirp's peak by {res[('chirp_taper', 20)]['dshift']:+.0f} cm and the Barker code's by "
+              f"{res[('barker12', 20)]['dshift']:+.0f} cm, losing {res[('chirp_taper', 20)]['dloss']:.1f} / "
+              f"{res[('barker12', 20)]['dloss']:.1f} dB.")
+    fig, axs = plt.subplots(2, 2, figsize=(12, 9))
+    show = ["burst8", "burst160", "chirp_taper", "barker12"]
+    labels = {n: l for n, l, _, _ in TXC_CASES}
+    for n in show:
+        r = res[(n, 40)]
+        kk = np.arange(len(r["ya"])) - r["k0"]
+        sel = np.abs(kk) < 0.012 * FS
+        axs[0, 0].plot(kk[sel] / FS * SOUND / 2 * 100, 20 * np.log10(r["ya"][sel] / r["ya"][r["k0"]] + 1e-9),
+                       label=labels[n])
+    axs[0, 0].set_ylim(-60, 3)
+    axs[0, 0].set_xlim(-100, 100)
+    axs[0, 0].set_title("matched-filter output, Q 40 (each to its own peak)")
+    finish(axs[0, 0], "range from the target (cm)", "dB")
+    names = [n for n, _, _, _ in TXC_CASES]
+    xx = np.arange(len(names))
+    for j, q in enumerate((20, 40)):
+        axs[0, 1].bar(xx + (j - 0.5) * 0.38, [res[(n, q)]["snr"] - ref[q] for n in names], 0.38, label=f"Q {q}")
+    axs[0, 1].set_xticks(xx)
+    axs[0, 1].set_xticklabels([n.replace("_", "\n") for n in names], fontsize=8)
+    axs[0, 1].set_title("signal-to-noise gain over the 8-cycle burst")
+    finish(axs[0, 1], None, "dB")
+    for j, q in enumerate((20, 40)):
+        axs[1, 0].bar(xx + (j - 0.5) * 0.38, [res[(n, q)]["res"] for n in names], 0.38, label=f"Q {q}")
+    axs[1, 0].set_xticks(xx)
+    axs[1, 0].set_xticklabels([n.replace("_", "\n") for n in names], fontsize=8)
+    axs[1, 0].set_title("range resolution (−6 dB width of the compressed echo)")
+    finish(axs[1, 0], None, "cm")
+    for n, t_a, txt in (("chirp_taper", 0.0, "tapered chirp, its first 0.3 ms"),
+                        ("barker12", 1.35e-3, "Barker-13, 1.35–1.65 ms: the + → − chip boundary at 1.5 ms")):
+        r = res[(n, 20)]
+        tt = np.arange(len(r["bits"])) * TXC_STEP
+        sel = (tt >= t_a) & (tt < t_a + 0.3e-3)
+        off = 0 if n == "chirp_taper" else 1.5
+        axs[1, 1].step((tt[sel] - t_a) * 1e3, r["bits"][sel] + off, where="post", lw=0.7, label=txt)
+    axs[1, 1].set_title("what the FPGA sends (1-bit, 0.4 µs grid)")
+    finish(axs[1, 1], "time in the window (ms)", "bit (offset)")
+    return checks, fig, answer
+
+
+IMG_SINGLE = [("5 cm ball at 2 m, straight ahead", (2.0, 0.0, -32.0, 40)),
+              ("person at 4 m, 30° to the side", (4.0, 30.0, -6.0, 40)),
+              ("5 cm ball at 6 m, 30° to the other side", (6.0, -30.0, -32.0, 40))]
+
+
+def imaging():
+    """End-to-end: targets -> ADC samples -> delay-and-sum images, both imaging modes (sim/imaging.py)."""
+    import numpy as np
+    sys.path.insert(0, str(HERE))
+    import imaging as im
+    import leakage as lk
+    rng = np.random.default_rng(2026)
+    rx = im.listeners(3)
+    rg = np.arange(0.3, 6.5, 0.01)
+    az = np.arange(-60, 60.5, 0.5)
+    t_max = 0.040
+    err_rx, err_tx = im.element_errors(rng), im.element_errors(rng)
+
+    def peak(I, r0, a0, azs):
+        sel = (np.abs(rg[:, None] - r0) < 0.3) & (np.abs(azs[None, :] - a0) < 8)
+        k = np.unravel_index(np.argmax(np.where(sel, I, 0)), I.shape)
+        nf = np.sqrt(np.mean(I[(rg > 3.0) & (rg < 3.6)] ** 2)) if r0 > 3.7 or r0 < 2.9 else \
+            np.sqrt(np.mean(I[(rg > 5.0) & (rg < 5.6)] ** 2))
+        return rg[k[0]], azs[k[1]], 20 * math.log10(I[k] / nf)
+
+    def sla_image(targets, dirs):
+        cols = []
+        for d in dirs:
+            t, x, tpk = im.record_sla(targets, t_max, rng, err_tx, err_rx, d)
+            cols.append(im.column_sla(t, x, tpk, d, rg))
+        return np.array(cols).T
+
+    acc = {}
+    for label, tg in IMG_SINGLE:
+        t, x, tpk = im.record_mla([tg], t_max, rng, err_rx, leak_db=lk.coupling_db)
+        acc[("mla", label)] = peak(im.image_mla(t, x, tpk, rx, az, rg), tg[0], tg[1], az)
+        dirs = np.arange(tg[1] - 12, tg[1] + 12.5, 0.5)
+        acc[("sla", label)] = peak(sla_image([tg], dirs), tg[0], tg[1], dirs)
+    res2, res_all = {}, {}
+    phases = np.arange(0, 360, 45)        # relative phase of the two echoes (set by shifting one ball by <= 2 mm)
+    for sep in (10.0, 14.0, 20.0):
+        dips = {"mla": [], "sla": []}
+        for phd in phases:
+            dr = phd / 360 * (SOUND / 40e3) / 2
+            pair = [(2.0, -sep / 2, -32.0, 40), (2.0 + dr, sep / 2, -32.0, 40)]
+            t, x, tpk = im.record_mla(pair, t_max, rng, err_rx, leak_db=lk.coupling_db)
+            Im = im.image_mla(t, x, tpk, rx, az, rg)
+            dirs = np.arange(-25, 25.5, 0.5)
+            Is = sla_image(pair, dirs)
+            for mode, I, azs in (("mla", Im, az), ("sla", Is, dirs)):
+                k = np.argmin(np.abs(rg - 2.0))
+                row = I[k - 3:k + 4].max(axis=0)
+                a1, a2 = np.argmin(np.abs(azs + sep / 2)), np.argmin(np.abs(azs - sep / 2))
+                pk1, pk2 = row[max(a1 - 6, 0):a1 + 7].max(), row[a2 - 6:a2 + 7].max()
+                dips[mode].append(min(20 * math.log10(min(pk1, pk2) / row[a1:a2 + 1].min()), 40.0))
+        for mode in ("mla", "sla"):
+            d = np.array(dips[mode])
+            res2[(mode, sep)] = float(np.median(d))
+            res_all[(mode, sep)] = (int(np.sum(d >= 3.0)), len(d), float(d.min()))
+    scene = [(2.0, -7.0, -32.0, 40), (2.0, 7.0, -32.0, 40), (4.0, 30.0, -6.0, 40), (6.0, -30.0, -32.0, 40)]
+    t, x, tpk = im.record_mla(scene, t_max, rng, err_rx, leak_db=lk.coupling_db)
+    Im_scene = im.image_mla(t, x, tpk, rx, az, rg)
+    dirs_full = np.arange(-60, 61, 1.0)
+    Is_scene = sla_image(scene, dirs_full)
+    t_ping = 2 * 6.5 / SOUND
+    checks = []
+    for mode, name in (("mla", "one ping"), ("sla", "line by line")):
+        for label, tg in IMG_SINGLE:
+            r, a, snr = acc[(mode, label)]
+            checks.append(Check(f"{name}: {label}: angle error", abs(a - tg[1]), "°", hi=1.0,
+                                why=f"found at {a:+.1f}°, {r:.2f} m; image step 0.5°"))
+            checks.append(Check(f"{name}: {label}: range error", round(abs(r - tg[0]) * 100, 2), "cm", hi=2.0,
+                                why="range step 1 cm"))
+            checks.append(Check(f"{name}: {label}: echo above the image's noise", snr, "dB",
+                                hi=None, lo=10.0 if "6 m" in label else None,
+                                why="peak against the RMS of an empty stretch of the same image"))
+    for sep in (10.0, 14.0, 20.0):
+        for mode, name in (("mla", "one ping"), ("sla", "line by line")):
+            ok, n, worst = res_all[(mode, sep)]
+            checks.append(Check(f"Two 5 cm balls at 2 m, {sep:.0f}° apart, {name}: median dip between them",
+                                res2[(mode, sep)], "dB", lo=3.0 if (mode == "sla" and sep >= 14) else None,
+                                why=f"over {n} phase relations of the two echoes; seen as two (dip ≥ 3 dB) in {ok} "
+                                    f"of {n}; worst (echoes in phase) {worst:.1f} dB"))
+    checks += [Check("Frame time, one ping (range 6.5 m)", t_ping * 1e3, "ms", why=f"{1 / t_ping:.0f} frames/s, "
+                     "2D or 3D alike"),
+               Check("Frame time, line by line, one 121-direction slice", 121 * t_ping, "s",
+                     why=f"a full 3D scan (121 × 121 directions) would take {121 * 121 * t_ping / 60:.0f} min")]
+    sm, ss = acc[("mla", IMG_SINGLE[2][0])][2], acc[("sla", IMG_SINGLE[2][0])][2]
+    answer = (f"The chain works end to end: from simulated ADC samples (noise, calibrated element errors, transmit "
+              f"leakage, 24-bit quantisation) both imaging modes put isolated targets within "
+              f"{max(abs(acc[(m, l)][1] - tg[1]) for m in ('mla', 'sla') for l, tg in IMG_SINGLE):.1f}° and "
+              f"{max(abs(acc[(m, l)][0] - tg[0]) for m in ('mla', 'sla') for l, tg in IMG_SINGLE) * 100:.0f} cm of where they "
+              f"are. **One ping** (one corner element transmitting, 55 listening) makes a whole frame in "
+              f"{t_ping * 1e3:.0f} ms ({1 / t_ping:.0f} frames/s) and still sees a 5 cm ball at 6 m {sm:.0f} dB above "
+              f"the noise, and separates two balls 14° apart in {res_all[('mla', 14.0)][0]} of {res_all[('mla', 14.0)][1]} phase relations "
+              f"of their echoes. **Line by line** (64 transmitting a beam per direction) sees the same ball {ss:.0f} dB "
+              f"above the noise and separates the pair in {res_all[('sla', 14.0)][0]} of {res_all[('sla', 14.0)][1]} "
+              f"(median dip {res2[('sla', 14.0)]:.1f} dB against {res2[('mla', 14.0)]:.1f} dB). Two echoes that arrive "
+              f"exactly in phase merge in both modes at these spacings: that is physics, not the processing. Line by line needs {121 * t_ping:.1f} s per 121-direction slice. So: "
+              f"one ping for live 3D, line by line for detail in a chosen direction. The processing here "
+              f"(baseband, delay, sum) is the model for the FPGA design.")
+    fig, axs = plt.subplots(2, 2, figsize=(12, 9))
+    for ax, I, azs, title in ((axs[0, 0], Im_scene, az, "one ping (corner transmits, 55 listen)"),
+                              (axs[0, 1], Is_scene, dirs_full, "line by line (121 pings)")):
+        A, R = np.meshgrid(np.radians(azs), rg)
+        G = I * (rg ** 2 * 10 ** (2 * im.AIR_DB_M * rg / 20))[:, None]     # time-gain: undo spreading and air loss
+        L = 20 * np.log10(G / G.max() + 1e-12)
+        pc = ax.pcolormesh(R * np.sin(A), R * np.cos(A), L, vmin=-50, vmax=0, shading="auto", cmap="magma")
+        for (r, a, _, _) in scene:
+            ax.plot(r * math.sin(math.radians(a)), r * math.cos(math.radians(a)), "c+", ms=10)
+        ax.set_aspect("equal")
+        ax.set_title(title + "; + = true targets")
+        fig.colorbar(pc, ax=ax, label="dB re brightest, range-compensated")
+        finish(ax, "across (m)", "ahead (m)", legend=False)
+    for mode, col in (("mla", "tab:blue"), ("sla", "tab:orange")):
+        axs[1, 0].plot([10, 14, 20], [res2[(mode, s)] for s in (10.0, 14.0, 20.0)], "o-", color=col,
+                       label="one ping" if mode == "mla" else "line by line")
+    axs[1, 0].axhline(3, color=GREEN, ls="--", lw=1, label="3 dB: seen as two")
+    axs[1, 0].set_title("two 5 cm balls at 2 m: median dip over 8 echo phases")
+    finish(axs[1, 0], "separation (°)", "dB")
+    for mode, col, I, azs in (("one ping", "tab:blue", Im_scene, az), ("line by line", "tab:orange", Is_scene, dirs_full)):
+        k = np.argmin(np.abs(rg - 2.0))
+        row = I[k - 3:k + 4].max(axis=0)
+        axs[1, 1].plot(azs, 20 * np.log10(row / row.max()), color=col, label=mode)
+    for a in (-7, 7):
+        axs[1, 1].axvline(a, color=GREY, ls=":")
+    axs[1, 1].set_xlim(-40, 40)
+    axs[1, 1].set_ylim(-40, 2)
+    axs[1, 1].set_title("scene, cut at 2 m: the two balls at ±7°")
+    finish(axs[1, 1], "angle (°)", "dB re peak")
+    return checks, fig, answer
+
+
 # ---- supplies and clocks -----------------------------------------------------------------------
 def mic_supply():
     m = parse_meas(run_ltspice(HERE / "mic_supply.cir"))
@@ -1155,6 +1897,140 @@ SIMS = {
               "steady state.",
         read="Left: where the power drawn by one element goes. Right: four cycles of the transducer voltage and "
              "drive current."),
+    "tx_freq": dict(
+        fn=tx_freq, files=["tx_freq.cir"], part="Transmitter",
+        title="Transmitter: hitting 40 kHz with 0.4 µs steps",
+        question="The transmit pattern steps in 0.4 µs, so a fixed square wave is 39.68 or 40.32 kHz, never 40.000. "
+                 "How much sound does that cost, and is alternating 62- and 63-step periods (or a 20 MHz clock) a "
+                 "clean way to hit 40.000 kHz?",
+        why="The transducers are narrow resonators (Q 20–40), so a drive 0.8 % off their resonance loses sound on "
+            "transmit, and again on receive. The FPGA can only toggle each element's bit on a 0.4 µs grid "
+            "(10 MHz shift clock, 4 bits per line); 20 MHz would halve the step but needs the data set-up time "
+            "re-checked (DESIGN_BRIEF open item 9).",
+        setup="One element of the schematic's channel, driven at 15 V by five 1-bit patterns: an ideal 40.000 kHz "
+              "square wave, fixed 62-step and 63-step periods, 62/63 alternating, and 0.2 µs steps (62 high, 63 "
+              "low). Each runs 3 ms at transducer Q 20 and 40; the 40 kHz part of the motional current (the "
+              "part that makes sound) is taken over 2–3 ms, in steady state.",
+        read="Top left: sound at the drive frequency against the ideal 40.000 kHz drive. Top right: the "
+             "alternating pattern and the sound it makes (band-limited to 20–80 kHz for display). Bottom left: how "
+             "much each cycle's phase (a sine fit over the cycle) strays from a steady tone. Bottom right (model): if the transducers' resonance is not exactly 40.000 kHz, how each "
+             "fixed frequency fares; mixing 62- and 63-step periods can also tune the frequency in between."),
+    "tx_codes": dict(
+        fn=tx_codes, files=["tx_code.cir", "rx_code.cir"], part="Transmitter",
+        title="Transmitter: bursts, square chirps and Barker codes with a matched filter",
+        question="The drive is 1-bit (0 / 15 V square waves on a 0.4 µs grid). Can it send chirps and Barker codes "
+                 "cleanly, does a matched filter work on what comes back, and what does each buy over today's "
+                 "8-cycle burst in signal-to-noise, range resolution, side lobes and tolerance to moving targets?",
+        why="A longer coded pulse carries more energy at the same drive voltage, and a matched filter squeezes it "
+            "back into a short peak: more range without louder hardware. The transducers are narrow resonators "
+            "(Q 20–40), which limits how much bandwidth any waveform can use. FPGA option, no hardware change "
+            "(DESIGN_BRIEF open item 8, docs/fpga_developer_notes.md section 6).",
+        setup="Six 1-bit drives made on the FPGA's 0.4 µs grid: the 8-cycle burst, a 4 ms burst, a 4 ms square "
+              "chirp 38.5→41.5 kHz (plain, and tapered at the ends by the duty cycle), and Barker-13 with 12 and 20 "
+              "cycles per chip (a '−' chip = the square wave shifted by half a period). Transmit: the schematic's "
+              "channel driven at 15 V (LTspice); the element's motional current is the sound. Receive: that sound "
+              "as the echo in a listening element's motional branch, through the schematic's receiver and ADC "
+              "network (LTspice), sampled at 192 kSPS. Matched filter: complex baseband (mixer + FIR, as in "
+              "sim/imaging.py) correlated with the noise-free echo, noise 13.5 µV rms at the ADC in 30–50 kHz "
+              "(rx_noise). Each at transducer Q 20 and 40.",
+        read="Top left: the compressed echo of four waveforms at Q 40, each against its own peak (range side lobes "
+             "and width). Top right: signal-to-noise gain over the 8-cycle burst. Bottom left: range resolution. "
+             "Bottom right: what the FPGA sends for the tapered chirp (narrow pulses where the taper starts) and the "
+             "Barker code (at the chip boundary one pulse lasts a whole period: the square wave jumps by half a "
+             "period).",
+        assumptions=["Sender and listener are identical elements (BVD model, Q 20 or 40); the echo is a scaled "
+                     "copy of the sender's motional current (a flat reflector, no waveguide or air filtering).",
+                     "Same drive voltage for every waveform: longer waveforms carry more energy, which is the point.",
+                     "The replica is the noise-free echo (in practice: recorded on a flat reflector at calibration).",
+                     "Motion: the echo time-compressed by 1 + 2v/c (v = 1 m/s), Doppler 233 Hz.",
+                     "The listener is not the sender (split or another element): the blind zone of a transmitting "
+                     "element grows with the waveform's length (c × T / 2: 0.69 m for 4 ms)."]),
+    "array_mc": dict(
+        fn=array_mc, files=["array_beams.py"], part="Array", tool="Python (array factor, Monte Carlo)",
+        title="Array: beam quality with real element errors",
+        question="Real transducers and printed ducts differ in strength and phase. How much does that spoil the "
+                 "beam (side lobes, pointing), how much does calibration recover, and do the FPGA's 0.4 µs "
+                 "transmit steps matter?",
+        why="Side lobes are ghost copies of every bright echo in the image; their level sets how faint an object "
+            "next to a bright one can still be seen. Every published 40 kHz array needed per-element calibration "
+            "(DESIGN_BRIEF open item 10); this shows how much it buys and how good the elements must be.",
+        setup="The 8 × 8 array at the waveguide face (4.1 mm pitch, 3.3 mm square outlets) at 40 kHz, far field. "
+              "Each element gets a random amplitude and phase error, separately for transmit and receive: "
+              "uncalibrated ±15 % / ±62°, calibrated ±5 % / ±8° (uniform), the spreads Allevato measured on "
+              "Darmstadt's 8 × 8 waveguide array before and after calibration. Receive delays are exact (digital); "
+              "transmit delays are exact or rounded to 0.2 µs or 0.4 µs. 150 random arrays per case, steered 0°, 30° "
+              "and 60° in azimuth; the round trip is the transmit beam times the receive beam (line-by-line "
+              "imaging), receive-only is the one-ping case.",
+        read="Top left: one receive beam steered to 30°, for an ideal, a calibrated and an uncalibrated array. "
+             "Top right: the spread of the round-trip side lobes over all arrays. Bottom left: one calibrated "
+             "round-trip beam over the whole field of view. Bottom right: calibrated side lobes against the "
+             "transmit step.",
+        assumptions=["Far field, single frequency (40 kHz); the waveguide's duct delays are taken as already "
+                     "compensated, their print tolerance is part of the phase spread.",
+                     "Element errors uniform and independent, transmit and receive drawn separately; Allevato's "
+                     "spreads were measured on Murata MA40S4S, ours (CUSP-TR80) are not yet known.",
+                     "Outlets radiate as square pistons in a rigid face; no coupling between ducts.",
+                     "Side lobes are taken outside a circle of 1.05 × the first-null radius of a uniform 8-element "
+                     "line around the peak; grid 161 × 161 in u-v (about 1° steps near broadside)."]),
+    "leak_budget": dict(
+        fn=leak_budget, files=["leakage.py"], part="Array", tool="Python (leakage budget)",
+        title="Array: transmit leakage in split and continuous-wave mode",
+        question="In split and continuous-wave mode some elements transmit 15 V while others listen for microvolt "
+                 "echoes. How much leaks across through the waveguide, which listeners stay usable, and how much "
+                 "stray coupling may the board add?",
+        why="Continuous wave and split mode are fixed requirements. Leakage at exactly 40 kHz cannot be filtered: "
+            "if it drives a receiver beyond its linear range, that receiver is blind; if it stays linear and "
+            "steady, the FPGA can subtract it. Darmstadt's measurements show the waveguide couples neighbouring "
+            "channels strongly.",
+        setup="Crosstalk through a printed waveguide from Jäger's measurement (8 × 8 matrix, read from his figure "
+              "3.12), fitted against distance. Drive: the 40 kHz part of the 0–15 V square wave (9.5 V). Linear "
+              "limit: 0.19 V at the element, where the op-amps start to clip (rx_overload, rx_chain). Five transmit "
+              "patterns, leakage summed in phase (worst case); the guard distance is how far a listener sits from "
+              "the nearest transmitter. Board coupling: a stray capacitance from a DRV net into another channel's "
+              "LIM node. Split-mode blind zone: the leakage decays with the transmitter's ring-down after an "
+              "8-cycle ping; the listener is ready once its amplifier output is quiet below 0.1 V, as in tx_burst.",
+        read="Top left: Jäger's measured crosstalk and the fit. Top right: leakage at every listener with the four "
+             "corners transmitting (above 0 dB: overloaded). Bottom left: the worst listener for each transmit "
+             "pattern against the guard distance. Bottom right: the split-mode blind zone against the listener's "
+             "distance from the transmitter (quiet below 0.1 V at RX_OUT, as in tx_burst).",
+        assumptions=["Crosstalk from Jäger's waveguide (MA40S4S, 80 mm equal-length ducts); ours (CUSP-TR80, "
+                     "96–133 mm ducts) is not measured: treat the numbers as ±10 dB, and measure on the first board.",
+                     "Leakage from several transmitters adds in phase (worst case).",
+                     "The receiver's linear range is set by the op-amps' ±4.2 V swing; the ADC itself has more.",
+                     "Board coupling: capacitive only, into the LIM node (the most sensitive point that is not a "
+                     "virtual ground); supply and ground coupling are not included.",
+                     "Blind zone: the leakage decays with the transmitter's ring-down time constant Q/(π·40 kHz); the "
+                     "listener is ready once its amplifier output is below 0.1 V (as tx_burst), plus 0.45 ms of "
+                     "op-amp recovery if the leakage drove it past its linear range."]),
+    "imaging": dict(
+        fn=imaging, files=["imaging.py"], part="Array", tool="Python (end-to-end synthetic imaging)",
+        title="Array: from targets to images, end to end",
+        question="With everything that degrades the signal (waveguide loss, air, noise, element errors, transmit "
+                 "leakage, the 24-bit ADC at 192 kSPS), do both imaging modes find targets where they are, how far "
+                 "do they see, how finely do they separate two objects, and how fast?",
+        why="This is what the panel is for. It ties the receiver, array and waveguide results together, chooses "
+            "between the two imaging modes, and is the reference model (with test data) for the FPGA design "
+            "(DESIGN_BRIEF open item 8).",
+        setup="Targets in the horizontal plane: 5 cm balls and a person (levels and fall-off from sim/waveguide.py). "
+              "Each channel: an 8-cycle 40 kHz ping through the transducer's resonance twice (Q 30) and the "
+              "receiver's band-pass (Q 2); 0.12 V for one element pair at 1 m on the reference reflector, 3 dB "
+              "waveguide loss each way, 1.3 dB/m air absorption, the outlets' directivity, calibrated element errors "
+              "(±5 %, ±8°), 2.7 µV of receiver noise, then 24-bit samples at 192 kSPS. One ping: the corner element "
+              "transmits, with its leakage into the 55 listeners 3 or more pitches away (leak_budget). Line by line: "
+              "all 64 transmit a beam per direction (1° steps), all 64 listen. Images: baseband, delay to each "
+              "pixel, sum.",
+        read="Top: the four-target scene in both modes, seen from above (+ marks the true targets; dB re the "
+             "brightest after range compensation (r² and air loss), as a sonar display would show it; the person is "
+             "26 dB brighter than the balls). Arcs through a target are its side lobes along the range circle. Bottom left: how clearly two balls at 2 m are separated against their spacing. Bottom "
+             "right: the scene cut at 2 m through the two balls at ±7° (in this phase relation one ping shows them, pushed "
+             "out to ±10° by their overlap; line by line barely shows a dip).",
+        assumptions=["One plane (elevation 0); the full 8 × 8 array at the waveguide face, far field.",
+                     "Echo levels from the waveguide model's reference reflector and target table; a real hand "
+                     "or person is not a point.",
+                     "Transducer Q 30 on transmit and receive; the receiver band-pass as in rx_chain.",
+                     "Noise white in 30–50 kHz, 2.7 µV rms at the element; element errors as after calibration.",
+                     "Delay-and-sum with linear interpolation of the baseband signal; no apodisation, no "
+                     "compounding."]),
     "mic_supply": dict(
         fn=mic_supply, files=["mic_supply.cir"], part="Microphones",
         title="Microphone supply filter",

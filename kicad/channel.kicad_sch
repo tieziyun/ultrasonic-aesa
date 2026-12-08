@@ -10131,20 +10131,22 @@
 		(dnp no)
 		(uuid "819233c2-73ef-4df7-9398-5db4bb0f76e7")
 		(property "Reference" "C105"
-			(at 167.64 45.72 90)
+			(at 164.64 44.96 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
+				(justify left)
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
 		(property "Value" "1n 50V C0G 1%"
-			(at 167.64 50.8 90)
+			(at 180.64 44.96 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
+				(justify left)
 				(font
 					(size 1.27 1.27)
 				)

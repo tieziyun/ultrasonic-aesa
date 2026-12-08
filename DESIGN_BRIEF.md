@@ -102,6 +102,25 @@ Reference: the TU Darmstadt array (reference 1), which uses an HV7355 pulser, TX
 - **VDRV is never fully off while 12 V is in:** a stopped boost passes VIN through L9504 and D9508, so VDRV sits near 11.6 V before the LM2731 starts. Only the J9502 shunt removes it; fit or pull the shunt only with the power off.
 - **Removable:** VDRV reaches the drivers through a shunt header (J9502); pull it and no element can transmit.
 - **Continuous wave, all 64 elements:** 3.7 mA per element, 0.24 A from VDRV ([sim/reports/tx_cw.md](sim/reports/tx_cw.md)).
+- **Transmit waveforms (FPGA options, no hardware change; [sim/reports/tx_codes.md](sim/reports/tx_codes.md)):** the
+  1-bit drive can send more than plain bursts. The transducer's resonance removes the square wave's harmonics
+  (−30 dBc or less in the sound), so what leaves is a clean 40 kHz waveform, and a matched filter (correlation with
+  the echo recorded at calibration) compresses a long waveform back into a short peak. At the same 15 V drive, against
+  today's 8-cycle burst:
+
+  | Waveform | Made by | Signal-to-noise | Range resolution (Q 20 / 40) | Range side lobes | Target at 1 m/s |
+  |---|---|---|---|---|---|
+  | 8-cycle burst (default) | 40 kHz square wave | reference | 9 / 17 cm | none | −2 dB, 0 cm |
+  | **Square chirp, 38.5→41.5 kHz, 4 ms, tapered** (recommended for range) | phase accumulator swept in frequency; taper by the duty cycle | **+15 dB** | 11 / 17 cm | −42 / −48 dB | −2 dB, −6 cm |
+  | **Barker-13, 12 cycles per chip, 3.9 ms** (option) | 40 kHz square wave, inverted (half-period shift) during the code's '−' chips | +15 dB | 11 / 20 cm | −21 / −18 dB | −4…−5 dB, −4…−6 cm |
+  | 4 ms burst | 160 cycles | +18…+20 dB | 71 / 74 cm | none | −10 dB, −33 cm |
+
+  +15 dB carries a 5 cm ball from about 6 m to about 9 m. The price is the transmit time: a transmitting element
+  is deaf for it (4 ms = 0.69 m), so use coded waveforms with listeners that do not transmit (split mode, leak_budget
+  rules) or for far targets. The transducers' narrow band (Q 20–40) caps the range resolution near the burst's
+  whatever the waveform; coding buys signal-to-noise, not sharper range. Barker-13 is phase-only (constant duty,
+  the simplest to generate) but its side lobes stay near −20 dB and it is more sensitive to moving targets; the
+  tapered chirp is the better default for long range. FPGA details: [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 6.
 - Upgrade path for more range: HV7355 (up to 150 V, needs ±5 V and VPP) in the driver's place.
 
 ### 5.4 ADCs (sheet `adc` ×16)
@@ -393,6 +412,9 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
   - Switch nodes at least 2 mm from receive nets.
   - Clocks at least 0.4 mm and receive tracks at least 0.5 mm from other signals.
   - JLCPCB limits: vias 0.3 mm drill / 0.6 mm pad, track 0.127 mm minimum.
+- **Stray capacitance from any DRV trace into another channel's LIM node: below about 1.3 pF** (then it couples less
+  than the waveguide's crosstalk 3 pitches away, minus 10 dB; `sim/reports/leak_budget.md`). Each channel's DRV
+  and LIM sit in its own block, so this matters where channels meet and where DRV tracks pass another channel.
 - **Routing plan and EMI checklist:** [docs/routing_and_emi.md](docs/routing_and_emi.md).
 
 ### 9.3 Test and repair access
@@ -443,8 +465,8 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 | 5 | After routing: re-run the board-to-board simulations with the real trace lengths (now estimates: 200 mm ADC to buffer, 250 mm buffer to the farthest 595) | — |
 | 6 | The power parts the user has moved since commit `52e66ec` (buck to the bottom left, power row and TX clock buffers shifted) are not a recorded decision yet | — |
 | 7 | Firmware rules, all in [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md): never drive the 15 grounded header pins high; I²C at 100 kHz; never plug the ribbon with either board on | — |
-| 8 | **Start the FPGA design** (literature review 2026-12-07: the published systems are as much processing as hardware). Bring-up first: I²C set-up of the ADCs and sensors, capture of the 16 ADC data lines, the TX shift-register sequencer, raw data to a PC. Then both imaging modes (one ping with receive beamforming in all directions; line-by-line transmit-and-receive beamforming), blind-zone removal by subtracting an empty-scene frame, digital gain over time, per-element delay and duty-cycle calibration. A Vivado project with the header pins assigned would also confirm the I/O settings and the ADC data timing (not needed before ordering: a timing problem is fixed inside the FPGA) | FPGA |
-| 9 | **Exact 40.0 kHz transmit:** at 0.4 µs steps a fixed period is 39.68 or 40.32 kHz; alternate 62- and 63-step periods, or move TX_SCK to 20 MHz after re-checking the set-up time ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 6) | FPGA |
+| 8 | **Start the FPGA design** (literature review 2026-12-07: the published systems are as much processing as hardware). Bring-up first: I²C set-up of the ADCs and sensors, capture of the 16 ADC data lines, the TX shift-register sequencer, raw data to a PC. Then both imaging modes (one ping with receive beamforming in all directions; line-by-line transmit-and-receive beamforming), the transmit waveform options (burst, tapered square chirp, Barker-13) with a matched filter (section 5.3), blind-zone removal by subtracting an empty-scene frame, digital gain over time, per-element delay and duty-cycle calibration. A Vivado project with the header pins assigned would also confirm the I/O settings and the ADC data timing (not needed before ordering: a timing problem is fixed inside the FPGA). **Reference model and test data: `sim/imaging.py`** (`sim/reports/imaging.md`: both modes find targets within 0.5° and 1 cm; one ping 26 frames/s, line by line 4.6 s per slice but sharper; split-mode rules in `sim/reports/leak_budget.md`) | FPGA |
+| 9 | **Exact 40.0 kHz transmit:** at 0.4 µs steps a fixed period is 39.68 or 40.32 kHz; alternate 62- and 63-step periods, or move TX_SCK to 20 MHz after re-checking the set-up time ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 6). **Simulated 2026-12-07 (`sim/reports/tx_freq.md`): alternation gives the full output of an ideal drive; use it** | FPGA |
 | 10 | **Calibration plan and test set-up:** every published array needed per-element calibration. Minimum: one reference source straight ahead. Better: a pan-tilt mount, a spare CUSP-TR80 as reference transmitter, a 40 kHz-capable measurement mic, 100 mm steel spheres as targets, a large room or outdoors with time gating. Record the temperature with each calibration | test |
 | 11 | **Pre-select the transducers:** buy about 10 % spares, measure each one's resonance and sensitivity, fit the best-matched 64, pin 1 ("+") the same way on every one (Allevato recommends pre-selection plus calibration) | assembly |
 | 12 | **First board: measure the round-trip echo against transmit frequency.** A piezo that both transmits and receives has its receive peak above its transmit peak (3 kHz on Darmstadt's MA40S4S). The CUSP-TR80 datasheet shows 39.9 kHz transmit and 39.8 kHz receive, under unstated loading; our receiver loads it almost open-circuit. If the peaks are apart, transmit between them (firmware) | test |

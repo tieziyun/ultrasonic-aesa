@@ -1,0 +1,16 @@
+* Receive side of sim/run.py tx_codes: a listening element (driver held low) hears the echo of a transmitted
+* waveform. The echo is a voltage in the transducer's motional branch (sim/models/aesa_parts.lib), proportional to
+* the transmitting element's motional current; sim/run.py writes it as gen/code_<case>_echo.pwl.
+.include gen/channel.cir
+.param ECHO_AC=0 QM=20
+.func echo(t)=V($G_ECHO)
+VE $G_ECHO 0 PWL file=gen/code_CASE_echo.pwl
+VP VP5A 0 5
+VN VN5A 0 -5
+Rdrv_on DRV_OUT 0 0.4
+.include models/adc_in.lib
+XADC RX_OUT ADC ADC_IN
+.save V(ADC) V(RX_OUT)
+.options plotwinsize=0
+.tran 0 TSTOP 0 100n
+.end

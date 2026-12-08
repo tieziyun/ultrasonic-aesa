@@ -1088,13 +1088,13 @@ def power():
         """Unfitted RC snubber on a switch node: wire from `node` (a point on its wire) to (x, ysn), then
         R and C in a row to GND. Fitted only if a measurement shows ringing."""
         ra, rb = h("R", rref, x, ysn, "4.7 1% DNP", R0603)
-        ca, cb = h("C", cref, x + 17.78, ysn, "470p 50V C0G DNP", C0603)  # apart: the long values stay readable
+        ca, cb = h("C", cref, x + 20.32, ysn, "470p 50V C0G DNP", C0603)  # apart: the long values stay readable
         s.dnp += [rref, cref]
         # text above and below KiCad's DNP cross (right-anchored: the parts are turned 90 degrees)
-        s.field_ov += [f"{rref}=2.79,-3.81,5.5,3.81", f"{cref}=2.79,-3.81,8.8,3.81"]
+        s.field_ov += [f"{rref}=2.79,-3.81,8.89,3.81", f"{cref}=2.79,-3.81,8.8,3.81"]   # R's value right of the wire
         s.poly(node, (x, ysn), ra)
         s.poly(rb, ca)
-        gx = x + 17.78 + 12.7                    # GND at the end of a stub, clear of the capacitor's value text
+        gx = x + 20.32 + 12.7                    # GND at the end of a stub, clear of the capacitor's value text
         s.poly(cb, (gx, ysn))
         s.sym("GND", (gx, ysn))
 
@@ -1118,7 +1118,7 @@ def power():
            "Connector_BarrelJack:BarrelJack_CUI_PJ-063AH_Horizontal")
     s.poly("J1.2", (ox + 20.32, ry + 5.08))
     s.sym("GND", (ox + 20.32, ry + 5.08))
-    s.field_ov.append("U8=-10.16,-22.86,-10.16,-20.32")
+    s.field_ov.append("U8=-10.16,-22.86,-10.16,-20.32")                           # above the FLT pull-up wire
     s.field_ov += [f"R{n}=-11.43,-0.64,-11.43,1.91" for n in (22, 23, 24)] + ["R61=2.54,-0.64,2.54,1.91"]  # divider text left, clear of the pin wires
     s.part("Power_Management:TPS26600PWP", "U8", ux, ry + 12.7, "TPS26600PWPR",
            "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.66x2.46mm_ThermalVias")
@@ -1130,34 +1130,34 @@ def power():
     # R61 in series makes 10.51k from two Basic parts (10.5k is an extended part): over-voltage cut-off 12.9-13.6 V,
     # under the LM2731's 14 V input maximum and above a 12 V adapter's 12.6 V
     r61t, r61b = v("R", "R61", ux - 25.4, ry + 22.86, "510 1%", R0603)          # top pin on R24's bottom pin
-    s.poly(r61b, (ux - 25.4 - 5.08, ry + 30.48))   # the eFuse's own reference (RTN), not system GND: label to the
-    s.netname("EFUSE_RTN", (ux - 25.4 - 5.08, ry + 30.48), 180)                # left, clear of the box frame
     s.poly("J1.1", flag(ox + 22.86, ry), tp("TP13", ox + 30.48, ry, "VIN_JACK"), c44t, r22t, "U8.1")
-    s.netname("VIN_JACK", (ux - 22.86, ry))
-    # jack indicator under the jack, joined by its label: green = adapter in, red = adapter reversed
-    s.lbl("VIN_JACK", led("R39", "D15", "D19", ox + 27.94, ry + 15.24, "10k 1%", "VIN_JACK"))
+    s.netname("VIN_JACK", (ox + 48.26, ry))                  # left of R9522: the FLT pull-up leaves right of it
+    # jack indicator under the jack, wired to the VIN_JACK line: green = adapter in, red = adapter reversed
+    s.poly((ox + 27.94, ry), led("R39", "D15", "D19", ox + 27.94, ry + 15.24, "10k 1%", "VIN_JACK"))
     s.poly(r23t, r22b, "U8.3")                                                 # UVLO
     s.poly(r24t, r23b, "U8.5")                                                   # OVP
     s.nc("U8.6", "U8.7")  # (pins 4 and 13 are no-connect pins of the symbol)
     # RTN (pin 8) and the PowerPad are the eFuse's reference, kept apart from GND: the reverse-polarity block
     # sits between RTN and GND inside the chip, and tying them disables it (TPS2660 datasheet 9.3.5.5)
     s.pwr("GND", "U8.9")
-    s.poly("U8.8", (None, ry + 33.02))                                          # pin 17 (PowerPad) stacked
-    s.netname("EFUSE_RTN", (ux - 2.54, ry + 33.02), 180)          # labels across, not down past the frame
     # control pins on the right: each wire runs to its part, the lowest pin to the nearest column
     c43t, c43b = v("C", "C43", ux + 20.32, ry + 25.4, "22n 50V X7R", C0603)       # dVdT
     r25t, r25b = v("R", "R25", ux + 33.02, ry + 22.86, "6.8k 1%", R0603)          # ILIM: trips at 1.74 A (1.58-1.89 A)
     r27t, r27b = v("R", "R27", ux + 45.72, ry + 5.08, "100k 1%", R0603)           # FLT pull-up to the input
     r26t, r26b = v("R", "R26", ux + 58.42, ry + 15.24, "15k 1%", R0603)           # IMON
-    s.poly(c43b, (None, ry + 38.1))                 # support parts to RTN (datasheet 9.3.5.5)
-    s.netname("EFUSE_RTN", (ux + 20.32, ry + 38.1), 180)
-    s.poly(r25b, (None, ry + 35.56))                # label below R9525's value text
-    s.netname("EFUSE_RTN", (ux + 33.02, ry + 35.56))
-    s.lbl("EFUSE_RTN", r26b)
+    # EFUSE_RTN: one wired rail under the eFuse joins its RTN pin (8, PowerPad 17 stacked) and every part that must
+    # return to it (UVLO/OVP divider, dVdT, ILIM, IMON; datasheet 9.3.5.5), so the eFuse's own reference reads as
+    # one net, apart from GND. It runs below C9543's value text, inside the box frame.
+    yr = ry + 40.64
+    s.poly(r61b, (None, yr), (ux + 58.42, yr), r26b)
+    for pin in ("U8.8", c43b, r25b):
+        s.poly(pin, (None, yr))
+    s.netname("EFUSE_RTN", (ux + 38.1, yr))
     s.poly("U8.12", c43t)
     s.poly("U8.11", r25t)
     s.poly("U8.14", tp("TP15", ux + 27.94, ry + 12.7, "FLT"), r27b)
-    s.netname("VIN_JACK", r27t)
+    # FLT pull-up to the eFuse's input: wired over the chip to the VIN_JACK line, crossing the OUT line (no dot)
+    s.poly((ux - 17.78, ry), (None, ry - 5.08), (ux + 45.72, ry - 5.08), r27t)
     s.poly("U8.10", r26t, tp("TP14", ux + 66.04, ry + 15.24, "IMON"))
     f1, f2 = h("F", "F1", ux + 73.66, ry, "SMD1812P200TF16", "Fuse:Fuse_1812_4532Metric")
     s.field_ov.append("F1=2.79,-2.54,8.13,-5.08")                                # both above, clear of D9514
@@ -1203,7 +1203,7 @@ def power():
     s.sym("GND", r3b)
     s.sym("VIN", (ox + 5.08, ry))
     s.poly((ox + 5.08, ry), "C3.1", "C4.1", r2t, "U1.3")
-    s.poly(r2b, (ox + 40.64, None), (None, ry + 5.08), "U1.5")                  # EN
+    s.poly((ox + 33.02, ry + 10.16), (ox + 40.64, None), (None, ry + 5.08), "U1.5")  # EN, below R9502's value text
     s.netname("EN_5V", (ox + 40.64, ry + 5.08))
     s.sym("GND", "U1.1")
     s.field_ov.append("C5=5.08,-3.81,5.08,-1.27")                               # right of the snubber wire
@@ -1335,6 +1335,7 @@ def power():
     r12t, r12b = v("R", "R12", ox + 101.6, cy, "15k 1%", R0603)                # so their names clear it
     c10t, c10b = v("C", "C10", ox + 109.22, cy - 10.16, "47p 50V C0G DNP", C0603)
     s.dnp.append("C10")
+    s.field_ov.append("C10=3.81,-1.27,3.81,1.27")               # across, right of the part: the long value stays short
     s.poly(r11t, (None, cy - 12.7), (ox + 104.14, None))
     s.poly((ox + 104.14, cy - 12.7), (ox + 109.22, None), c10t)
     s.sym("GND", (ox + 104.14, cy - 12.7))
@@ -1484,6 +1485,7 @@ def power():
     r16t, r16b = v("R", "R16", cx - 25.4, cy + 2.54, "51k 1%", R0603)
     r36t, r36b = v("R", "R36", cx - 15.24, cy + 2.54, "100k 1%", R0603)         # SHDN divider: 3.4 V
     l4a, l4b = h("L", "L4", cx, ry, "10u Isat>=2A", L6045)
+    s.field_ov.append("L4=3.81,-3.3,1.79,3.3")                  # value ends left of the wire down to SW (right-anchored)
     s.sym("VIN", (ox + 5.08, ry))
     s.poly((ox + 5.08, ry), "C31.1", "C50.1", (cx - 12.7, ry), l4a)
     s.lbl("5V_REG", r16b)                                                        # +5V before JP9501
@@ -1513,7 +1515,8 @@ def power():
            "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
     s.poly(d8k, r17t, c32t, "C33.1", "C34.1", r35a)
     s.poly(r35b, "J2.1")
-    s.poly("U5.3", (cx + 22.86, None), (None, cy + 5.08), r17b, c32b)          # FB
+    s.poly("U5.3", (cx + 22.86, None), (None, cy + 5.08), r17b)                 # FB
+    s.poly(c32b, (None, cy + 8.89), (cx + 27.94, None))       # C32 joins FB below R17's value text
     s.netname("FB_VDRV", (cx + 22.86, cy + 5.08), 180)
     s.netname("VDRV_REG", "C33.1")
     caps_to_gnd(("CP", "C35", cx + 86.36, cy + 10.16, "47u 50V", "Capacitor_SMD:CP_Elec_6.3x7.7"))
@@ -1524,15 +1527,18 @@ def power():
     # Over-voltage clamp (schematic review, 2026-12-05). The LM2731 has no over-voltage protection: if R17 or its
     # joint opens, FB falls to GND, the boost runs at full duty and VDRV climbs toward the 22 V switch rating, past
     # the UCC27524s' 20 V. D30 + R43 from VDRV_REG to FB then hold VDRV at about Vz + 1.23 V (16-18 V, PSpice
-    # vd_fbopen). In normal running D30 sees 14.2 V, below its 15.3 V minimum: microamps at most. Joined by labels.
+    # vd_fbopen). In normal running D30 sees 14.2 V, below its 15.3 V minimum: microamps at most. Wired, not
+    # labelled: R43 to the FB node's corner, D30's cathode up between C33 and C34 to the VDRV_REG line.
     r43a, r43b = h("R", "R43", cx + 35.56, cy + 22.86, "1k 1%", R0603)
     dza, dzk = h("DZ", "D30", cx + 50.8, cy + 22.86, "BZT52C16", "Diode_SMD:D_SOD-123")
     s.field_ov.append("D30=0,-4.32,0,4.32")                                      # text clear of the body
     s.poly(r43b, dza)
-    s.lbl("FB_VDRV", r43a)
-    s.lbl("VDRV_REG", dzk)
-    # VDRV_REG indicator: J9502 pin 1 stays live with the shunt off, and this shows it
-    s.lbl("VDRV_REG", led("R44", "D31", "D32", cx + 121.92, cy - 15.24, "10k 1%", "VDRV_REG"))
+    s.poly(r43a, (cx + 22.86, None), (None, cy + 5.08))
+    s.poly(dzk, (cx + 59.69, None), (None, cy - 2.54))
+    # VDRV_REG indicator: J9502 pin 1 stays live with the shunt off, and this shows it. Wired from the VDRV_REG
+    # line before R35, over the shunt header.
+    r44 = led("R44", "D31", "D32", cx + 121.92, cy - 15.24, "10k 1%", "VDRV_REG")
+    s.poly((cx + 69.85, cy - 2.54), (None, cy - 20.32), (cx + 121.92, None), r44)
 
     # ---- F. +3V3 -----------------------------------------------------------------------------------
     ox, oy = box("F", "3. +3V3: TLV75733P linear regulator (LDO) U9506, +5V -> 3.3 V",

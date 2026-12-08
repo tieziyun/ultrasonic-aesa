@@ -47,50 +47,50 @@ One plot per run, against time: the rail voltages (solid, left axis) and the cur
 | TX burst 0↔0.24 A, 11.4 V, worst parts: recovery overshoot / first dip | 0.52 |  | — | — | about the settled value; the first dip is the output capacitors carrying the step before the loop responds, so this ratio mostly reflects that, not the damping |
 | TX burst 0↔0.24 A, 11.4 V, worst parts: ringing decay (each swing / the one before) | 0 |  | ≤ 0.35 | yes | ≤ 0.35: damping ratio above about 0.32, phase margin above about 35° |
 | TX burst 0↔0.24 A, 11.4 V, worst parts: value before the step | 15.4 | V | 14.9 … 15.9 | yes | ±3 % |
-| VDRV short: L9504 peak | 14.5 | A | — | — | a boost's inductor and diode join its input to its output, so a hard short discharges the input capacitors through them; above Isat the inductance only drops (about 30 %), which does not damage it |
-| VDRV short: L9504 heating, RMS over the eFuse's retry period | 0.23 | A | ≤ 2.45 | yes | one pulse (I²t 0.029 A²s) every 540 ms, the eFuse's retry delay, against the inductor's rated current (2.45 A) |
+| VDRV short: L9504 peak | 14.6 | A | — | — | a boost's inductor and diode join its input to its output, so a hard short discharges the input capacitors through them; above Isat the inductance only drops (about 30 %), which does not damage it |
+| VDRV short: L9504 heating, RMS over the eFuse's retry period | 0.239 | A | ≤ 2.45 | yes | one pulse (I²t 0.031 A²s) every 540 ms, the eFuse's retry delay, against the inductor's rated current (2.45 A) |
 | VDRV short: R9535 peak current | 30.6 | A | — | — | L9504's current plus the boost output capacitors (C9533, C9534) emptying into the short |
 | VDRV short: R9535 peak power | 440 | W | — | — | for microseconds |
-| VDRV short: R9535 energy | 15.7 | mJ | — | — | per pulse: metal-alloy 2512 (its element heats by a few kelvin) |
-| VDRV short: R9535 average power while the short lasts | 29.1 | mW | ≤ 1.5e+03 | yes | one pulse per eFuse retry (540 ms): against half its 3 W rating |
-| VDRV short: SS14 (D9508) peak (= L9504) | 14.5 | A | ≤ 25 | yes | below the surge rating even though the pulse is far shorter than its 8.3 ms |
-| VDRV short: SS14 (D9508) I²t | 0.0286 | A²s | ≤ 1.3 | yes | half the surge rating's I²t |
+| VDRV short: R9535 energy | 16.4 | mJ | — | — | per pulse: metal-alloy 2512 (its element heats by a few kelvin) |
+| VDRV short: R9535 average power while the short lasts | 30.4 | mW | ≤ 1.5e+03 | yes | one pulse per eFuse retry (540 ms): against half its 3 W rating |
+| VDRV short: SS14 (D9508) peak (= L9504) | 14.6 | A | ≤ 25 | yes | below the surge rating even though the pulse is far shorter than its 8.3 ms |
+| VDRV short: SS14 (D9508) I²t | 0.0308 | A²s | ≤ 1.3 | yes | half the surge rating's I²t |
 | VDRV short: VIN before the short | 11.6 | V | ≥ 11.5 | yes | the short must hit the running rail (worst case) |
-| VDRV short: VIN at the end (eFuse off) | 0.135 | V | ≤ 1 | yes |  |
-| VDRV short: VIN lowest | 0.111 | V | ≥ -0.3 | yes | the VIN capacitors empty into the short through L9504, D9508 and R9535; without R9535 the discharge is under-damped and drives VIN to −1.1 V. TPS54302 / LM2731 VIN −0.3 V minimum |
+| VDRV short: VIN at the end (eFuse off) | 0.132 | V | ≤ 1 | yes |  |
+| VDRV short: VIN lowest | 0.108 | V | ≥ -0.3 | yes | the VIN capacitors empty into the short through L9504, D9508 and R9535; without R9535 the discharge is under-damped and drives VIN to −1.1 V. TPS54302 / LM2731 VIN −0.3 V minimum |
 | VDRV short: time VIN spends below −0.3 V | 0 | µs | — | — |  |
-| VDRV short: eFuse in current limit (OUT below 10 V, L9504 above 1 A) | 4.43 | ms | — | — | the TPS26600 holds its current limit until its fault timer or thermal shutdown cuts it |
-| VDRV short: eFuse energy while limiting | 86.5 | mJ | — | — | (12 V − OUT) × (L9504 + the 12 Ω rest-of-board load): one event, then it stays off |
-| VDRV short: eFuse OUT lowest | 0.111 | V | ≥ -0.3 | yes | TPS26600 OUT to RTN −0.3 V minimum (RTN sits near GND while the eFuse is on) |
+| VDRV short: eFuse in current limit (OUT below 10 V, L9504 above 1 A) | 4.45 | ms | — | — | the TPS26600 holds its current limit until its fault timer or thermal shutdown cuts it |
+| VDRV short: eFuse energy while limiting | 93.3 | mJ | — | — | (12 V − OUT) × (L9504 + the 12 Ω rest-of-board load): one event, then it stays off |
+| VDRV short: eFuse OUT lowest | 0.108 | V | ≥ -0.3 | yes | TPS26600 OUT to RTN −0.3 V minimum (RTN sits near GND while the eFuse is on) |
 | Burst trains: VIN before the trains | 11.7 | V | ≥ 11.5 | yes | the trains must run on the 12 V rail |
 | Burst train 1 kHz: VDRV lowest (dip) | 1.43 | % | ≤ 5 | yes |  |
 | Burst train 1 kHz: VDRV highest | 15.4 | V | ≤ 18 | yes | UCC27524 VDD 18 V recommended |
 | Burst train 1 kHz: VDRV swing, last burst / largest of first three | 1 |  | ≤ 1.25 | yes | above 1 the ringing grows from burst to burst: a resonance is being excited |
 | Burst train 1 kHz: VIN swing, last burst / largest of first three | 1 |  | ≤ 1.25 | yes | the 12 V input filter (L9505 with the VIN capacitors) resonates near 11 kHz |
 | Burst train 1 kHz: VIN lowest | 11.6 | V | ≥ 11 | yes | far above the eFuse's 8.6 V cut-off and the buck's 7.4 V enable |
-| Burst train 1 kHz: adapter current peak | 1.31 | A | ≤ 1.6 | yes | the eFuse limits at 1.6 A and would trip |
-| Burst train 1 kHz: L9504 peak | 0.452 | A | ≤ 3.2 | yes | its minimum saturation current |
-| Burst train 5 kHz: VDRV lowest (dip) | 1.36 | % | ≤ 5 | yes |  |
+| Burst train 1 kHz: adapter current peak | 1.3 | A | ≤ 1.58 | yes | the eFuse's lowest circuit-breaker threshold (R9525 6.8 k: 1.58 A, typical 1.74 A) |
+| Burst train 1 kHz: L9504 peak | 0.456 | A | ≤ 3.2 | yes | its minimum saturation current |
+| Burst train 5 kHz: VDRV lowest (dip) | 1.43 | % | ≤ 5 | yes |  |
 | Burst train 5 kHz: VDRV highest | 15.4 | V | ≤ 18 | yes | UCC27524 VDD 18 V recommended |
-| Burst train 5 kHz: VDRV swing, last burst / largest of first three | 0.818 |  | ≤ 1.25 | yes | above 1 the ringing grows from burst to burst: a resonance is being excited |
-| Burst train 5 kHz: VIN swing, last burst / largest of first three | 0.714 |  | ≤ 1.25 | yes | the 12 V input filter (L9505 with the VIN capacitors) resonates near 11 kHz |
+| Burst train 5 kHz: VDRV swing, last burst / largest of first three | 0.783 |  | ≤ 1.25 | yes | above 1 the ringing grows from burst to burst: a resonance is being excited |
+| Burst train 5 kHz: VIN swing, last burst / largest of first three | 0.833 |  | ≤ 1.25 | yes | the 12 V input filter (L9505 with the VIN capacitors) resonates near 11 kHz |
 | Burst train 5 kHz: VIN lowest | 11.6 | V | ≥ 11 | yes | far above the eFuse's 8.6 V cut-off and the buck's 7.4 V enable |
-| Burst train 5 kHz: adapter current peak | 1.22 | A | ≤ 1.6 | yes | the eFuse limits at 1.6 A and would trip |
-| Burst train 5 kHz: L9504 peak | 0.428 | A | ≤ 3.2 | yes | its minimum saturation current |
-| Burst train 11 kHz: VDRV lowest (dip) | 1.1 | % | ≤ 5 | yes |  |
+| Burst train 5 kHz: adapter current peak | 1.22 | A | ≤ 1.58 | yes | the eFuse's lowest circuit-breaker threshold (R9525 6.8 k: 1.58 A, typical 1.74 A) |
+| Burst train 5 kHz: L9504 peak | 0.418 | A | ≤ 3.2 | yes | its minimum saturation current |
+| Burst train 11 kHz: VDRV lowest (dip) | 1.17 | % | ≤ 5 | yes |  |
 | Burst train 11 kHz: VDRV highest | 15.4 | V | ≤ 18 | yes | UCC27524 VDD 18 V recommended |
-| Burst train 11 kHz: VDRV swing, last burst / largest of first three | 0.941 |  | ≤ 1.25 | yes | above 1 the ringing grows from burst to burst: a resonance is being excited |
+| Burst train 11 kHz: VDRV swing, last burst / largest of first three | 0.889 |  | ≤ 1.25 | yes | above 1 the ringing grows from burst to burst: a resonance is being excited |
 | Burst train 11 kHz: VIN swing, last burst / largest of first three | 1 |  | ≤ 1.25 | yes | the 12 V input filter (L9505 with the VIN capacitors) resonates near 11 kHz |
 | Burst train 11 kHz: VIN lowest | 11.6 | V | ≥ 11 | yes | far above the eFuse's 8.6 V cut-off and the buck's 7.4 V enable |
-| Burst train 11 kHz: adapter current peak | 1.19 | A | ≤ 1.6 | yes | the eFuse limits at 1.6 A and would trip |
-| Burst train 11 kHz: L9504 peak | 0.39 | A | ≤ 3.2 | yes | its minimum saturation current |
+| Burst train 11 kHz: adapter current peak | 1.19 | A | ≤ 1.58 | yes | the eFuse's lowest circuit-breaker threshold (R9525 6.8 k: 1.58 A, typical 1.74 A) |
+| Burst train 11 kHz: L9504 peak | 0.399 | A | ≤ 3.2 | yes | its minimum saturation current |
 | Burst train 20 kHz: VDRV lowest (dip) | 1.04 | % | ≤ 5 | yes |  |
 | Burst train 20 kHz: VDRV highest | 15.4 | V | ≤ 18 | yes | UCC27524 VDD 18 V recommended |
 | Burst train 20 kHz: VDRV swing, last burst / largest of first three | 0.933 |  | ≤ 1.25 | yes | above 1 the ringing grows from burst to burst: a resonance is being excited |
 | Burst train 20 kHz: VIN swing, last burst / largest of first three | 1 |  | ≤ 1.25 | yes | the 12 V input filter (L9505 with the VIN capacitors) resonates near 11 kHz |
 | Burst train 20 kHz: VIN lowest | 11.7 | V | ≥ 11 | yes | far above the eFuse's 8.6 V cut-off and the buck's 7.4 V enable |
-| Burst train 20 kHz: adapter current peak | 1.17 | A | ≤ 1.6 | yes | the eFuse limits at 1.6 A and would trip |
-| Burst train 20 kHz: L9504 peak | 0.374 | A | ≤ 3.2 | yes | its minimum saturation current |
+| Burst train 20 kHz: adapter current peak | 1.18 | A | ≤ 1.58 | yes | the eFuse's lowest circuit-breaker threshold (R9525 6.8 k: 1.58 A, typical 1.74 A) |
+| Burst train 20 kHz: L9504 peak | 0.372 | A | ≤ 3.2 | yes | its minimum saturation current |
 
 ## Proof: the simulated circuit is the schematic
 
@@ -103,8 +103,8 @@ Each netlist below is written by `sim/pspnet.py` straight from KiCad's own netli
 | vd_fbopen_hi | 23 | 0 | lm2731x_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DZ16** | 19.2 min | `sim/psp/vd_fbopen_hi.cir` |
 | vd_step | 23 | 0 | lm2731x_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DZ16** | 18.2 min | `sim/psp/vd_step.cir` |
 | vd_step_wc | 23 | 0 | lm2731x_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DZ16** | 5.3 min | `sim/psp/vd_step_wc.cir` |
-| vd_short | 45 | 0 | lm2731x_trans, tps26600_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DSS14, DZ16** | 102.6 min | `sim/psp/vd_short.cir` |
-| vd_train | 45 | 0 | lm2731x_trans, tps26600_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DSS14, DZ16** | 241.1 min | `sim/psp/vd_train.cir` |
+| vd_short | 46 | 0 | lm2731x_trans, tps26600_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DSS14, DZ16** | 81.2 min | `sim/psp/vd_short.cir` |
+| vd_train | 46 | 0 | lm2731x_trans, tps26600_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DSS14, DZ16** | 97.5 min | `sim/psp/vd_train.cir` |
 
 Left out of the simulation:
 
@@ -140,9 +140,9 @@ Each run is a plain netlist: in PSpice for TI choose File → Open, pick `sim\ps
 - Every power IC is TI's own transient model, loaded unedited from PSpice for TI's signed library (`C:\cds_spb_home\cdssetup\pspTILibDir`); PSpice for TI's run report confirms each one (table below).
 - Resistors, capacitors and inductors are ideal with their schematic values, except: the aluminium electrolytics carry their datasheet ESR (0.34 Ω, VZH101M1HTR-0810); the worst-case corner runs scale the ceramics of 1 µF and up to 60 % (tolerance and DC-bias loss) and the inductors to 80 %. No inductor saturation is modelled: in normal running and overload the peak currents are checked against the guaranteed saturation ratings instead; in output shorts the inductors go past them (see the plan, section 6).
 - SS14 Schottky: onsemi MBRS140 parameters (1 A / 40 V class). SS54 Schottky (the rail clamps D9506, D9512, D9513): fitted to the MDD datasheet, 0.17 V at 0.1 A and 0.30 V at 1 A typical, 0.55 V at 5 A maximum. LEDs: KT-0603G green (2.55 V at 1 mA) and KT-0603R red (1.75 V at 1 mA); BZT52C16 Zener 16 V at 5 mA, soft knee. All as inline .MODEL lines, which PSpice for TI accepts (isAllowed in its run report).
-- Bridged solder jumpers and the fitted J9502 shunt are 1 mΩ, the polyfuse 0.1 Ω (no trip), the ferrite its 0.45 Ω DC resistance.
+- Solder jumpers (simulated soldered closed) and the fitted J9502 shunt are 1 mΩ, the polyfuse 0.1 Ω (no trip), the ferrite its 0.45 Ω DC resistance.
 - Loads are the power budget's worst case (docs/power_budget.md) as resistors; load steps are current sources with a 1 A/µs edge; the adapter is an ideal source behind a 1 µH, 50 mΩ cable (about 1.5 m).
 - Runs that start in steady state set initial voltages (.IC) on the rails and feedback nodes and use the TPS54302 model's own STEADY_STATE option; PSpice solves the rest of the operating point from them.
 - Thermal behaviour (junction temperatures) is not simulated here: see docs/power_budget.md.
 
-Run 2026-12-06 18:03 with PSpice for TI by `sim/run.py pwr_vdrv`. Testbench: `sim/psp_benches.py`, `sim/pspnet.py`, `sim/psp_checks.py`, `sim/psp_queue.py`.
+Run 2026-12-07 23:51 with PSpice for TI by `sim/run.py pwr_vdrv`. Testbench: `sim/psp_benches.py`, `sim/pspnet.py`, `sim/psp_checks.py`, `sim/psp_queue.py`.

@@ -2,10 +2,10 @@
  "name": "main_tx",
  "ok": true,
  "error": "",
- "seconds": 18449.6,
- "digest": "6203d5e4dd766d5a26586b4c570448e3955b1f88e72f79538d6a91d6f29b8d6e",
+ "seconds": 20433.8,
+ "digest": "8a7fbbfc7991f012698623b1781e3d324dce996ace3b72ee82b183e0019bf583",
  "proof": {
-  "parts": 61,
+  "parts": 76,
   "left_out": [
    [
     "power",
@@ -297,6 +297,15 @@
     ],
     "22u"
    ],
+   "C9559": [
+    "power",
+    "C",
+    [
+     "VIN_PROT",
+     "0"
+    ],
+    "100n"
+   ],
    "D9502": [
     "power",
     "D",
@@ -359,6 +368,96 @@
      "VIN_PROT"
     ],
     "DSS14"
+   ],
+   "D9515": [
+    "power",
+    "D",
+    [
+     "Net__D9515_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9519": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9515_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9520": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9502_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9521": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9503_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9526": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9509_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9527": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9510_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9528": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9511_A_"
+    ],
+    "DLEDR"
+   ],
+   "D9530": [
+    "power",
+    "D",
+    [
+     "Net__D9530_A_",
+     "VDRV_REG"
+    ],
+    "DZ16"
+   ],
+   "D9531": [
+    "power",
+    "D",
+    [
+     "Net__D9531_A_",
+     "0"
+    ],
+    "DLEDG"
+   ],
+   "D9532": [
+    "power",
+    "D",
+    [
+     "0",
+     "Net__D9531_A_"
+    ],
+    "DLEDR"
    ],
    "F9501": [
     "power",
@@ -484,7 +583,7 @@
      "P5V",
      "Net__D9503_A_"
     ],
-    "2.2k"
+    "4.7k"
    ],
    "R9516": [
     "power",
@@ -520,7 +619,7 @@
      "VDRV",
      "Net__D9509_A_"
     ],
-    "15k"
+    "10k"
    ],
    "R9520": [
     "power",
@@ -529,7 +628,7 @@
      "P3V3",
      "Net__D9510_A_"
     ],
-    "1k"
+    "2k"
    ],
    "R9521": [
     "power",
@@ -538,7 +637,7 @@
      "3V3_MIC",
      "Net__D9511_A_"
     ],
-    "1k"
+    "2k"
    ],
    "R9522": [
     "power",
@@ -563,7 +662,7 @@
     "R",
     [
      "Net__U9508_OVP_",
-     "EFUSE_RTN"
+     "Net__R9524_Pad2_"
     ],
     "10k"
    ],
@@ -574,7 +673,7 @@
      "Net__U9508_ILIM_",
      "EFUSE_RTN"
     ],
-    "7.5k"
+    "6.8k"
    ],
    "R9526": [
     "power",
@@ -611,6 +710,42 @@
      "0"
     ],
     "100k"
+   ],
+   "R9539": [
+    "power",
+    "R",
+    [
+     "VIN_JACK",
+     "Net__D9515_A_"
+    ],
+    "10k"
+   ],
+   "R9543": [
+    "power",
+    "R",
+    [
+     "FB_VDRV",
+     "Net__D9530_A_"
+    ],
+    "1k"
+   ],
+   "R9544": [
+    "power",
+    "R",
+    [
+     "VDRV_REG",
+     "Net__D9531_A_"
+    ],
+    "10k"
+   ],
+   "R9561": [
+    "power",
+    "R",
+    [
+     "Net__R9524_Pad2_",
+     "EFUSE_RTN"
+    ],
+    "510"
    ],
    "U9501": [
     "power",
@@ -683,7 +818,19 @@
    false
   ],
   [
+   "DLEDR",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
    "DSS14",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DZ16",
    "(in the netlist)",
    false,
    false
@@ -1073,5 +1220,5 @@
    true
   ]
  ],
- "points": 4045079
+ "points": 4554213
 }

@@ -20,6 +20,9 @@ sim/models/dl/
 kicad/.history/
 *.kicad_sch.bak
 sim/tx_burst_q*.cir
+sim/tx_freq_*_q*.cir
+sim/tx_code_*_q*.cir
+sim/rx_code_*_q*.cir
 sim/rx_mc.cir
 sim/gen/
 
