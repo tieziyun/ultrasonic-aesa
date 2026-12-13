@@ -60,7 +60,7 @@ PICKS = {
                                 "when unpowered; the A version tolerates targets with weaker pull-downs"),
     "TMP1075DGKR": ("C2864807", "TI I2C temperature sensor, +-1 C, open-drain alert, VSSOP-8 (0.65 mm pitch: easier to "
                                "hand-solder and probe than the TMP102's SOT-563): 4 per board"),
-    "TPS26600PWPR": ("C544399", "TI 60 V eFuse: reverse polarity, over-voltage cut-off, 1.6 A limit, retries every 0.54 s after an overload"),
+    "TPS26600PWPR": ("C544399", "TI 60 V eFuse: reverse polarity, over-voltage cut-off, 1.74 A circuit breaker, retries every 0.54 s after an overload"),
     "SS14": ("C2480", "40 V 1 A Schottky, JLCPCB Basic"),
     "SS54": ("C22452", "MDD SS54, 40 V 5 A Schottky in the same SMA package, JLCPCB Basic: the rail clamps D9506, "
                        "D9512, D9513, where its lower forward voltage (about 0.15 V at 0.1 A) keeps a dead rail "

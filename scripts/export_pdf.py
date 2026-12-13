@@ -1,12 +1,12 @@
 """Export the schematic as ONE PDF with working links: docs/schematics/aesa_schematic.pdf.
 
-KiCad prints every sheet instance (115 pages: 64 identical channel pages, 16 tx_group pages, ...).
+KiCad prints every sheet instance (143 pages: 64 identical channel pages, 16 tx_group pages, ...).
 This keeps one page per sheet file (the first instance) and fixes it up:
   * every clickable block (sheet symbol) opens the page of its sheet; KiCad's own links point
     at instance pages that are not in this file, so each one is remapped to the sheet's page
   * an "up" link in the top margin returns to the parent sheet
   * bookmarks: one per sheet, nested as in the hierarchy, with the sheet title
-  * the page ids in the title blocks are renumbered "n/14"
+  * the page ids in the title blocks are renumbered "n/22"
   * part pop-ups, as in an Altium smart PDF: hovering over a part shows its reference, value, description, maker's
     part number, LCSC number, footprint and datasheet; clicking it opens the datasheet. Built from the property
     pop-ups KiCad writes (a JavaScript menu that only Acrobat runs) as plain button tooltips (/TU), which Acrobat,
@@ -14,7 +14,7 @@ This keeps one page per sheet file (the first instance) and fixes it up:
 
 gen_top.py runs this at the end, so the PDF follows every schematic change. By hand:
   C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\export_pdf.py
-The 115-page KiCad export stays in build/aesa_schematic_full.pdf (not committed).
+The 143-page KiCad export stays in build/aesa_schematic_full.pdf (not committed).
 """
 
 import json
@@ -183,7 +183,7 @@ def main():
                 dst.insert_link({"kind": fitz.LINK_GOTO, "from": ln["from"], "page": new_page[target]})
             elif ln["kind"] == fitz.LINK_URI:
                 dst.insert_link({"kind": fitz.LINK_URI, "from": ln["from"], "uri": ln["uri"]})
-        # page id in the title block: "Id: 10/115" -> "Id: 5/14"
+        # page id in the title block: "Id: 10/143" -> "Id: 5/22"
         old_id = field(src.get_text(), "Id")
         for r in dst.search_for(f"Id: {old_id}"):
             dst.add_redact_annot(r, fill=False)  # no box: the page is not white

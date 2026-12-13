@@ -1168,7 +1168,7 @@ def power():
     r22t, r22b = v("R", "R22", ux - 25.4, ry, "100k 1%", R0603)                   # UVLO/OVP divider, pins in line
     r23t, r23b = v("R", "R23", ux - 25.4, ry + 7.62, "5.6k 1%", R0603)            # with UVLO and OVP
     r24t, r24b = v("R", "R24", ux - 25.4, ry + 15.24, "10k 1%", R0603)
-    # R61 in series makes 10.51k from two Basic parts (10.5k is an extended part): over-voltage cut-off 12.9-13.6 V,
+    # R61 in series makes 10.51k from two Basic parts (10.5k is an extended part): over-voltage cut-off 12.7-13.8 V with 1 % parts,
     # under the LM2731's 14 V input maximum and above a 12 V adapter's 12.6 V
     r61t, r61b = v("R", "R61", ux - 25.4, ry + 22.86, "510 1%", R0603)          # top pin on R24's bottom pin
     s.poly("J1.1", flag(ox + 22.86, ry), tp("TP13", ox + 30.48, ry, "VIN_JACK"), c44t, c60t, r22t, "U8.1")

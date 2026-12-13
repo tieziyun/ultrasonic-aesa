@@ -16,7 +16,7 @@ Research for routing the AESA panel (2026-10-24): which kinds of track the board
 | I²C, enables, shutdown | 13 | 6–18 | 109–592 | 100 kHz or static | header → many |
 | TX drive (`DRVn`, element side `XD`) | 64 (+64) | 2 | 46–156 | 40 kHz, 0–15 V, 0.3 A peaks, about 7 ns edges | gate driver → 47 Ω → element |
 | RX analog (`RXn`) | 64 | 3 | 29–198 | 40 kHz, up to ±4.2 V, 100 Ω source | amplifier → test pad → ADC divider |
-| HighCurrent (VIN, +5V and their switch nodes) | 6 | — | VIN about 280 trunk, +5V about 680 tree | DC up to 1.6 A, SW_5V 3 A peak | jack → buck; buck → LDOs and logic |
+| HighCurrent (VIN, +5V and their switch nodes) | 6 | — | VIN about 280 trunk, +5V about 680 tree | DC up to 1.4 A (worst-case load; the eFuse's breaker opens at 1.58–1.89 A), SW_5V 3 A peak | jack → buck; buck → LDOs and logic |
 | Power rails (±6V5, ±5VA, +3V3A, +3V3, VDRV, 3V3_MIC) | 8 | up to 130 | ±5VA about 1,450 tree each | DC; VDRV 18 A instantaneous if all 64 elements switch at once (from local caps) | regulator → loads |
 | Everything else (local, inside blocks) | about 950 | 2–3 | mostly < 10 | | |
 

@@ -4,11 +4,11 @@ A 40 kHz in-air phased array, an acoustic "AESA". It has 64 transducers in an 8 
 
 Uses: 3-D sonar imaging, gesture and hand tracking, Doppler motion sensing, and continuous-wave split mode, where some elements transmit while the rest listen.
 
-**Status (2026-12-05):** the schematic is complete: ERC 0 violations, 18 of 19 design checks pass (the 19th is three 3D models, a board item). Every simulation passes: 13 LTspice runs (receiver, transmitter, clocks, board-to-board link) and 45 PSpice-for-TI runs of the power supply with TI's own models. The board is placed and being routed block by block. Requirements, decisions and parts: [DESIGN_BRIEF.md](DESIGN_BRIEF.md). Rules for the FPGA design: [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md).
+**Status (2026-12-13):** the schematic is complete: ERC 0 violations, 19 of 19 design checks pass, every part has a datasheet, a 3D model and an LCSC number, except the 64 transducers, which are bought elsewhere and hand-soldered (about $357 of parts per board). Every simulation passes: 20 of the receiver, transmitter, array, microphone supply, clocks and board-to-board link, and 47 PSpice-for-TI runs of the power supply with TI's own models. Every part is placed on the board; routing is under way block by block. Requirements, decisions and parts: [DESIGN_BRIEF.md](DESIGN_BRIEF.md). Rules for the FPGA design: [docs/fpga_developer_notes.md](docs/fpga_developer_notes.md).
 
 ## Read the schematic
 
-**[docs/schematics/aesa_schematic.pdf](docs/schematics/aesa_schematic.pdf)**: the whole schematic in one PDF, one A3 page per sheet, regenerated on every schematic change. Page 1 is a block diagram of how the signal flows; click a block to open its sheet, and "<< up to" at the top of each page to go back. The bookmarks follow the hierarchy.
+**[docs/schematics/aesa_schematic.pdf](docs/schematics/aesa_schematic.pdf)**: the whole schematic in one PDF, one A3 page per sheet, regenerated on every schematic change. Page 1 is a block diagram of how the signal flows; click a block to open its sheet, and "<< up to" at the top of each page to go back. The bookmarks follow the hierarchy. Hover over a part to see its value, maker's part number, LCSC number, footprint and datasheet; click it to open the datasheet (Acrobat, Edge, Firefox and most viewers).
 
 | Page | Sheet | What it is |
 |---|---|---|
@@ -97,6 +97,6 @@ BOM (needs internet: it queries JLCPCB for parts, stock and prices, and takes a 
 
 ## Next
 
-1. Before routing: the open items in [DESIGN_BRIEF.md](DESIGN_BRIEF.md) section 11 (waveguide mounting, switcher copper, header key check).
-2. Board: bring the new parts in (`place.py --keep`: board-to-board buffers, rail indicators, VDRV clamp, mic bus headers), route the power sections, then the connections between blocks (block-by-block workflow in CLAUDE.md), then fabrication outputs for JLCPCB.
-3. Waveguide design ([docs/waveguide.md](docs/waveguide.md)) and the FPGA design ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md)).
+1. Board routing, in the order of [DESIGN_BRIEF.md](DESIGN_BRIEF.md) section 11: copper for the two SOT-23 switchers, the new power parts and the LDO sections 7–8, then the buffer strip and the parts added 2026-12-08/09 (test pads, jack TVS and damping capacitor, air-sensor ESD clamp); then the connections between blocks (block-by-block workflow in CLAUDE.md) and fabrication outputs for JLCPCB.
+2. After routing: re-run the board-to-board simulations with the real trace lengths.
+3. Waveguide ([docs/waveguide.md](docs/waveguide.md)), the FPGA design ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md)) and the calibration set-up; first power-up follows [docs/power_supply_design_simulation_plan.md](docs/power_supply_design_simulation_plan.md) section 7.

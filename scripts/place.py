@@ -936,7 +936,7 @@ def netclasses():
     base.update(track_width=0.2, clearance=0.2)   # 0.2 keeps 0.6 mm vias 0.5 mm apart hole to hole (JLC)
     pro["net_settings"]["classes"] = [
         base,
-        cls("HighCurrent", 1.0, 0.25, 0.8, 0.4),  # up to 1.6 A (3 A peak on SW_5V): 1 mm keeps the rise and loss low
+        cls("HighCurrent", 1.0, 0.25, 0.8, 0.4),  # up to 1.4 A, eFuse breaker at 1.74 A (3 A peak on SW_5V): 1 mm keeps the rise and loss low
         cls("Power", 0.5, 0.2, 0.8, 0.4),       # rails and regulator nodes
         cls("Drive", 0.3, 0.2),                 # 15 V gate-driver outputs (lanes 0.2 mm; IPC-2221: 0.13 mm at 15 V)
         cls("Analog", 0.25, 0.2),               # receiver outputs to the ADCs (lanes 0.2 mm)

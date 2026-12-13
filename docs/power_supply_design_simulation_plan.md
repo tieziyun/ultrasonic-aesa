@@ -6,13 +6,13 @@ The question this document answers: **built exactly as drawn, will the power sup
 at every corner it can meet, without burning anything?** Simulation answers most of it. Design margins and a
 staged first power-up answer the rest, and section 6 says which covers what.
 
-## At a glance (2026-12-08)
+## At a glance (2026-12-13)
 
 **Legend:** ✅ passes every check · ⚠️ passes, with a margin under 10 % · ❌ fails a check · ⏳ queued or running
 
 | Section | Status | In one line |
 |---|---|---|
-| 1 12 V input, eFuse | ✅ | Hot plug, overload, 16 V and reversed adapter all end safely. A lasting overload: the eFuse switches off and **retries every 547 ms** (13 mA average, 0.07 W), the fault response chosen on 2026-12-04 (section 8) |
+| 1 12 V input, eFuse | ✅ | Hot plug, overload, 16 V and reversed adapter all end safely. A lasting overload: the eFuse switches off and **retries every 547 ms** (15 mA average, 0.08 W), the fault response chosen on 2026-12-04 (section 8). Re-run 2026-12-13 with D9533 and C9560 (23 checks): hot plug of a 12.6 V adapter leaves the jack at 12.6 V with no overshoot, VIN at 90 % in 3.05 ms |
 | 2 +5V buck | ✅ | Load steps at 11.4 V, 12.6 V and with worst parts pass: dips 3.01–3.07 % (limit 5 %; 5.16 % before C9557), no ringing. Short passes (L9501 peaks at 5.0 A, limit 6.8 A). Start-ups at full and no load: overshoot 0.45 % / 0.61 %, L9501 peaks 2.4 A |
 | 3, 5 +3V3, 3V3_MIC | ✅ | 9 checks |
 | 4 VDRV boost | ✅ | All 5 runs re-run with C9535 (47 µF, VDRV bulk) at a worst-case 1 Ω ESR (section 8), all pass. Start-up: no overshoot, settles at 15.26 V. Load steps: dip 1.56 % / 1.62 % with worst parts (limit 5 %). Short: the eFuse limits for 4.4 ms and switches off, VIN lowest +0.11 V, D9508 I²t 0.029 A²s (limit 1.3), L9504 heating 0.17 A RMS (rating 2.45 A). Burst trains at 1–20 kHz: dip ≤ 1.56 %, no growth from burst to burst |
@@ -20,18 +20,18 @@ staged first power-up answer the rest, and section 6 says which covers what.
 | 6 −6V5 inverter | ✅ | With the SS54 clamp, −6V5 rises only to +0.15 V at start-up (+0.28 V with the SS14; limit +0.3 V). All 5 runs pass, the short included (hiccup limit: 1.67 A RMS in L9503, rating 3.3 A) |
 | 7 ±5VA LDOs | ⚠️ | Passes with the SS54 clamps (28 checks). −5VA still reaches +0.273 V for 6 µs at power-down (limit +0.3 V): a 1 A spike when the −5VA LDO shuts off, where the SS54 helps little |
 | 8 +3V3A LDO | ✅ | 8 checks |
-| Power 1, whole sheet | ✅ | Both runs re-run with C9535 at 1 Ω ESR, both pass. **Plug-in: the board starts.** The eFuse raises VIN at its designed 5 V/ms and releases its fault flag at 4.4 ms; +5V settles at 5.09 V, VDRV at 15.27 V. With TX bursts: VDRV dips 1.43 % in both, +3V3 moves 1–2 mV, +5V moves 15 / 7 mV averaged over 100 µs (limit 60 mV). Its peak deviation, 110 / 60 mV (limit 120 mV), comes from skipped switching cycles of the buck's model, which also occur with TX off: accepted as a model artefact on 2026-12-08, +5V stays inside its 4.92–5.22 V band, checked on the board at power-up (sections 7 and 8) |
+| Power 1, whole sheet | ✅ | Re-run 2026-12-13 with the jack's TVS D9533 and damping capacitor C9560: all 20 checks pass. **Start-up: the board starts.** The eFuse raises VIN at its designed 5 V/ms and releases its fault flag at 4.17 ms; +5V settles at 5.09 V, VDRV at 15.3 V. The run starts the adapter at 11.8 V and raises it to 12.6 V, so TI's eFuse model starts with its over-voltage comparator released as the chip does (section 5, 2026-12-13). With TX bursts: VDRV dips 1.43 % in both, +3V3 moves 0–1 mV, +5V moves 13.2 / 1.5 mV averaged over 100 µs (limit 60 mV). Its peak deviation, 77 / 3 mV (limit 120 mV), comes from skipped switching cycles of the buck's model, which also occur with TX off: accepted as a model artefact on 2026-12-08, checked on the board at power-up (sections 7 and 8) |
 | Power 2, whole sheet | ✅ | First 2.5 ms (decided 2026-12-02): both converters, +5VA and +3V3A start together and every rail keeps its polarity: −6V5 at most +0.19 V before it goes negative (limit +0.3 V), −5VA at most +0.005 V, +5VA settled at 5.00 V, −6V5 at −2.72 V by the end. TI's −5VA LDO model cannot converge at its turn-on (2.517 ms), so that and the later settling are proven on their own benches (section 8) |
 
 - **All runs are done and pass: 211 checks in 10 reports** ([../sim/reports/](../sim/reports/README.md)), re-run
-  on 7–8 December after the eFuse changes (R9525 6.8 kΩ, C9559 100 nF). The +5V dips during TX bursts of Power 1
+  on 7–8 December after the eFuse changes (R9525 6.8 kΩ, C9559 100 nF) and on 9–13 December with D9533 and C9560. The +5V dips during TX bursts of Power 1
   (skipped switching cycles of the buck's model, up to 110 mV for a few µs) were accepted as a model artefact on
   8 December; the check now measures +5V averaged over 100 µs (section 8).
-- **Re-run queued (2026-12-09):** the TVS D9533 (SMBJ24CA, bidirectional) and the damping capacitor C9560 went
-  across the jack (section 5: without C9560 the plug-in run did not start), so the 11 runs that contain the 12 V
-  input (`in_*`, `vd_short`, `vd_train`, `main_plug`, `main_tx`) are simulated again with both. Below
-  its 26.7 V breakdown it is about 400 pF across VIN_JACK. The new SHDN test point TP9520 changes nothing in the
-  simulation: a pin whose net reaches only test points is simulated as open, as before.
+- **Re-run done (2026-12-13):** the TVS D9533 (SMBJ24CA, bidirectional) and the damping capacitor C9560 went across
+  the jack (section 5: without C9560 the plug-in run did not start), so the 11 runs that contain the 12 V input
+  (`in_*`, `vd_short`, `vd_train`, `main_plug`, `main_tx`) were simulated again with both: all pass. Below its
+  26.7 V breakdown the TVS is about 400 pF across VIN_JACK. The SHDN test point TP9520 changes nothing in the
+  simulation: a pin whose net reaches only test points is simulated as open.
 - **The simulated circuit is the schematic, checked twice (section 8):** an independent cross-check of every
   netlist against KiCad's netlist of the whole design found no difference in connections, values or IC pins.
   It found one weak model value, C9535's ESR (a 0.1 Ω default); with a worst-case 1 Ω all 7 runs that include
@@ -92,13 +92,13 @@ The rules the power design follows, and why.
 
 1. **Fail safe first, perform second.** The power supply is the one block whose failure can take every other
    part with it, so fault cases come before performance cases, in the design and in the test order.
-   - A short or an overload above 1.6 A switches the input eFuse off; it retries every 540 ms (auto-retry,
-     decided 2026-12-04), 13 mA on average into a lasting fault, and the board comes back by itself once the
+   - A short or an overload above 1.74 A switches the input eFuse off; it retries every 540 ms (auto-retry,
+     decided 2026-12-04), 15 mA on average into a lasting fault, and the board comes back by itself once the
      fault is gone. A wrong (16 V) or reversed adapter keeps it off for as long as it is plugged in.
    - Downstream regulators limit their own current. The +5V buck and the −6V5 inverter do it in hiccup mode, and
      their parts are checked for the heat of that cycle.
    - No part goes past its absolute maximum rating, even for microseconds.
-2. **One protected entry point.** All power enters through one eFuse. It limits current (1.6 A) and switches
+2. **One protected entry point.** All power enters through one eFuse. It limits current (1.76 A) and switches
    off on over-voltage (13.2 V), under-voltage (8.6 V), reverse polarity (rated −60 V) and overload. A polyfuse
    behind it is the back-up if the eFuse ever fails short. Every rail below can assume a sane input.
 3. **Switch for efficiency, filter for silence.**
@@ -249,8 +249,8 @@ adapter; an overload; the input filter's inductor kicking the eFuse output negat
 |---|---|---|
 | Hot plug, 12.6 V through the cable | ✅ | No trip on the inrush; VIN rises cleanly to 12.2 V |
 | 2.5 A overload | ✅ | eFuse limits, then switches off; eFuse OUT stays at 0 V (D9514) |
-| Lasting overload, 1.3 s (`in_retry`) | ✅ | **The eFuse retries, it does not latch** (MODE open: circuit breaker with auto-retry). It switches off after the overload timeout and restarts 547 ms later (datasheet 540 ms); each restart lasts a few ms at its 1.6 A limit, then it opens again. Average input current 13 mA, eFuse heat 0.07 W; VIN and eFuse OUT never below 0 V |
-| What-if: 402 kΩ from MODE to RTN (`in_retry_latch`) | — | Datasheet: "current limiting with latch". In the model it never switches off within 1.3 s: it holds 1.6 A with VIN sagging to 7.6 V (3.7 V at worst) and about 6.8 W in its HTSSOP-16, until thermal shutdown latches it. Worse than auto-retry on every count (heat, browned-out board), so it is not the way to latch (section 8) |
+| Lasting overload, 1.3 s (`in_retry`) | ✅ | **The eFuse retries, it does not latch** (MODE open: circuit breaker with auto-retry). It switches off after the overload timeout and restarts 547 ms later (datasheet 540 ms); each restart lasts a few ms at its 1.77 A limit, then it opens again. Average input current 15 mA, eFuse heat 0.08 W; VIN and eFuse OUT never below 0 V |
+| What-if: 402 kΩ from MODE to RTN (`in_retry_latch`) | — | Datasheet: "current limiting with latch". In the model it never switches off within 1.3 s: it holds 1.77 A with VIN sagging (3.7 V at worst, 8.4 V at the end) and about 6.1 W in its HTSSOP-16, until thermal shutdown latches it. Worse than auto-retry on every count (heat, browned-out board), so it is not the way to latch (section 8) |
 | What-if: TPS26601 in place of the TPS26600 (`in_retry_26601`) | — | TI's TPS26601 model, same circuit: **it latches.** Off at the first overload timeout and stays off for the whole 1.3 s, no restart, 0.5 mA left; VIN and eFuse OUT never below 0 V. The TPS26601 comes in VQFN-24 (RHF, 5 × 4 mm) at JLCPCB (C1849471, 92 in stock, $6.36 against $1.54); no HTSSOP stock found |
 | Adapter steps to 16 V | ✅ | Cut off before VIN reaches 14.5 V |
 | Reversed adapter, −12.6 V | ✅ | No current reaches the board |
@@ -291,7 +291,7 @@ then its 5 ms soft start). All runs here have C9535 (47 µF) at a worst-case 1 �
 | Start-up, 0.24 A | ✅ | VDRV first charges to VIN through L9504 and D9508, then the boost switches on as 5V_REG rises: no overshoot, settles at 15.26 V; L9504 peaks at 2.03 A (saturation 3.2 A); D9508 averages 0.24 A (limit 0.8 A) |
 | TX burst at 11.4 V / worst parts | ✅ | Dip 1.56 % / 1.62 % (limit 5 %), no ringing. The dip is set mostly by R9535 and the 47 µF electrolytic on the drivers' side, which the worst-parts corner does not scale |
 | VDRV short | ✅ | VIN lowest +0.11 V (it was −1.11 V before R9535). D9508: 14.5 A peak (limit 25 A), I²t 0.029 A²s (limit 1.3). R9535: one 15.7 mJ pulse (439 W peak, 30.6 A). The eFuse current-limits for 4.4 ms (87 mJ), then stays off; L9504 heats as 0.17 A RMS would (rating 2.45 A). The run stops at 13.5 ms: an earlier run's time step collapsed at 13.6 ms, after the eFuse was off |
-| TX burst trains at 1, 5, 11, 20 kHz (`vd_train`) | ✅ | VDRV dips 1.10–1.56 % (limit 5 %); no growth from burst to burst (last burst / largest of the first three 0.67–1.0, limit 1.25); VIN stays above 11.6 V (limit 11 V); adapter peaks at 1.30 A (eFuse limit 1.6 A); L9504 at most 0.46 A |
+| TX burst trains at 1, 5, 11, 20 kHz (`vd_train`) | ✅ | VDRV dips 1.10–1.56 % (limit 5 %); no growth from burst to burst (last burst / largest of the first three 0.67–1.0, limit 1.25); VIN stays above 11.6 V (limit 11 V); adapter peaks at 1.30 A (eFuse limit 1.76 A); L9504 at most 0.46 A |
 
 ### Section 6: ±6V5 pre-regulators (`pwr_boost6`, `pwr_inv6`) ✅
 
@@ -331,8 +331,8 @@ cut.
 
 | Run | Status | What it answers |
 |---|---|---|
-| Power 1 from plug-in, worst-case load | ✅ | **The board starts.** The eFuse raises VIN at its designed 5 V/ms (12.45 V by 3.5 ms) and releases its fault flag at 4.4 ms (end of its soft start); the flag stays high. +5V starts at VIN 7.3 V and ramps over 5 ms; the boost switches on at about 4.5 ms with VIN already at 12.4 V. Peaks: VIN 12.51 V (limit 14.5 V), +5V 5.10 V (limit 5.32 V), VDRV 15.27 V (limit 18 V). At the end: +5V 5.09 V, VDRV 15.27 V. **Before the fix the board did not start:** the boost, enabled from VIN, ran from 1 V of VIN (below its 2.7 V minimum) and drew its full power while the eFuse was still raising VIN; the eFuse sat in its 1.6 A limit with 8–11 V across it (about 15 W), reached thermal shutdown at 5.2 ms and switched off |
-| Power 1, plug-in with TX off, then two TX bursts (`main_tx`) | ✅ | The real start-up (the FPGA holds the drivers off), then two 0.5 ms bursts with all 64 elements in CW. VDRV dips 1.43 % in both (limit 5 %), VIN 160 / 140 mV, +3V3 1–2 mV. +5V averaged over 100 µs moves 15 / 7 mV (limit 60 mV, target 1 % = 51 mV); its peak deviation is 110 / 60 mV (limit 120 mV), from skipped switching cycles of the buck's model, also seen with TX off; accepted as a model artefact (section 8). +5V feeds the receivers' supplies, so its disturbance is what the ±6V5 converters and the low-noise LDOs must reject during the echo window |
+| Power 1 start-up, worst-case load (`main_plug`, re-run 2026-12-13 with D9533 and C9560) | ✅ | **The board starts.** The adapter starts at 11.8 V and reaches 12.6 V at 1 ms (section 5, 2026-12-13). The eFuse raises VIN at its designed 5 V/ms (12.1 V at 3 ms, 12.5 V at 4 ms) and releases its fault flag at 4.17 ms (end of its soft start); the flag stays above 11.6 V. The boost switches on at about 4.5–5 ms (VDRV 12.1 V, VIN through its diode, at 4.5 ms; 15.25 V at 5 ms); +5V ramps from about 3 ms and settles by 10 ms. Peaks: VIN 12.5 V (limit 14.5 V), +5V 5.1 V (limit 5.32 V), VDRV 15.3 V (limit 18 V). At the end: +5V 5.09 V, VDRV 15.3 V. **Before the fix the board did not start:** the boost, enabled from VIN, ran from 1 V of VIN (below its 2.7 V minimum) and drew its full power while the eFuse was still raising VIN; the eFuse sat in its 1.6 A limit with 8–11 V across it (about 15 W), reached thermal shutdown at 5.2 ms and switched off |
+| Power 1, plug-in with TX off, then two TX bursts (`main_tx`) | ✅ | The real start-up (the FPGA holds the drivers off), then two 0.5 ms bursts with all 64 elements in CW. VDRV dips 1.43 % in both (limit 5 %), VIN 170 / 130 mV, +3V3 1 / 0 mV (re-run 2026-12-13 with D9533 and C9560). +5V averaged over 100 µs moves 13.2 / 1.5 mV (limit 60 mV, target 1 % = 51 mV); its peak deviation is 77 / 3 mV (limit 120 mV), from skipped switching cycles of the buck's model, also seen with TX off; accepted as a model artefact (section 8). +5V feeds the receivers' supplies, so its disturbance is what the ±6V5 converters and the low-noise LDOs must reject during the echo window |
 | Power 2 from +5V, first 2.5 ms | ✅ | +5V rising in 1 ms at worst-case loads; both converters, +5VA and +3V3A start together. −6V5 at most +0.19 V before it goes negative (limit +0.3 V); +5VA never below 0 V and settled at 5.00 V; −5VA at most +0.005 V (limit +0.3 V); −6V5 at −2.72 V by the end; +3V3A rising. The run stops before the −5VA LDO turns on (2.517 ms), where TI's model cannot converge (section 8) |
 
 ## 5. Problems found and fixed
@@ -344,7 +344,7 @@ Each fix is on the schematic and its re-run passes.
 | Overload run | When the eFuse cut off, the input filter's inductor drove its output to −0.39 V (limit −0.3 V) | **D9514**, a Schottky across the eFuse output |
 | Whole-sheet plug-in run (`main_plug`, 2026-12-09) | **The board did not start.** Plugging the 12.6 V adapter in through its 1 µH cable rang the jack up to 20.4 V and then around 13.2 V for about 100 µs; the eFuse's OVP pin spent 38 µs above its 1.19 V trip level, so the over-voltage cut-off tripped. It releases only below 1.085–1.125 V on the OVP pin, about 12.0–12.4 V on the jack, and a 12.6 V adapter holds it at 1.14 V, so the eFuse stayed off for the whole run. Marginal: earlier runs happened not to cross the trip level; the TVS's 400 pF changed the ring just enough | **C9560**, a 100 µF 50 V electrolytic across the jack: its 0.34 Ω ESR against the cable's ~0.1 Ω impedance damps the ring. Checked on the first 0.5 ms: the jack rises to 12.6 V with no overshoot, the OVP pin peaks at 1.141 V (lowest trip 1.17 V). The adapter now charges it with a short spike at plug-in (28 A for about 10 µs from the ideal source of the bench) |
 | Re-run of the whole sheet with C9560 (2026-12-09/13) | The plug-in run (`main_plug`) still did not start: the eFuse's soft-start ramp ran, but its switch never turned on. Tests on the first 2.5 ms: the old netlist starts when plugged in with a 1 µs step (the jack rings to 20 V) but not with a 50 µs ramp (no ring); with C9560, a 10 µF + 1 Ω damper, or C9560 plus a filter on the OVP pin it does not start; with the adapter already on at t = 0 it starts normally (soft start from 0 V, VIN 9.9 V at 2.5 ms); the input bench (`in_hotplug`, same eFuse, plug-in and C9560) starts too. So in this whole-sheet bench TI's TPS26600 model only starts from a ringing input: a model behaviour, not the datasheet's. One unresolved TI forum thread reports a TPS26601 (48 V, large electrolytics on IN) that faulted from a mains adapter but not from a bench supply, so the real board is checked (section 7, step 7) | `main_plug` starts with the adapter on (the eFuse still soft-starts from 0 V); the plug-in stays checked by `in_hotplug`. C9560 kept: clean 12.6 V at plug-in, no overshoot |
-| Cause of the start failures, from the datasheet (2026-12-13) | With the adapter on at 12.6 V the run still did not start (`main_plug`, 14 ms), while `main_tx` at 12 V did. The TPS2660 datasheet (7.5, 9.3.2) explains it: the OVP comparator trips above 1.17/1.19/1.225 V (min/typ/max) and releases below 1.085/1.10/1.125 V, and only a pin above the trip level turns the FET off. At 12.6 V the pin sits at 1.14 V (1.155 V worst case with 1 % resistors), inside that hysteresis band. On the board the pin rises from 0 V with the input, so the comparator comes up released and the eFuse starts. TI's model has no such history: started inside the band it comes up tripped or released depending on solver details (12.6 V without the TVS started, with it not; a ringing plug-in dips the pin below 1.10 V and clears it; at 12 V the pin is at 1.086 V and it always starts). Moving the divider so that 12.6 V sits below the release level is not possible: that needs a ratio ≤ 0.0850 with 1 % resistors, while keeping the worst-case trip under the LM2731's 14 V input maximum needs ≥ 0.0887 | Divider kept (cut-off 12.9–13.6 V). `main_plug` starts the adapter at 11.8 V (pin 1.068 V, below the lowest release level) and raises it to 12.6 V from 0.5 to 1 ms, the history the chip has; tested on 2.5 ms (VIN_PROT 9.9 V at 2.5 ms, OVP pin 1.133 V). Real consequence: after a genuine over-voltage trip, an adapter above about 12.0–12.4 V keeps the board off until it is re-plugged (section 7, step 7) |
+| Cause of the start failures, from the datasheet (2026-12-13) | With the adapter on at 12.6 V the run still did not start (`main_plug`, 14 ms), while `main_tx` at 12 V did. The TPS2660 datasheet (7.5, 9.3.2) explains it: the OVP comparator trips above 1.17/1.19/1.225 V (min/typ/max) and releases below 1.085/1.10/1.125 V, and only a pin above the trip level turns the FET off. At 12.6 V the pin sits at 1.14 V (1.16 V at the worst corner of the 1 % resistors, 0.7 % under the lowest trip level), inside that hysteresis band. On the board the pin rises from 0 V with the input, so the comparator comes up released and the eFuse starts. TI's model has no such history: started inside the band it comes up tripped or released depending on solver details (12.6 V with the adapter on started without the TVS and not with it; after the ringing plug-ins of 2026-12-09 the pin's last dip reached only 1.09 V, right at the release level, and the model started without the TVS and not with it; at 12 V the pin is at 1.086 V and it started in every run). Moving the divider so that 12.6 V sits below the release level is not possible: with 1 % resistors (±1.8 % on the ratio) that needs a ratio ≤ 0.0846, while keeping the worst-case trip under the LM2731's 14 V input maximum needs ≥ 0.0891 (≥ 0.0860 even against its 14.5 V absolute maximum) | Divider kept (cut-off 12.7–13.8 V with all tolerances). `main_plug` starts the adapter at 11.8 V (pin 1.068 V, below the lowest release level) and raises it to 12.6 V from 0.5 to 1 ms, the history the chip has; tested on 2.5 ms (VIN_PROT 9.9 V at 2.5 ms, OVP pin 1.133 V). Real consequence: after a genuine over-voltage trip, an adapter above about 12.2 V (11.8–12.7 V with the comparator's and the 1 % resistors' tolerances) keeps the board off until it is re-plugged (section 7, step 7) |
 | ±5VA power-down | −5VA rose close to its +0.3 V limit while +5VA held up | **D9512, D9513**, Schottky clamps on ±5VA |
 | ±5VA power-down, −6V5 start-up | With SS14 clamps, −5VA still reached +0.286 V and −6V5 +0.28 V: 14–20 mV inside +0.3 V on a typical-parameter model, and a Schottky's drop rises in the cold | **SS54** for D9506, D9512, D9513 (MDD, LCSC C22452, JLCPCB Basic, same SMA footprint): about 0.15 V at 0.1 A instead of about 0.3 V. Trade-off: more reverse leakage, harmless at 5–6.5 V on these rails if the diodes sit away from the hot LDOs. Result: −6V5 start-up +0.15 V (half the limit); ±5VA power-down +0.273 V, only 13 mV better (the peak is a 1 A spike, section 4) |
 | +5V load step | The worst-parts step dipped 5.16 % (limit 5 %) | **C9557**, a third 22 µF on +5V |
@@ -434,7 +434,7 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
    TP9515 (FLT) high. The simulation cannot show this reliably (section 5, the 2026-12-09/13 row). If a plug-in
    leaves VIN dark with the jack's LED on, scope the jack and the eFuse's OVP pin (R9523/R9524 junction) at
    plug-in. Measure the adapter's voltage at TP9513 too: the eFuse's over-voltage cut-off releases only below
-   about 12.0–12.4 V at the jack (datasheet hysteresis), so with an adapter above that a board switched off by an
+   about 12.2 V at the jack (11.8–12.7 V with tolerances; datasheet hysteresis), so with an adapter above that a board switched off by an
    over-voltage spike stays off until the adapter is re-plugged (section 5, the 2026-12-13 row).
 
 ## 8. Still to do
@@ -443,8 +443,10 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
 0. ✅ **Input eFuse fault response: auto-retry (decided 2026-12-04).** The TPS26600 with MODE open is a circuit
    breaker with auto-retry (datasheet device table), not latch-off as the docs had said. Simulated for 1.3 s with a
    lasting overload:
-   - as drawn (`in_retry`): off after the overload timeout, restarts every 547 ms; 13 mA average, 0.07 W in the eFuse;
-   - 402 kΩ MODE to RTN (`in_retry_latch`): holds 1.6 A at 7.6 V for the whole run (6.8 W in the eFuse) until
+   - as drawn (`in_retry`): off after the overload timeout, restarts every 547 ms; 13 mA average, 0.07 W in the eFuse
+     (R9525 then 7.5 kΩ; with 6.8 kΩ since 2026-12-07: 15 mA, 0.08 W, limit 1.77 A);
+   - 402 kΩ MODE to RTN (`in_retry_latch`): holds 1.6 A at 7.6 V for the whole run (6.8 W in the eFuse; 1.77 A and 6.1 W with
+     6.8 kΩ) until
      thermal shutdown: not used;
    - TPS26601 (`in_retry_26601`): latches at the first trip and stays off; VQFN-24 only, $6.36.
    Kept the TPS26600: both are safe, and auto-retry is cheaper, easier to rework, recovers by itself from a
