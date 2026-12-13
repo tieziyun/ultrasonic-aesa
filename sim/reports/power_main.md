@@ -24,28 +24,28 @@ One plot per run, against time: the rail voltages (solid, left axis) and the cur
 
 | What | Value | Unit | Limit | OK? | What it means |
 |---|---|---|---|---|---|
-| eFuse fault flag released (start-up finished) | 4.4 | ms | ≤ 10 | yes | FLT goes high once the eFuse's soft start ends; it stays low if the eFuse trips |
-| eFuse fault flag lowest after its release | 12.2 | V | ≥ 1 | yes | the eFuse must not trip on the converters' inrush |
+| eFuse fault flag released (start-up finished) | 4.17 | ms | ≤ 10 | yes | FLT goes high once the eFuse's soft start ends; it stays low if the eFuse trips |
+| eFuse fault flag lowest after its release | 11.6 | V | ≥ 1 | yes | the eFuse must not trip on the converters' inrush |
 | VIN peak | 12.5 | V | ≤ 14.5 | yes | LM2731 VIN 14.5 V (TPS54302 30 V) |
 | +5V peak | 5.1 | V | ≤ 5.32 | yes | TLV75733P IN 6.0 V (TPS61085, TPS7A8400A, 74HCT595: 7 V) |
 | VDRV peak | 15.3 | V | ≤ 18 | yes | UCC27524 VDD 18 V recommended, 20 V abs |
 | +5V at the end | 5.09 | V | 4.92 … 5.22 | yes |  |
 | VDRV at the end | 15.3 | V | 14.9 … 15.9 | yes |  |
 | TX off at start-up: +5V before the bursts | 5.09 | V | 4.92 … 5.22 | yes | every rail must be up before the bursts, or the bench says nothing |
-| TX off at start-up: +3V3 before the bursts | 3.3 | V | 3.23 … 3.37 | yes |  |
+| TX off at start-up: +3V3 before the bursts | 3.31 | V | 3.23 … 3.37 | yes |  |
 | TX off at start-up: VDRV before the bursts | 15.4 | V | 14.9 … 15.9 | yes |  |
 | TX off at start-up: +5V peak | 5.1 | V | ≤ 5.32 | yes |  |
 | TX off at start-up: VDRV peak | 15.4 | V | ≤ 18 | yes |  |
-| TX burst 1: VIN dip | 160 | mV | — | — | the boost's input current step through the cable, polyfuse and input filter |
+| TX burst 1: VIN dip | 170 | mV | — | — | the boost's input current step through the cable, polyfuse and input filter |
 | TX burst 1: VDRV dip | 1.43 | % | ≤ 5 | yes |  |
-| TX burst 1: +5V disturbance (100 µs average) | 15 | mV | ≤ 60 | yes | the burst's load step as the regulator's loop answers it; target 1 % of +5V (51 mV), limit 60 mV accepted 2026-12-02. The average leaves out the TPS54302 model's skipped switching cycles (next row) |
-| TX burst 1: +5V peak deviation | 110 | mV | ≤ 120 | yes | includes the TPS54302 model's skipped switching cycles (55–60 mV in about 3 µs, about 40 µs to recover, twice in a row once), accepted as a model artefact 2026-12-08: they occur with TX off as well, and the datasheet gives no cause at 1.8 A (Eco-mode only below 0.5 A peak inductor current, valley current limit ≥ 3.1 A). +5V stays inside its 4.92–5.22 V band and feeds the receivers only through the ±6V5 converters and the low-noise LDOs. Bring-up: scope +5V at TP9502 during TX bursts (docs/power_supply_design_simulation_plan.md, section 7, step 6) |
-| TX burst 1: +3V3 disturbance | 2 | mV | ≤ 33 | yes | 1 % of +3V3 |
-| TX burst 2: VIN dip | 140 | mV | — | — | the boost's input current step through the cable, polyfuse and input filter |
+| TX burst 1: +5V disturbance (100 µs average) | 13.2 | mV | ≤ 60 | yes | the burst's load step as the regulator's loop answers it; target 1 % of +5V (51 mV), limit 60 mV accepted 2026-12-02. The average leaves out the TPS54302 model's skipped switching cycles (next row) |
+| TX burst 1: +5V peak deviation | 76.8 | mV | ≤ 120 | yes | includes the TPS54302 model's skipped switching cycles (55–60 mV in about 3 µs, about 40 µs to recover, twice in a row once), accepted as a model artefact 2026-12-08: they occur with TX off as well, and the datasheet gives no cause at 1.8 A (Eco-mode only below 0.5 A peak inductor current, valley current limit ≥ 3.1 A). +5V stays inside its 4.92–5.22 V band and feeds the receivers only through the ±6V5 converters and the low-noise LDOs. Bring-up: scope +5V at TP9502 during TX bursts (docs/power_supply_design_simulation_plan.md, section 7, step 6) |
+| TX burst 1: +3V3 disturbance | 1 | mV | ≤ 33 | yes | 1 % of +3V3 |
+| TX burst 2: VIN dip | 130 | mV | — | — | the boost's input current step through the cable, polyfuse and input filter |
 | TX burst 2: VDRV dip | 1.43 | % | ≤ 5 | yes |  |
-| TX burst 2: +5V disturbance (100 µs average) | 7.15 | mV | ≤ 60 | yes | the burst's load step as the regulator's loop answers it; target 1 % of +5V (51 mV), limit 60 mV accepted 2026-12-02. The average leaves out the TPS54302 model's skipped switching cycles (next row) |
-| TX burst 2: +5V peak deviation | 59.7 | mV | ≤ 120 | yes | includes the TPS54302 model's skipped switching cycles (55–60 mV in about 3 µs, about 40 µs to recover, twice in a row once), accepted as a model artefact 2026-12-08: they occur with TX off as well, and the datasheet gives no cause at 1.8 A (Eco-mode only below 0.5 A peak inductor current, valley current limit ≥ 3.1 A). +5V stays inside its 4.92–5.22 V band and feeds the receivers only through the ±6V5 converters and the low-noise LDOs. Bring-up: scope +5V at TP9502 during TX bursts (docs/power_supply_design_simulation_plan.md, section 7, step 6) |
-| TX burst 2: +3V3 disturbance | 1 | mV | ≤ 33 | yes | 1 % of +3V3 |
+| TX burst 2: +5V disturbance (100 µs average) | 1.51 | mV | ≤ 60 | yes | the burst's load step as the regulator's loop answers it; target 1 % of +5V (51 mV), limit 60 mV accepted 2026-12-02. The average leaves out the TPS54302 model's skipped switching cycles (next row) |
+| TX burst 2: +5V peak deviation | 3.23 | mV | ≤ 120 | yes | includes the TPS54302 model's skipped switching cycles (55–60 mV in about 3 µs, about 40 µs to recover, twice in a row once), accepted as a model artefact 2026-12-08: they occur with TX off as well, and the datasheet gives no cause at 1.8 A (Eco-mode only below 0.5 A peak inductor current, valley current limit ≥ 3.1 A). +5V stays inside its 4.92–5.22 V band and feeds the receivers only through the ±6V5 converters and the low-noise LDOs. Bring-up: scope +5V at TP9502 during TX bursts (docs/power_supply_design_simulation_plan.md, section 7, step 6) |
+| TX burst 2: +3V3 disturbance | 0 | mV | ≤ 33 | yes | 1 % of +3V3 |
 
 ## Proof: the simulated circuit is the schematic
 
@@ -53,8 +53,8 @@ Each netlist below is written by `sim/pspnet.py` straight from KiCad's own netli
 
 | Bench | Parts | Netlist differences | Models: signed TI / in the netlist (allowed) | Run time | Netlist |
 |---|---|---|---|---|---|
-| main_plug | 76 | 0 | lm2731x_trans, tlv75733p_trans, tps26600_trans, tps54302_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DSS14, DZ16** | 379.3 min | `sim/psp/main_plug.cir` |
-| main_tx | 76 | 0 | lm2731x_trans, tlv75733p_trans, tps26600_trans, tps54302_trans / DLEDG, DLEDR, DSS14, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DSS14, DZ16** | 340.6 min | `sim/psp/main_tx.cir` |
+| main_plug | 78 | 0 | lm2731x_trans, tlv75733p_trans, tps26600_trans, tps54302_trans / DLEDG, DLEDR, DSS14, DTVS24, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DSS14, DTVS24, DZ16** | 397.0 min | `sim/psp/main_plug.cir` |
+| main_tx | 78 | 0 | lm2731x_trans, tlv75733p_trans, tps26600_trans, tps54302_trans / DLEDG, DLEDR, DSS14, DTVS24, DZ16 **NOT ALLOWED: DLEDG, DLEDR, DSS14, DTVS24, DZ16** | 351.8 min | `sim/psp/main_tx.cir` |
 
 Left out of the simulation:
 
@@ -73,12 +73,13 @@ Left out of the simulation:
 | TP9513 | VIN_JACK | test point |
 | TP9514 | IMON | test point |
 | TP9515 | FLT | test point |
+| TP9520 | SHDN | test point |
 
 ## What each run does
 
 | Run | What it answers | Testbench |
 |---|---|---|
-| main_plug | Power 1, the whole sheet, from plugging in a 12.6 V adapter through its cable, at the worst-case load (analog sheet as its +5V current): eFuse soft start, then the buck, VDRV and +3V3 starting together. Does the eFuse stay on, does every rail come up without overshoot past a downstream part's rating? | `VADP ADP 0 PWL(0 0 1u 12.6); LCABLE ADP CAB 1u; RCABLE CAB VIN_JACK 0.05; RLOAD P5V 0 2.76; RLVD VDRV 0 64.2; RL33 P3V3 0 22; RMIC 3V3_MIC 0 412` |
+| main_plug | Power 1, the whole sheet, from a 12.6 V adapter through its cable, at the worst-case load (analog sheet as its +5V current): the eFuse's soft start from 0 V, then the buck, VDRV and +3V3 starting together. Does the eFuse stay on, does every rail come up without overshoot past a downstream part's rating? (The adapter starts at 11.8 V and reaches 12.6 V at 1 ms, so TI's eFuse model starts with its over-voltage comparator released, as the chip does; the plug-in itself: in_hotplug.) | `VADP ADP 0 PWL(0 11.8 0.5m 11.8 1m 12.6); LCABLE ADP CAB 1u; RCABLE CAB VIN_JACK 0.05; RLOAD P5V 0 2.76; RLVD VDRV 0 64.2; RL33 P3V3 0 22; RMIC 3V3_MIC 0 412` |
 | main_tx | Power 1, the whole sheet, as the board starts: plugged in at 12 V with TX off (the FPGA holds the drivers disabled), then two TX bursts with all 64 elements in CW (0.24 A on VDRV, 0.5 ms each, at 10 and 12 ms), with the rest of the board at its worst-case load. How much does a burst disturb VIN, +5V (which feeds the receivers' supplies) and +3V3? | `VADP ADP 0 12; LCABLE ADP CAB 1u; RCABLE CAB VIN_JACK 0.05; RLOAD P5V 0 2.76; RL33 P3V3 0 22; RMIC 3V3_MIC 0 412; RIDLE VDRV 0 15.4k; IBURST1 VDRV 0 PWL(0 0 0.01 0 0.01000024 0.24 0.0105 0.24 0.01050024 0); IBURST2 VDRV 0 PWL(0 0 0.012 0 0.01200024 0.24 0.0125 0.24 0.01250024 0)` |
 
 ## Run it yourself in PSpice for TI
@@ -95,4 +96,4 @@ Each run is a plain netlist: in PSpice for TI choose File → Open, pick `sim\ps
 - Runs that start in steady state set initial voltages (.IC) on the rails and feedback nodes and use the TPS54302 model's own STEADY_STATE option; PSpice solves the rest of the operating point from them.
 - Thermal behaviour (junction temperatures) is not simulated here: see docs/power_budget.md.
 
-Run 2026-12-08 16:33 with PSpice for TI by `sim/run.py power_main`. Testbench: `sim/psp_benches.py`, `sim/pspnet.py`, `sim/psp_checks.py`, `sim/psp_queue.py`.
+Run 2026-12-13 17:46 with PSpice for TI by `sim/run.py power_main`. Testbench: `sim/psp_benches.py`, `sim/pspnet.py`, `sim/psp_checks.py`, `sim/psp_queue.py`.

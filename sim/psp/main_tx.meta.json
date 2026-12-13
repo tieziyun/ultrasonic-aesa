@@ -2,10 +2,10 @@
  "name": "main_tx",
  "ok": true,
  "error": "",
- "seconds": 20433.8,
- "digest": "8a7fbbfc7991f012698623b1781e3d324dce996ace3b72ee82b183e0019bf583",
+ "seconds": 21108.1,
+ "digest": "40446b479ea172b9b655be5dfff8ead1fc9188e4d801213081687ea8330cf0d8",
  "proof": {
-  "parts": 76,
+  "parts": 78,
   "left_out": [
    [
     "power",
@@ -83,6 +83,12 @@
     "power",
     "TP9515",
     "FLT",
+    "test point"
+   ],
+   [
+    "power",
+    "TP9520",
+    "SHDN",
     "test point"
    ]
   ],
@@ -306,6 +312,15 @@
     ],
     "100n"
    ],
+   "C9560": [
+    "power",
+    "C",
+    [
+     "VIN_JACK",
+     "0"
+    ],
+    "100u"
+   ],
    "D9502": [
     "power",
     "D",
@@ -458,6 +473,15 @@
      "Net__D9531_A_"
     ],
     "DLEDR"
+   ],
+   "D9533": [
+    "power",
+    "DT",
+    [
+     "0",
+     "VIN_JACK"
+    ],
+    "DTVS24"
    ],
    "F9501": [
     "power",
@@ -825,6 +849,12 @@
   ],
   [
    "DSS14",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DTVS24",
    "(in the netlist)",
    false,
    false
@@ -1220,5 +1250,5 @@
    true
   ]
  ],
- "points": 4554213
+ "points": 4554671
 }

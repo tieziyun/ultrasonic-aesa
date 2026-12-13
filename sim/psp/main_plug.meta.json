@@ -2,10 +2,10 @@
  "name": "main_plug",
  "ok": true,
  "error": "",
- "seconds": 22760.3,
- "digest": "ca85f52d4caac1579076aed93a8585af2b619373eb40a05ff55c3ae9e3a568f2",
+ "seconds": 23818.7,
+ "digest": "1e626e5f9f3e29d16d6718d5b85d8e70ac603e5a104ba1ad04a5bcbede6e9a2f",
  "proof": {
-  "parts": 76,
+  "parts": 78,
   "left_out": [
    [
     "power",
@@ -84,11 +84,17 @@
     "TP9515",
     "FLT",
     "test point"
+   ],
+   [
+    "power",
+    "TP9520",
+    "SHDN",
+    "test point"
    ]
   ],
   "errors": [],
   "testbench": [
-   "VADP ADP 0 PWL(0 0 1u 12.6)",
+   "VADP ADP 0 PWL(0 11.8 0.5m 11.8 1m 12.6)",
    "LCABLE ADP CAB 1u",
    "RCABLE CAB VIN_JACK 0.05",
    "RLOAD P5V 0 2.76",
@@ -304,6 +310,15 @@
     ],
     "100n"
    ],
+   "C9560": [
+    "power",
+    "C",
+    [
+     "VIN_JACK",
+     "0"
+    ],
+    "100u"
+   ],
    "D9502": [
     "power",
     "D",
@@ -456,6 +471,15 @@
      "Net__D9531_A_"
     ],
     "DLEDR"
+   ],
+   "D9533": [
+    "power",
+    "DT",
+    [
+     "0",
+     "VIN_JACK"
+    ],
+    "DTVS24"
    ],
    "F9501": [
     "power",
@@ -823,6 +847,12 @@
   ],
   [
    "DSS14",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DTVS24",
    "(in the netlist)",
    false,
    false
@@ -1218,5 +1248,5 @@
    true
   ]
  ],
- "points": 4845221
+ "points": 4889598
 }

@@ -586,7 +586,7 @@
 	)
 	(text "SCK, LATCH"
 		(exclude_from_sim no)
-		(at 223.52 106.68 0)
+		(at 231.14 106.68 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -617,7 +617,7 @@
 	)
 	(text "BCLK, FSYNC"
 		(exclude_from_sim no)
-		(at 223.52 124.46 0)
+		(at 231.14 124.46 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -648,7 +648,7 @@
 	)
 	(text "PDM clock"
 		(exclude_from_sim no)
-		(at 217.50 160.00 0)
+		(at 202.00 160.00 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -821,9 +821,9 @@
 		)
 		(uuid "16acf19e-3236-5e00-8842-aab3ece54ddf")
 	)
-	(text "sound: each mic has its own waveguide duct"
+	(text "sound: one waveguide duct per mic"
 		(exclude_from_sim no)
-		(at 300.00 215.90 0)
+		(at 286.00 215.90 0)
 		(effects
 			(font
 				(size 1.6 1.6)
@@ -1442,40 +1442,6 @@
 			(justify left bottom)
 		)
 		(uuid "4c3c9df0-bb05-5262-93d3-4fa80ed4a592")
-	)
-	(polyline
-		(pts
-			(xy 144.78 121.92) (xy 144.78 106.68)
-		)
-		(stroke
-			(width 0.35)
-			(type default)
-			(color 170 0 0 1)
-		)
-		(uuid "8d87f471-35ab-523c-a416-c2f35e345bd1")
-	)
-	(polyline
-		(pts
-			(xy 143.58 109.18) (xy 144.78 106.68) (xy 145.98 109.18)
-		)
-		(stroke
-			(width 0.35)
-			(type default)
-			(color 170 0 0 1)
-		)
-		(uuid "ee2d01e6-6f6a-50fb-ae23-5e551906ca56")
-	)
-	(text "+3V3"
-		(exclude_from_sim no)
-		(at 146.00 111.76 0)
-		(effects
-			(font
-				(size 1.5 1.5)
-				(color 170 0 0 1)
-			)
-			(justify left bottom)
-		)
-		(uuid "0df800da-b7dc-518a-b299-1a7e23b6cf6d")
 	)
 	(polyline
 		(pts

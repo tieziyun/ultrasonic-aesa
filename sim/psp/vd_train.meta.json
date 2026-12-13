@@ -2,10 +2,10 @@
  "name": "vd_train",
  "ok": true,
  "error": "",
- "seconds": 5852.0,
- "digest": "0cbcbdca82a60f565e7c3fba883cfe2ac3d7c77457f0107b73e1c6d81c6279bb",
+ "seconds": 19436.3,
+ "digest": "024e26c80c59465ca63463e8bfe90947fff4b7c4d025b762ad0a0c9a9b45f20b",
  "proof": {
-  "parts": 46,
+  "parts": 48,
   "left_out": [
    [
     "power",
@@ -53,6 +53,12 @@
     "power",
     "TP9515",
     "FLT",
+    "test point"
+   ],
+   [
+    "power",
+    "TP9520",
+    "SHDN",
     "test point"
    ]
   ],
@@ -213,6 +219,15 @@
     ],
     "100n"
    ],
+   "C9560": [
+    "power",
+    "C",
+    [
+     "VIN_JACK",
+     "0"
+    ],
+    "100u"
+   ],
    "D9502": [
     "power",
     "D",
@@ -311,6 +326,15 @@
      "Net__D9531_A_"
     ],
     "DLEDR"
+   ],
+   "D9533": [
+    "power",
+    "DT",
+    [
+     "0",
+     "VIN_JACK"
+    ],
+    "DTVS24"
    ],
    "F9501": [
     "power",
@@ -554,6 +578,12 @@
   ],
   [
    "DSS14",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DTVS24",
    "(in the netlist)",
    false,
    false
@@ -901,5 +931,5 @@
    true
   ]
  ],
- "points": 3094428
+ "points": 3093569
 }

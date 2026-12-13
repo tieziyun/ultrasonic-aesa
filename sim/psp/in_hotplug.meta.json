@@ -2,10 +2,10 @@
  "name": "in_hotplug",
  "ok": true,
  "error": "",
- "seconds": 15.5,
- "digest": "65cbc439960218bc46fe86a46dc0949e00f99e2409feca054fe91a64c32e1237",
+ "seconds": 15.4,
+ "digest": "5490543a4e90d250cf769c0c7b5ff285d838414faf8fb39f39047d611fd3064c",
  "proof": {
-  "parts": 23,
+  "parts": 25,
   "left_out": [
    [
     "power",
@@ -35,6 +35,12 @@
     "power",
     "TP9515",
     "FLT",
+    "test point"
+   ],
+   [
+    "power",
+    "TP9520",
+    "SHDN",
     "test point"
    ]
   ],
@@ -100,6 +106,15 @@
     ],
     "100n"
    ],
+   "C9560": [
+    "power",
+    "C",
+    [
+     "VIN_JACK",
+     "0"
+    ],
+    "100u"
+   ],
    "D9502": [
     "power",
     "D",
@@ -144,6 +159,15 @@
      "Net__D9502_A_"
     ],
     "DLEDR"
+   ],
+   "D9533": [
+    "power",
+    "DT",
+    [
+     "0",
+     "VIN_JACK"
+    ],
+    "DTVS24"
    ],
    "F9501": [
     "power",
@@ -285,6 +309,12 @@
   ],
   [
    "DSS14",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DTVS24",
    "(in the netlist)",
    false,
    false
@@ -596,5 +626,5 @@
    true
   ]
  ],
- "points": 3313
+ "points": 3213
 }

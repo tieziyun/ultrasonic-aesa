@@ -366,11 +366,21 @@ BENCHES = [
       unplug("VSUP", "P5V", 5.07, "150m", "4.2", "144u"), [f"RLOAD P3V3A 0 {R_3V3A}"], "0 153m",
       ["V([P5V])", "V([P3V3A])", "V([3V3A_REG])"]),
     # ---- 9. whole sheets ----------------------------------------------------------------------------------
-    B("main_plug", "main", "Power 1, the whole sheet, from plugging in a 12.6 V adapter through its cable, at the "
-      "worst-case load (analog sheet as its +5V current): eFuse soft start, then the buck, VDRV and +3V3 "
+    # The adapter is on from t = 0 at 11.8 V and rises to 12.6 V from 0.5 to 1 ms (2026-12-13): the eFuse still runs
+    # its whole soft start from 0 V. At 12.6 V the OVP pin (1.14 V) sits inside the OVP comparator's hysteresis band
+    # (falls below 1.10 V to release, rises above 1.19 V to trip; TPS2660 datasheet 7.5). On a board the pin rises
+    # from 0 V with the input, so the comparator comes up released and the eFuse starts (datasheet 9.3.2: only a pin
+    # above V(OVPR) turns the FET off). TI's model has no such history: started inside the band (adapter on at
+    # 12.6 V, or a clean plug-in) it comes up tripped or released depending on solver details (it started without
+    # the TVS and not with it). At 11.8 V the pin is at 1.068 V, below the lowest release level (1.085 V), so the
+    # model starts released, as the chip does; tested 2026-12-13 (VIN_PROT 9.9 V at 2.5 ms). The plug-in itself is
+    # checked by in_hotplug (docs/power_supply_design_simulation_plan.md, section 5)
+    B("main_plug", "main", "Power 1, the whole sheet, from a 12.6 V adapter through its cable, at the worst-case "
+      "load (analog sheet as its +5V current): the eFuse's soft start from 0 V, then the buck, VDRV and +3V3 "
       "starting together. Does the eFuse stay on, does every rail come up without overshoot past a downstream "
-      "part's rating?",
-      ["VADP ADP 0 PWL(0 0 1u 12.6)"] + CABLE,
+      "part's rating? (The adapter starts at 11.8 V and reaches 12.6 V at 1 ms, so TI's eFuse model starts with "
+      "its over-voltage comparator released, as the chip does; the plug-in itself: in_hotplug.)",
+      ["VADP ADP 0 PWL(0 11.8 0.5m 11.8 1m 12.6)"] + CABLE,
       [f"RLOAD P5V 0 {R_5V_REST}", f"RLVD VDRV 0 {R_VDRV}", f"RL33 P3V3 0 {R_3V3}", f"RMIC 3V3_MIC 0 {R_MIC}"],
       "0 14m", ["V([Net__U9508___FLT__])", "V([VIN])", "V([P5V])", "V([VDRV])"], timeout=36000),  # 6.7 h on 2026-12-06; a slow night took 14 h
     B("main_tx", "main", "Power 1, the whole sheet, as the board starts: plugged in at 12 V with TX off (the FPGA "

@@ -1117,10 +1117,11 @@ def power():
             s.field_ov.append(f"{ref}={dx},-1.27,{dx},1.27")
         return rt
 
-    def snubber(rref, cref, node, x, ysn):
+    def snubber(rref, cref, node, x, ysn, rfp=R0603):
         """Unfitted RC snubber on a switch node: wire from `node` (a point on its wire) to (x, ysn), then
-        R and C in a row to GND. Fitted only if a measurement shows ringing."""
-        ra, rb = h("R", rref, x, ysn, "4.7 1% DNP", R0603)
+        R and C in a row to GND. Fitted only if a measurement shows ringing. Fitted as drawn, the resistor burns
+        C x V^2 x f: rfp R1206 (250 mW) where that is a large part of an 0603's 100 mW."""
+        ra, rb = h("R", rref, x, ysn, "4.7 1% DNP", rfp)
         ca, cb = h("C", cref, x + 20.32, ysn, "470p 50V C0G DNP", C0603)  # apart: the long values stay readable
         s.dnp += [rref, cref]
         # text above and below KiCad's DNP cross (right-anchored: the parts are turned 90 degrees)
@@ -1152,18 +1153,25 @@ def power():
     s.poly("J1.2", (ox + 20.32, ry + 5.08))
     s.sym("GND", (ox + 20.32, ry + 5.08))
     s.field_ov.append("U8=-10.16,-22.86,-10.16,-20.32")                           # above the FLT pull-up wire
-    s.field_ov += [f"R{n}=-11.43,-0.64,-11.43,1.91" for n in (22, 23, 24)] + ["R61=2.54,-0.64,2.54,1.91"]  # divider text left, clear of the pin wires
+    s.field_ov += [f"R{n}=-10.16,-0.64,-10.16,1.91" for n in (22, 23, 24)] + ["R61=2.54,-0.64,2.54,1.91"]  # divider text left, clear of the pin wires
     s.part("Power_Management:TPS26600PWP", "U8", ux, ry + 12.7, "TPS26600PWPR",
            "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.66x2.46mm_ThermalVias")
-    c44t, c44b = v("C", "C44", ox + 45.72, ry, "100n 50V X7R", C0603)
+    c44t, c44b = v("C", "C44", ox + 35.56, ry, "100n 50V X7R", C0603)
     s.sym("GND", c44b)
+    # damping (2026-12-08): the cable's 1 uH rang with the jack's ceramics up to 20 V at plug-in and on around 13.2 V
+    # for ~100 us, which tripped the eFuse's over-voltage cut-off; at 12.6 V its OVP pin (1.14 V) stays above the
+    # 1.085-1.125 V release, so the board never started (sim main_plug). The electrolytic's ESR (0.34 R against
+    # the cable's ~0.1 R impedance) damps that ring
+    c60t, c60b = v("CP", "C60", ox + 45.72, ry, "100u 50V", "Capacitor_SMD:CP_Elec_8x10")
+    s.sym("GND", c60b)
+    s.field_ov.append("TP13=1.27,-6.35,1.27,-3.81")                              # name and net above the wire
     r22t, r22b = v("R", "R22", ux - 25.4, ry, "100k 1%", R0603)                   # UVLO/OVP divider, pins in line
     r23t, r23b = v("R", "R23", ux - 25.4, ry + 7.62, "5.6k 1%", R0603)            # with UVLO and OVP
     r24t, r24b = v("R", "R24", ux - 25.4, ry + 15.24, "10k 1%", R0603)
     # R61 in series makes 10.51k from two Basic parts (10.5k is an extended part): over-voltage cut-off 12.9-13.6 V,
     # under the LM2731's 14 V input maximum and above a 12 V adapter's 12.6 V
     r61t, r61b = v("R", "R61", ux - 25.4, ry + 22.86, "510 1%", R0603)          # top pin on R24's bottom pin
-    s.poly("J1.1", flag(ox + 22.86, ry), tp("TP13", ox + 30.48, ry, "VIN_JACK"), c44t, r22t, "U8.1")
+    s.poly("J1.1", flag(ox + 22.86, ry), tp("TP13", ox + 30.48, ry, "VIN_JACK"), c44t, c60t, r22t, "U8.1")
     # TVS across the jack, below it (2026-12-08): bidirectional, so a reversed adapter does not forward-bias it
     s.poly((ox + 22.86, ry), (None, ry + 12.7))
     _, d33b = v("TVS", "D33", ox + 22.86, ry + 12.7, "SMBJ24CA", "Diode_SMD:D_SMB")
@@ -1412,7 +1420,8 @@ def power():
     for rref, cref, net, ysn in (("R29", "C47", "SW_P", oy + 30.48), ("R30", "C48", "SW_N", oy + 66.04)):
         s.poly((ox + 190.5, ysn), (ox + 195.58, ysn))
         s.netname(net, (ox + 190.5, ysn))
-        snubber(rref, cref, (ox + 195.58, ysn), ox + 195.58, ysn)
+        # 1206 resistors (2026-12-09): with 470 pF, SW_N (11.5 V at 1.4 MHz) burns 87 mW, SW_P 15 mW
+        snubber(rref, cref, (ox + 195.58, ysn), ox + 195.58, ysn, rfp=R1206)
 
     # ---- D. analog LDOs ------------------------------------------------------------------------
     ox, oy = box("D", "7. ±5VA: low-noise LDOs LP38798 U9503 (+5VA), TPS7A3301 U9504 (-5VA)",

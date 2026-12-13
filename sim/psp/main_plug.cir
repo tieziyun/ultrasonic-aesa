@@ -1,4 +1,4 @@
-* main_plug: Power 1, the whole sheet, from plugging in a 12.6 V adapter through its cable, at the worst-case load (analog sheet as its +5V current): eFuse soft start, then the buck, VDRV and +3V3 starting togethe
+* main_plug: Power 1, the whole sheet, from a 12.6 V adapter through its cable, at the worst-case load (analog sheet as its +5V current): the eFuse's soft start from 0 V, then the buck, VDRV and +3V3 starting toge
 * written by sim/psp_queue.py from the KiCad sheets (sim/pspnet.py) and sim/psp_benches.py: do not edit
 .LIB "C:/cds_spb_home/cdssetup/pspTILibDir/LM2731X_TRANS.LIB"
 .LIB "C:/cds_spb_home/cdssetup/pspTILibDir/TLV75733P_TRANS.lib"
@@ -7,6 +7,7 @@
 .MODEL DLEDG D(IS=5.8E-16 N=3.5 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603G InGaN green: 2.45 V at 0.3 mA, 2.55 V at 1 mA, 2.75 V at 5 mA (datasheet 2.6-3.1 V at 5 mA)
 .MODEL DLEDR D(IS=4.4E-17 N=2.2 RS=10 BV=5 IBV=10U CJO=10P)  ; KT-0603R AlGaInP red: 1.75 V at 1 mA, 1.9 V at 5 mA
 .MODEL DSS14 D(IS=2.2E-6 RS=0.048 N=1.05 CJO=110P M=0.5 VJ=0.35 BV=40 IBV=1E-3 TT=0)  ; SS14 1 A / 40 V Schottky (onsemi MBRS140 parameters)
+.MODEL DTVS24 D(IS=1E-12 N=1 RS=0.37 BV=26.7 IBV=1M CJO=800P M=0.33 VJ=0.75)  ; SMBJ24CA (D9533): 26.7 V minimum breakdown at 1 mA, 38.9 V at 15.5 A through the pair; about 400 pF for the pair (two 800 pF junctions in series)
 .MODEL DZ16 D(IS=1E-14 N=1 RS=1 CJO=150P M=0.4 VJ=0.75 BV=16.0 IBV=5M NBV=1.2 IBVL=10U NBVL=8)  ; BZT52C16: 16 V nominal at 5 mA (15.3-17.1 V), soft knee below 1 mA
 * ---- kicad/power.kicad_sch, sections ABEFH
 C_C9501 VIN C9501_esr 100u
@@ -36,6 +37,8 @@ C_C9551 P5V C9551_esr 100u
 RESR_C9551 C9551_esr 0 0.34
 C_C9557 5V_REG 0 22u
 C_C9559 VIN_PROT 0 100n
+C_C9560 VIN_JACK C9560_esr 100u
+RESR_C9560 C9560_esr 0 0.34
 D_D9502 Net__D9502_A_ 0 DLEDG
 D_D9503 Net__D9503_A_ 0 DLEDG
 D_D9508 SW_VDRV VDRV_REG DSS14
@@ -53,6 +56,8 @@ D_D9528 0 Net__D9511_A_ DLEDR
 D_D9530 Net__D9530_A_ VDRV_REG DZ16
 D_D9531 Net__D9531_A_ 0 DLEDG
 D_D9532 0 Net__D9531_A_ DLEDR
+DT_D9533 D9533_MID 0 DTVS24
+DT2_D9533 D9533_MID VIN_JACK DTVS24
 R_F9501 VIN_PROT VIN_F 0.1
 R_FB9501 P3V3 3V3_MIC 0.45
 R_J9502 Net__J9502_Pin_1_ VDRV 1m
@@ -95,7 +100,7 @@ RNC_U9508_MODE U9508_MODE EFUSE_RTN 100MEG
 RNC_U9508_NC_0 U9508_NC_0 EFUSE_RTN 100MEG
 RNC_U9508_NC_1 U9508_NC_1 EFUSE_RTN 100MEG
 * ---- testbench (sources, loads, fault switch)
-VADP ADP 0 PWL(0 0 1u 12.6)
+VADP ADP 0 PWL(0 11.8 0.5m 11.8 1m 12.6)
 LCABLE ADP CAB 1u
 RCABLE CAB VIN_JACK 0.05
 RLOAD P5V 0 2.76

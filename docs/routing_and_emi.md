@@ -98,7 +98,7 @@ In order of impact for this board:
    - A 10th 74LVC2G34 (CLKB10), so each mic pair has its own clock output: MIC_CLK_A mics 1–2, B 3–4, C 5–6, D 7–8. Every mic now sees a clean edge, 1.0 ns at worst.
    - Every clock buffer's series resistor goes from 33 Ω to 47 Ω. With the buffer's about 20 Ω this matches the 61 Ω clock tracks: no overshoot (33 Ω gave 3.57 V against the mic's 3.6 V limit). The board-clock test still passes at 47 Ω ([sim/reports/clock_si.md](../sim/reports/clock_si.md)).
 3. **12 V input filter:** C45 10 µF 50 V on the cable side, L5 1 µH (Sunlord SWPA4030S1R0NT, 4 A), then the existing 100 µF electrolytic C1, whose ESR damps the filter. That gives about 57 dB of attenuation at the buck's 400 kHz. I chose an inductor over a ferrite bead because the 1206 beads at LCSC rated ≥ 3 A have only about 60 Ω at 100 MHz and do little at 400 kHz.
-4. **Unfitted RC snubbers** (4.7 Ω + 470 pF, both DNP) on all four switch nodes: R28/C46 on SW_5V, R29/C47 on SW_P, R30/C48 on SW_N, R31/C49 on SW_VDRV. Fit one only if a measurement shows ringing.
+4. **Unfitted RC snubbers** (4.7 Ω + 470 pF, both DNP) on all four switch nodes: R28/C46 on SW_5V, R29/C47 on SW_P, R30/C48 on SW_N, R31/C49 on SW_VDRV. Fit one only if a measurement shows ringing. R29 and R30 are 1206 resistors (250 mW): fitted with 470 pF, SW_N's would burn 87 mW, near an 0603's 100 mW rating.
 5. **Clock net class 0.25 mm, clock tracks ≥ 0.65 mm from other tracks** (`kicad/aesa.kicad_dru`).
 
 ## 5. Routing order

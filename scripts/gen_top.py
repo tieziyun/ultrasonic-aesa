@@ -360,9 +360,9 @@ def top_drawing():
     # TX path
     o.append(arrow([(154.94, 73.66), (236.22, 73.66)], "tx1", "TX_SDI0-15, TX_EN_FPGA, TX_OE_N, TX_CLR_N", (157.48, 71.12)))
     o.append(arrow([(127.0, 114.3), (172.72, 114.3)], "ck1", "clocks", (157.48, 111.76)))
-    o.append(arrow([(220.98, 109.22), (264.16, 109.22), (264.16, 86.36)], "ck2", "SCK, LATCH", (223.52, 106.68)))
-    o.append(arrow([(220.98, 119.38), (264.16, 119.38), (264.16, 157.48)], "ck3", "BCLK, FSYNC", (223.52, 124.46)))
-    o.append(arrow([(215.9, 124.46), (215.9, 205.74)], "ck4", "PDM clock", (217.5, 160.0)))
+    o.append(arrow([(220.98, 109.22), (264.16, 109.22), (264.16, 86.36)], "ck2", "SCK, LATCH", (231.14, 106.68)))
+    o.append(arrow([(220.98, 119.38), (264.16, 119.38), (264.16, 157.48)], "ck3", "BCLK, FSYNC", (231.14, 124.46)))
+    o.append(arrow([(215.9, 124.46), (215.9, 205.74)], "ck4", "PDM clock", (202.0, 160.0)))   # left of its arrow, clear of the power riser
     o.append(arrow([(292.1, 73.66), (320.04, 73.66)], "dr", "DRV1-64", (294.0, 71.12)))
     o.append(text("0 / 15 V", 294.0, 78.74, 1.5, "dr2"))
     # Acoustic path
@@ -372,7 +372,7 @@ def top_drawing():
     o.append(arrow([(365.76, 139.7), (355.6, 139.7)], "us2", "echo", (356.2, 137.16)))
     # the mics listen through ducts of their own in the waveguide
     o.append(arrow([(375.29, 182.88), (375.29, 218.44), (220.98, 218.44)], "us5",
-                   "sound: each mic has its own waveguide duct", (300.0, 215.9)))
+                   "sound: one waveguide duct per mic", (286.0, 215.9)))   # between the +3V3A and ±5VA drops
     # RX path
     o.append(arrow([(320.04, 170.18), (292.1, 170.18)], "rx", "RX1-64", (294.0, 167.64)))
     o.append(text("echo x22", 294.0, 175.26, 1.5, "rx2"))
@@ -412,8 +412,8 @@ def top_drawing():
     o.append(line([(127.0, b2), (342.9, b2)], "pb2", color=P))                         # Power 2 bus
     o.append(arrow([(106.68, 223.52), (106.68, 182.88)], "pd1", "+3V3, +5V", (108.0, 203.2), color=P))    # headers
     o.append(arrow([(142.24, b1), (142.24, 182.88)], "pd2", "+3V3", (143.5, 203.2), color=P))          # isolation
-    o.append(arrow([(144.78, 121.92), (144.78, 106.68)], "pd3", color=P))                             # both halves
-    o.append(text("+3V3", 146.0, 111.76, 1.5, "pd3t", color=P))
+    # (the upper isolation half's +3V3 is named in its box, "right side: panel +3V3"; an arrow there crossed the
+    # lower half's heading)
     o.append(arrow([(196.85, b1), (196.85, 226.06)], "pd4", "3V3_MIC", (198.1, 230.0), color=P))         # mics
     # TX drive, clock buffers, temperature sensors: one riser at x 228.6 between the mics and the ADCs
     o.append(arrow([(228.6, b1), (228.6, 81.28), (236.22, 81.28)], "pd5", color=P))

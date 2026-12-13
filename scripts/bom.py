@@ -73,7 +73,8 @@ PICKS = {
     "red": ("C2286", "KT-0603R, Basic: across each green rail LED the other way round; lights if the rail is "
                      "reversed and holds the green LED's reverse voltage to about 2 V (25 mA, 5 V reverse rating)"),
     "100u 50V": ("C294509", "Lelon VZH101M1HTR-0810, 100 uF 50 V 8x10 electrolytic: the damped VIN/+5V bulk "
-                            "(C9501 at the jack, C9550 at the power row, C9551 at the top LDOs); pinned 2026-10-26 "
+                            "(C9501 after the eFuse, C9550 at the power row, C9551 at the top LDOs, C9560 at the jack: damps the "
+                            "cable ring at plug-in); pinned 2026-10-26 "
                             "after the parametric search stopped matching the can size"),
     "47u 50V": ("C970679", "Lelon RVT1H470M0607, 47 uF 50 V 6.3x7.7 electrolytic, VDRV bulk (pinned 2026-10-26)"),
     "600R@100MHz 0603": ("C1002", "Sunlord GZ1608D601TF, JLCPCB Basic; filters the 3V3_MIC rail (mics draw ~10 mA)"),

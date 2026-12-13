@@ -41,6 +41,7 @@
  "33k 1%|Resistor_SMD:R_0603_1608Metric": "C4216",
  "33p 50V C0G|Capacitor_SMD:C_0603_1608Metric": "C1663",
  "4.7 1% DNP|Resistor_SMD:R_0603_1608Metric": "C23164 (DNP)",
+ "4.7 1% DNP|Resistor_SMD:R_1206_3216Metric": "C104836 (DNP)",
  "4.7k 1%|Resistor_SMD:R_0603_1608Metric": "C23162",
  "4.7k 1%|Resistor_SMD:R_1206_3216Metric": "C17936",
  "4.7u Isat>=5A|Inductor_SMD:L_Sunlord_SWPA6045S": "C78804",

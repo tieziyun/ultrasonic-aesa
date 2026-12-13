@@ -2,10 +2,10 @@
  "name": "in_retry_latch",
  "ok": true,
  "error": "",
- "seconds": 135.7,
- "digest": "960c1bf08eca65918ad957f1a5072a37a44fd0ef3b162acf53051b9ea719da55",
+ "seconds": 165.9,
+ "digest": "e8b41beac82a4dfb548f846e71c6162b4761b96a92ca397fc72be89e8251b3fb",
  "proof": {
-  "parts": 23,
+  "parts": 25,
   "left_out": [
    [
     "power",
@@ -35,6 +35,12 @@
     "power",
     "TP9515",
     "FLT",
+    "test point"
+   ],
+   [
+    "power",
+    "TP9520",
+    "SHDN",
     "test point"
    ]
   ],
@@ -102,6 +108,15 @@
     ],
     "100n"
    ],
+   "C9560": [
+    "power",
+    "C",
+    [
+     "VIN_JACK",
+     "0"
+    ],
+    "100u"
+   ],
    "D9502": [
     "power",
     "D",
@@ -146,6 +161,15 @@
      "Net__D9502_A_"
     ],
     "DLEDR"
+   ],
+   "D9533": [
+    "power",
+    "DT",
+    [
+     "0",
+     "VIN_JACK"
+    ],
+    "DTVS24"
    ],
    "F9501": [
     "power",
@@ -287,6 +311,12 @@
   ],
   [
    "DSS14",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DTVS24",
    "(in the netlist)",
    false,
    false
@@ -598,5 +628,5 @@
    true
   ]
  ],
- "points": 130197
+ "points": 130171
 }

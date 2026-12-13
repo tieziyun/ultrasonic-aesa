@@ -7,12 +7,17 @@ This keeps one page per sheet file (the first instance) and fixes it up:
   * an "up" link in the top margin returns to the parent sheet
   * bookmarks: one per sheet, nested as in the hierarchy, with the sheet title
   * the page ids in the title blocks are renumbered "n/14"
+  * part pop-ups, as in an Altium smart PDF: hovering over a part shows its reference, value, description, maker's
+    part number, LCSC number, footprint and datasheet; clicking it opens the datasheet. Built from the property
+    pop-ups KiCad writes (a JavaScript menu that only Acrobat runs) as plain button tooltips (/TU), which Acrobat,
+    Edge, Firefox and most viewers show on hover; part numbers and datasheets from docs/datasheets/index.json
 
 gen_top.py runs this at the end, so the PDF follows every schematic change. By hand:
   C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\export_pdf.py
 The 115-page KiCad export stays in build/aesa_schematic_full.pdf (not committed).
 """
 
+import json
 import re
 import subprocess
 import sys
@@ -55,6 +60,93 @@ def same_size(doc):
                 continue
             page.insert_link(new)
     return out
+
+
+DS_INDEX = REPO / "docs" / "datasheets" / "index.json"
+SKIP = ("#",)                       # power symbols and flags: no part
+
+
+def kicad_popups(page):
+    """KiCad's property pop-ups on a page of its export: [(rect, {field: value}, datasheet url)]."""
+    out = []
+    doc = page.parent
+    for xref, _, _ in page.annot_xrefs():
+        kind, js = doc.xref_get_key(xref, "A/JS")
+        if "ShM" not in js:
+            continue
+        fields, url = {}, None
+        for name_value, ret in re.findall(r'\["((?:[^"\\]|\\.)*)"(?:,\s*"((?:[^"\\]|\\.)*)")?\]', js):
+            # KiCad escapes quotes etc. as \uXXXX inside its JavaScript strings; leave other characters as they are
+            txt = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), name_value).replace('\\"', '"')
+            if " = " in txt:
+                k, v = txt.split(" = ", 1)
+                fields[k.strip()] = v.strip()
+            if ret.startswith("http"):
+                url = ret
+        r = doc.xref_get_key(xref, "Rect")[1].strip("[] ").split()
+        x0, y0, x1, y1 = map(float, r)
+        h = page.rect.height  # PDF rectangles count from the bottom; fitz pages from the top
+        out.append((fitz.Rect(x0, h - y1, x1, h - y0), fields, url))
+    return out
+
+
+def tooltip(f, ds, reused):
+    """Hover text of one part."""
+    ref, val = f.get("Reference", "?"), f.get("Value", "")
+    lines = [f"{ref}   {val}"]
+    if f.get("Description"):
+        lines.append(f["Description"])
+    code = (f.get("LCSC") or "").split(" ")[0]
+    info = ds.get(code) or ds.get(val) or {}
+    if info.get("mpn") and info.get("maker"):
+        lines.append(f"Part: {info['mpn']} ({info['maker']})")
+    if f.get("LCSC"):
+        lines.append(f"LCSC: {f['LCSC']}")
+    if f.get("Footprint"):
+        lines.append(f"Footprint: {f['Footprint'].split(':')[-1]}")
+    if info.get("file"):
+        lines.append(f"Datasheet: docs/datasheets/{info['file']} (click to open the maker's)")
+    if reused > 1:
+        lines.append(f"(first of {reused} copies of this sheet; the others are numbered the same way)")
+    return "\n".join(lines)
+
+
+def add_part_popups(out, full, first, count):
+    """Invisible push buttons over every part: tooltip on hover, datasheet on click."""
+    ds = json.loads(DS_INDEX.read_text(encoding="utf-8")) if DS_INDEX.exists() else {}
+    by_value = {}
+    for code, info in ds.items():
+        for used in info.get("used_as", []):
+            by_value.setdefault(used, info)
+    ds = {**by_value, **ds}
+    n = 0
+    for k, name in enumerate(ORDER):
+        src, dst = full[first[name]], out[k]
+        s = dst.rect.width / src.rect.width
+        seen = {}
+        for rect, f, url in kicad_popups(src):
+            ref = f.get("Reference", "")
+            if not ref or ref.startswith(SKIP):
+                continue
+            seen[ref] = seen.get(ref, 0) + 1
+            code = (f.get("LCSC") or "").split(" ")[0]
+            url = url or (ds.get(code) or ds.get(f.get("Value", "")) or {}).get("url")
+            w = fitz.Widget()
+            w.field_type = fitz.PDF_WIDGET_TYPE_BUTTON
+            w.field_name = f"{name}.{ref}.{seen[ref]}"
+            w.field_label = tooltip(f, ds, count[name])   # /TU: the tooltip
+            w.rect = rect * fitz.Matrix(s, s)
+            w.border_width = 0
+            w.border_color = None
+            w.fill_color = None
+            w.button_caption = ""
+            dst.add_widget(w)
+            if url:
+                esc = url.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+                out.xref_set_key(w.xref, "A", f"<</S/URI/URI({esc})>>")
+            out.xref_set_key(w.xref, "MK", "<<>>")   # no border, no background, no caption
+            n += 1
+    return n
 
 
 def main():
@@ -120,6 +212,7 @@ def main():
             new_page[n] + 1] for n in ORDER]
     dst = None  # release the last page, so its new links are in the document before it is copied
     out = same_size(out)
+    parts = add_part_popups(out, full, first, count)
     out.set_toc(toc)
     out.set_metadata({"title": title["aesa"], "subject": "Schematic, one page per sheet"})
     try:
@@ -132,7 +225,7 @@ def main():
     unlinked = [n for n in ORDER if n != "aesa" and n not in parent]
     if unlinked:
         raise SystemExit(f"no block links to: {unlinked}")
-    print(f"{OUT.relative_to(REPO)}: {len(ORDER)} pages, {sum(len(p.get_links()) for p in out)} links, "
+    print(f"{OUT.relative_to(REPO)}: {len(ORDER)} pages, {sum(len(p.get_links()) for p in out)} links, {parts} part pop-ups, "
           f"{OUT.stat().st_size // 1024} KB (all {full.page_count} instance pages: {FULL.relative_to(REPO)})")
 
 

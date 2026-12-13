@@ -2,10 +2,10 @@
  "name": "in_overload",
  "ok": true,
  "error": "",
- "seconds": 15.3,
- "digest": "5462dfa1901482737168431294f8d41d05b2a4941af69f9aeca8b8f5ecc17c3a",
+ "seconds": 15.4,
+ "digest": "aa48904c9d6a5313b0cf03cd290bfb388b03db9c70cd83382b7a922a4b1fc9f0",
  "proof": {
-  "parts": 23,
+  "parts": 25,
   "left_out": [
    [
     "power",
@@ -35,6 +35,12 @@
     "power",
     "TP9515",
     "FLT",
+    "test point"
+   ],
+   [
+    "power",
+    "TP9520",
+    "SHDN",
     "test point"
    ]
   ],
@@ -102,6 +108,15 @@
     ],
     "100n"
    ],
+   "C9560": [
+    "power",
+    "C",
+    [
+     "VIN_JACK",
+     "0"
+    ],
+    "100u"
+   ],
    "D9502": [
     "power",
     "D",
@@ -146,6 +161,15 @@
      "Net__D9502_A_"
     ],
     "DLEDR"
+   ],
+   "D9533": [
+    "power",
+    "DT",
+    [
+     "0",
+     "VIN_JACK"
+    ],
+    "DTVS24"
    ],
    "F9501": [
     "power",
@@ -287,6 +311,12 @@
   ],
   [
    "DSS14",
+   "(in the netlist)",
+   false,
+   false
+  ],
+  [
+   "DTVS24",
    "(in the netlist)",
    false,
    false
@@ -598,5 +628,5 @@
    true
   ]
  ],
- "points": 4402
+ "points": 4261
 }

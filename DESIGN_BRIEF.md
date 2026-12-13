@@ -11,7 +11,7 @@ This file holds the requirements, the decisions and why they were made, the part
 | Area | State |
 |---|---|
 | Schematic | Complete in KiCad (`kicad/aesa.kicad_pro`, the source of truth; PDF [docs/schematics/aesa_schematic.pdf](docs/schematics/aesa_schematic.pdf)). ERC 0 violations. Design checks 19 of 19 pass ([docs/design-check.md](docs/design-check.md)). Every IC, diode, LED, connector, mic and transducer checked against its datasheet's pin table and package drawing: no errors ([docs/footprint_pinout_check.md](docs/footprint_pinout_check.md), 2026-12-07, with the list to check at JLCPCB's placement preview). Every part has an LCSC number ([docs/bom.md](docs/bom.md), about $357 of parts per board). Checked against public pre-layout schematic checklists on 2026-12-08; what that added is in section 12. |
-| Simulations | Signal path, clocks and board-to-board link: 13 LTspice runs. Power: 45 PSpice-for-TI runs with TI's own models, built straight from the power sheets. All pass; the 11 runs that contain the 12 V input are re-run with the TVS D9533 added on 2026-12-08 ([sim/reports/](sim/reports/README.md)). |
+| Simulations | Signal path, clocks and board-to-board link: 13 LTspice runs. Power: 45 PSpice-for-TI runs with TI's own models, built straight from the power sheets. All pass; the 11 runs that contain the 12 V input are re-run with the TVS D9533 and the damping capacitor C9560 (2026-12-09) ([sim/reports/](sim/reports/README.md)). |
 | Board | Placed, and being routed block by block (section 9). All schematic parts are on the board (2026-12-05). The board-to-board buffers sit in a 20 mm strip under the ribbon headers; everything below moved down with its copper, so the board is 192 × 335 mm. |
 | Before routing | Section 11. |
 
@@ -199,6 +199,7 @@ Each rail runs: regulator node `*_REG` → solder jumper (open as delivered, sol
 
 ### 6.3 12 V input
 
+- **At the jack:** C9560 (100 µF 50 V electrolytic) damps the cable's ring at plug-in. Without it the ring went above the eFuse's 13.2 V cut-off, which then stays off at 12.6 V because it releases only at about 12.0–12.4 V (found by the whole-sheet plug-in simulation, 2026-12-09). Keep it beside the jack. At 12.6 V the eFuse's OVP pin (1.14 V) sits inside its comparator's hysteresis band (releases below 1.10 V, trips above 1.19 V): the chip starts, because the pin rises from 0 V with the input, but TI's model, started inside the band, comes up tripped or not at random. So the whole-sheet run starts the adapter at 11.8 V and raises it to 12.6 V (power plan section 5, 2026-12-13). The divider cannot put 12.6 V below the release level without letting the worst-case cut-off pass the LM2731's 14 V input maximum, so it is kept; the cost is that after a real over-voltage trip, an adapter above about 12.2 V keeps the board off until it is re-plugged. The first power-up plugs the adapter in ten times and checks that the board starts each time.
 - **Path:** jack → **TPS26600 eFuse** → 2 A polyfuse (back-up) → filter (10 µF, 1 µH, 100 µF electrolytic whose ESR damps it; about 57 dB at 400 kHz) → VIN.
 - **The eFuse:**
   - Survives about 55 V on its input: the OVP pin reaches its 5 V absolute maximum (to RTN) through the divider at
@@ -217,7 +218,7 @@ Each rail runs: regulator node `*_REG` → solder jumper (open as delivered, sol
 - **EFUSE_RTN:** the eFuse's RTN pin, its pad and its support parts sit on their own net, not GND. The reverse-polarity block is between RTN and GND inside the chip, and tying them would disable it (datasheet 9.3.5.5). On the board: a small RTN copper island under U9508.
 - **Test points:** adapter voltage TP9513, VIN TP9501, FLT TP9515 (low = fault), IMON TP9514 (1.17 V per A typical, 1.08–1.28), SHDN TP9520 (open = on, its internal pull-up holds it at 2.7 V; ground it to switch the whole board off while testing).
 - **Long supply runs:** the switchers sit at the bottom edge, far from the ADCs, so VIN runs about 280 mm from the jack and +5V about 300 mm back up to the top LDOs. A 100 µF 50 V electrolytic sits at each far end (C9550 on VIN, C9551 on +5V); its ESR damps the feed inductance against the ceramic capacitors. Route both trunks 2 mm wide.
-- **Snubbers:** unfitted RC snubbers (4.7 Ω + 470 pF, DNP) on SW_5V, SW_P, SW_N and SW_VDRV, fitted only if a measurement shows ringing.
+- **Snubbers:** unfitted RC snubbers (4.7 Ω + 470 pF, DNP) on SW_5V, SW_P, SW_N and SW_VDRV, fitted only if a measurement shows ringing. Fitted, the resistor burns C × V² × f (27 / 15 / 87 / 69 mW with 470 pF): R9529 and R9530 are 1206 (250 mW); R9528 and R9531 stay 0603 (100 mW; R9531's pads are already routed), so SW_VDRV gets 220 pF or less. How to size one: the first power-up plan, step 6.
 
 ### 6.4 The regulators
 
@@ -460,7 +461,7 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 
 | # | Item | Blocks |
 |---|---|---|
-| 1 | Route the buffer strip (ISO1–6, I2CB1–3) and the header-to-strip and strip-to-panel connections; only the 5 FPGA clocks cross the strip, about 20 mm longer than before. Also route the 2026-12-08 additions (35 parts, placed): the 30 test pads, D9533 by the jack, TP9520, and R9914 / R9915 / U9901 by J9905 | inter-block routing |
+| 1 | Route the buffer strip (ISO1–6, I2CB1–3) and the header-to-strip and strip-to-panel connections; only the 5 FPGA clocks cross the strip, about 20 mm longer than before. Also route the 2026-12-08/09 additions (36 parts, placed): the 30 test pads, D9533 and C9560 by the jack, TP9520, and R9914 / R9915 / U9901 by J9905 | inter-block routing |
 | 2 | **Copper for the two SOT-23 switchers** (TPS54302, LM2731), which pass 125 °C at worst-case load as drawn | power routing |
 | 3 | Route the new power parts and redo the copper of the LDO sections 7 and 8 | power routing |
 | 4 | Ribbon cables (checked 2026-12-05): both ends are keyed box headers numbered alike, so two standard straight-through 40-way IDC ribbons, at most 15 cm, need no twist or crossing ([docs/fpga_developer_notes.md](docs/fpga_developer_notes.md) section 2). Left: compare with the silkscreen of the board in hand | — Mounting (2026-12-07): with the AXU3EGB behind the panel, its components facing away and both header edges at the top, pin 1 points the same way at both ends, so each ribbon arches over the top edge with no twist (about 6–8 cm). Facing the panel, each ribbon needs a harmless half-twist. Back silkscreen beside each header names its AXU3EGB header (J46 TX, J45 ADCs). J46 is the AXU3EGB's left header seen from its component side (schematic J15), J45 the right (J16), so in the twist-free mounting the two ribbons cross once, harmlessly; facing the panel they run parallel with a half-twist each. Swapping our two headers would give both, but means moving them and mirroring the buffer strip under them: not worth it for a cosmetic gain (2026-12-07) |
@@ -497,6 +498,7 @@ The AXU3EGB user manual Rev 1.0, Part 3.8, names the headers **J46** (banks 43/4
 | Board-to-board buffers in one strip under the ribbon headers; board grows 20 mm to 192 × 335 mm | 2026-12-05 | 9 |
 | Schematic review fixes: TX_OE_N pull-up to +5V; eFuse over-voltage 13.2 V (R9561 510 Ω in series with R9524, Basic parts); third +3V3A output capacitor; 10 µF on FPGA_3V3; transducers marked hand-soldered instead of DNP; J9502 shunt on the BOM. VDRV clamp kept, checked at bring-up; clock buffers TI SN74LVC2G34DCKR (C14461) | 2026-12-06 | 5.3, 6, 7.2 |
 | Pre-layout checklist additions: 30 test pads on the panel-side clocks, I²C and control lines (far end of each net); 100 Ω + TPD2E2U06 ESD clamp on the off-board air-sensor I²C header J9905; SMBJ24CA bidirectional TVS on the 12 V jack; test point TP9520 on the eFuse's SHDN | 2026-12-08 | 6.3, 9.3, 11 |
+| C9560, 100 µF electrolytic across the jack: damps the plug-in ring that tripped the eFuse's over-voltage cut-off and kept the board off at 12.6 V | 2026-12-09 | 6.3 |
 
 ## 13. References
 

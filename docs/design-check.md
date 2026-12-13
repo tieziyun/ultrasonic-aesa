@@ -1,6 +1,6 @@
 # Design check
 
-Run 2026-12-08 17:35 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
+Run 2026-12-09 12:32 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
 
 | # | Check | Result |
 |---|---|---|
@@ -32,7 +32,7 @@ kicad-cli ERC on the full hierarchy: 0 violations.
 <a id="2"></a>
 ## 2. Part counts and references: PASS
 
-2361 parts, 141 distinct values.
+2362 parts, 141 distinct values.
 | Part | Count |
 |---|---|
 | OPA1678IDR | 64 |
@@ -65,19 +65,19 @@ Duplicate references: 0.
 <a id="4"></a>
 ## 4. LCSC numbers: PASS
 
-Parts with an LCSC number: 2174; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
+Parts with an LCSC number: 2175; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
 
 TBD values (count): 
 
 <a id="5"></a>
 ## 5. Datasheets in docs/datasheets/ for every part: PASS
 
-94 distinct parts, 94 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
+95 distinct parts, 95 with a datasheet PDF (scripts/datasheets.py, run by bom.py).
 
 <a id="6"></a>
 ## 6. 3D model for every part: PASS
 
-2238 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
+2239 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
 
 <a id="7"></a>
 ## 7. TX chain, all 64 elements (header -> buffer -> 595 -> UCC27524 -> DRVn -> channel): PASS
@@ -205,6 +205,7 @@ Errors: 0.
 - C9535 47u 50V: + on VDRV, - on GND: ok
 - C9550 100u 50V: + on VIN, - on GND: ok
 - C9551 100u 50V: + on +5V, - on GND: ok
+- C9560 100u 50V: + on VIN_JACK, - on GND: ok
 - D9502 green: anode Net-(D9502-A), cathode GND
 - D9503 green: anode Net-(D9503-A), cathode GND
 - D9508 SS14: anode SW_VDRV, cathode VDRV_REG

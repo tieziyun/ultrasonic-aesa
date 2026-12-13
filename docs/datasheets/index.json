@@ -10,6 +10,17 @@
    "600R@100MHz 0603"
   ]
  },
+ "C104836": {
+  "date": "2026-12-09",
+  "file": "RTT064R70FTP_C104836.pdf",
+  "maker": "RALEC",
+  "mpn": "RTT064R70FTP",
+  "sha1": "e9ca86d4f3ca1723616133bf5a292c519fc0ea66",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/f561434f78d3b0bc4bb578492d55b729.pdf?productCode=C104836",
+  "used_as": [
+   "4.7 1% DNP"
+  ]
+ },
  "C105196": {
   "date": "2026-12-07",
   "file": "0603B105K250CT_C388002.pdf",

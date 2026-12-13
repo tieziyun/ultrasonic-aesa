@@ -27,8 +27,9 @@ staged first power-up answer the rest, and section 6 says which covers what.
   on 7–8 December after the eFuse changes (R9525 6.8 kΩ, C9559 100 nF). The +5V dips during TX bursts of Power 1
   (skipped switching cycles of the buck's model, up to 110 mV for a few µs) were accepted as a model artefact on
   8 December; the check now measures +5V averaged over 100 µs (section 8).
-- **Re-run queued (2026-12-08):** the TVS D9533 (SMBJ24CA, bidirectional) went across the jack, so the 11 runs that
-  contain the 12 V input (`in_*`, `vd_short`, `vd_train`, `main_plug`, `main_tx`) are simulated again with it. Below
+- **Re-run queued (2026-12-09):** the TVS D9533 (SMBJ24CA, bidirectional) and the damping capacitor C9560 went
+  across the jack (section 5: without C9560 the plug-in run did not start), so the 11 runs that contain the 12 V
+  input (`in_*`, `vd_short`, `vd_train`, `main_plug`, `main_tx`) are simulated again with both. Below
   its 26.7 V breakdown it is about 400 pF across VIN_JACK. The new SHDN test point TP9520 changes nothing in the
   simulation: a pin whose net reaches only test points is simulated as open, as before.
 - **The simulated circuit is the schematic, checked twice (section 8):** an independent cross-check of every
@@ -341,6 +342,9 @@ Each fix is on the schematic and its re-run passes.
 | Found by | Problem | Fix |
 |---|---|---|
 | Overload run | When the eFuse cut off, the input filter's inductor drove its output to −0.39 V (limit −0.3 V) | **D9514**, a Schottky across the eFuse output |
+| Whole-sheet plug-in run (`main_plug`, 2026-12-09) | **The board did not start.** Plugging the 12.6 V adapter in through its 1 µH cable rang the jack up to 20.4 V and then around 13.2 V for about 100 µs; the eFuse's OVP pin spent 38 µs above its 1.19 V trip level, so the over-voltage cut-off tripped. It releases only below 1.085–1.125 V on the OVP pin, about 12.0–12.4 V on the jack, and a 12.6 V adapter holds it at 1.14 V, so the eFuse stayed off for the whole run. Marginal: earlier runs happened not to cross the trip level; the TVS's 400 pF changed the ring just enough | **C9560**, a 100 µF 50 V electrolytic across the jack: its 0.34 Ω ESR against the cable's ~0.1 Ω impedance damps the ring. Checked on the first 0.5 ms: the jack rises to 12.6 V with no overshoot, the OVP pin peaks at 1.141 V (lowest trip 1.17 V). The adapter now charges it with a short spike at plug-in (28 A for about 10 µs from the ideal source of the bench) |
+| Re-run of the whole sheet with C9560 (2026-12-09/13) | The plug-in run (`main_plug`) still did not start: the eFuse's soft-start ramp ran, but its switch never turned on. Tests on the first 2.5 ms: the old netlist starts when plugged in with a 1 µs step (the jack rings to 20 V) but not with a 50 µs ramp (no ring); with C9560, a 10 µF + 1 Ω damper, or C9560 plus a filter on the OVP pin it does not start; with the adapter already on at t = 0 it starts normally (soft start from 0 V, VIN 9.9 V at 2.5 ms); the input bench (`in_hotplug`, same eFuse, plug-in and C9560) starts too. So in this whole-sheet bench TI's TPS26600 model only starts from a ringing input: a model behaviour, not the datasheet's. One unresolved TI forum thread reports a TPS26601 (48 V, large electrolytics on IN) that faulted from a mains adapter but not from a bench supply, so the real board is checked (section 7, step 7) | `main_plug` starts with the adapter on (the eFuse still soft-starts from 0 V); the plug-in stays checked by `in_hotplug`. C9560 kept: clean 12.6 V at plug-in, no overshoot |
+| Cause of the start failures, from the datasheet (2026-12-13) | With the adapter on at 12.6 V the run still did not start (`main_plug`, 14 ms), while `main_tx` at 12 V did. The TPS2660 datasheet (7.5, 9.3.2) explains it: the OVP comparator trips above 1.17/1.19/1.225 V (min/typ/max) and releases below 1.085/1.10/1.125 V, and only a pin above the trip level turns the FET off. At 12.6 V the pin sits at 1.14 V (1.155 V worst case with 1 % resistors), inside that hysteresis band. On the board the pin rises from 0 V with the input, so the comparator comes up released and the eFuse starts. TI's model has no such history: started inside the band it comes up tripped or released depending on solver details (12.6 V without the TVS started, with it not; a ringing plug-in dips the pin below 1.10 V and clears it; at 12 V the pin is at 1.086 V and it always starts). Moving the divider so that 12.6 V sits below the release level is not possible: that needs a ratio ≤ 0.0850 with 1 % resistors, while keeping the worst-case trip under the LM2731's 14 V input maximum needs ≥ 0.0887 | Divider kept (cut-off 12.9–13.6 V). `main_plug` starts the adapter at 11.8 V (pin 1.068 V, below the lowest release level) and raises it to 12.6 V from 0.5 to 1 ms, the history the chip has; tested on 2.5 ms (VIN_PROT 9.9 V at 2.5 ms, OVP pin 1.133 V). Real consequence: after a genuine over-voltage trip, an adapter above about 12.0–12.4 V keeps the board off until it is re-plugged (section 7, step 7) |
 | ±5VA power-down | −5VA rose close to its +0.3 V limit while +5VA held up | **D9512, D9513**, Schottky clamps on ±5VA |
 | ±5VA power-down, −6V5 start-up | With SS14 clamps, −5VA still reached +0.286 V and −6V5 +0.28 V: 14–20 mV inside +0.3 V on a typical-parameter model, and a Schottky's drop rises in the cold | **SS54** for D9506, D9512, D9513 (MDD, LCSC C22452, JLCPCB Basic, same SMA footprint): about 0.15 V at 0.1 A instead of about 0.3 V. Trade-off: more reverse leakage, harmless at 5–6.5 V on these rails if the diodes sit away from the hot LDOs. Result: −6V5 start-up +0.15 V (half the limit); ±5VA power-down +0.273 V, only 13 mV better (the peak is a 1 A spike, section 4) |
 | +5V load step | The worst-parts step dipped 5.16 % (limit 5 %) | **C9557**, a third 22 µF on +5V |
@@ -414,13 +418,24 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
 6. **At worst-case load** (all 64 elements in CW, 10 minutes):
    - measure the case temperatures of the TPS54302, LM2731 and TPS7A8400A, with a thermocouple, or read TEMP1–3
      over I²C once the FPGA is connected;
-   - scope the switch nodes for ringing, and fit the snubbers only if ringing shows;
+   - scope the switch nodes for ringing, and fit the snubbers only if ringing shows. To size one: note the ring
+     frequency, solder a test capacitor across the node until the ring frequency halves (the node's own
+     capacitance is then a third of it), and fit C = 3–4 × that capacitance with R = √(L/C) from the two
+     frequencies. The resistor burns C × V² × f: with 470 pF that is 27 mW on SW_5V, 15 mW on SW_P, 87 mW on
+     SW_N and 69 mW on SW_VDRV. R9529 (SW_P) and R9530 (SW_N) are 1206 (250 mW); R9528 (SW_5V) and R9531
+     (SW_VDRV) are 0603 (100 mW), so on SW_VDRV keep C at 220 pF or less (32 mW) or fit a 1206 there;
    - scope +5V at TP9502 (AC-coupled, 20 MHz bandwidth limit, short ground spring) while the FPGA sends TX
      bursts, and with TX off. Expect a slow step under 60 mV per burst and no dips of 50–110 mV lasting a few µs
      (the simulated buck skips switching cycles there; section 8 says why that is taken as a model artefact).
      If such dips show on the board, the TPS54302 is skipping cycles: probe its switch node SW_5V on the
      unfitted snubber resistor R9528's pad and check its load before using the receivers during bursts.
-7. **Switch to the 12 V 2 A adapter** and repeat step 2's checks.
+7. **Switch to the 12 V 2 A adapter** and repeat step 2's checks. Then plug the adapter in and out ten times
+   (wait for the LEDs to go dark between tries) and confirm the board starts every time: VIN's LED D9502 on,
+   TP9515 (FLT) high. The simulation cannot show this reliably (section 5, the 2026-12-09/13 row). If a plug-in
+   leaves VIN dark with the jack's LED on, scope the jack and the eFuse's OVP pin (R9523/R9524 junction) at
+   plug-in. Measure the adapter's voltage at TP9513 too: the eFuse's over-voltage cut-off releases only below
+   about 12.0–12.4 V at the jack (datasheet hysteresis), so with an adapter above that a board switched off by an
+   over-voltage spike stays off until the adapter is re-plugged (section 5, the 2026-12-13 row).
 
 ## 8. Still to do
 
