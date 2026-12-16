@@ -43,6 +43,7 @@ Each block that repeats is drawn once and reused, so a change to `channel` appli
 
 | Path | Contents |
 |---|---|
+| [GETTING_STARTED.md](GETTING_STARTED.md) | Setting up a Windows PC for this project: software, install steps, checks, moving computers |
 | [DESIGN_BRIEF.md](DESIGN_BRIEF.md) | Requirements, decisions with reasons and sources, parts, pinouts, open questions |
 | `kicad/` | KiCad 10 project `aesa.kicad_pro`, the source of truth |
 | `scripts/` | Generators: `build_cells.py` (every cell sheet except `channel`: ADC, TX, buffers, mic, headers, power), `gen_top.py` (block diagram, group sheets, references), `sch_annotate.py` (channel title and notes), `export_pdf.py` (PDFs), plus field and LCSC helpers |
@@ -56,7 +57,7 @@ Each block that repeats is drawn once and reused, so a change to `channel` appli
 
 ## Rebuild
 
-Tools: KiCad 10.0 (per-user install), LTspice 24 and PSpice for TI. Run from the repository root in a Windows terminal:
+Set-up first: **[GETTING_STARTED.md](GETTING_STARTED.md)** lists every program needed (KiCad 10.0 per-user, its Python packages, the KiCad MCP server, Python 3.11, LTspice 24, PSpice for TI, optional Claude Code and Freerouting), how to install each, a check that all of them work, and how to move the project to another computer. Then run from the repository root in a Windows terminal:
 
 ```
 set KPY=%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe

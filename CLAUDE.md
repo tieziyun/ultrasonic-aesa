@@ -19,6 +19,7 @@ Read DESIGN_BRIEF.md first. It holds the requirements, decisions, parts and open
 State which criteria drove a choice and what it traded off.
 
 ## Toolchain (Windows, installed 2026-10-19: the standard machine)
+- Setting up another PC, or moving to one: `GETTING_STARTED.md` (every program, versions, install paths, checks, what git does not carry). Keep it in step when a tool is added or changed.
 - KiCad 10.0.6, per-user: `C:\Users\Tiezi\AppData\Local\Programs\KiCad\10.0`
   - CLI: `...\10.0\bin\kicad-cli.exe` (ERC, DRC, renders, Gerbers, BOM/positions)
   - Python with `pcbnew` and SKiDL 3.0.0: `...\10.0\bin\python.exe`. Use this interpreter for design scripts, not the system Python.
