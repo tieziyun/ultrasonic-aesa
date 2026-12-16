@@ -47,7 +47,7 @@ import os
 
 os.environ.setdefault(
     "KICAD10_SYMBOL_DIR",
-    os.path.join(os.environ.get("LOCALAPPDATA", r"C:\Users\Tiezi\AppData\Local"),
+    os.path.join(os.environ["LOCALAPPDATA"],
                  "Programs", "KiCad", "10.0", "share", "kicad", "symbols"),
 )
 

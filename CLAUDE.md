@@ -20,10 +20,10 @@ State which criteria drove a choice and what it traded off.
 
 ## Toolchain (Windows, installed 2026-10-19: the standard machine)
 - Setting up another PC, or moving to one: `GETTING_STARTED.md` (every program, versions, install paths, checks, what git does not carry). Keep it in step when a tool is added or changed.
-- KiCad 10.0.6, per-user: `C:\Users\Tiezi\AppData\Local\Programs\KiCad\10.0`
+- KiCad 10.0.6, per-user: `%LOCALAPPDATA%\Programs\KiCad\10.0`
   - CLI: `...\10.0\bin\kicad-cli.exe` (ERC, DRC, renders, Gerbers, BOM/positions)
   - Python with `pcbnew` and SKiDL 3.0.0: `...\10.0\bin\python.exe`. Use this interpreter for design scripts, not the system Python.
-- SKiDL needs `KICAD10_SYMBOL_DIR=C:\Users\Tiezi\AppData\Local\Programs\KiCad\10.0\share\kicad\symbols` (set it inside the script). The footprint library table exists only after KiCad's GUI has been opened once.
+- SKiDL needs `KICAD10_SYMBOL_DIR=%LOCALAPPDATA%\Programs\KiCad\10.0\share\kicad\symbols` (set it inside the script). The footprint library table exists only after KiCad's GUI has been opened once.
 - Freerouting 2.5.0 autorouter (installed 2026-10-24): run the jar `C:\GitHub\tools\freerouting\jar\fr-2.5.0.jar` on the portable Java 25 `C:\GitHub\tools\jre25\jdk-25.0.4.1+1-jre\bin\java.exe` (the jar needs Java 25, the installed Temurin is 21; the native `cli\freerouting-cli.exe` crashes on start-up). `scripts/route_lib.py` runs it headless; the same command without arguments opens its window. Its settings file `%APPDATA%\freerouting\freerouting.json` has `router.fanout.enabled = false` (2026-10-25): its fanout stage put a via on every SMD pin and took over an hour per pass; our scripts place the GND vias. Progress: `%LOCALAPPDATA%\freerouting\logs\freerouting.log`. Export the board with `pcbnew.ExportSpecctraDSN(board, path)`; import the session with `pcbnew.ImportSpecctraSES`. Freerouting ignores `kicad/aesa.kicad_dru`: run DRC after every autoroute.
 - MCP server `kicad` (mixelpixx/KiCAD-MCP-Server v2.8.2, from `C:\GitHub\tools\KiCAD-MCP-Server`), configured in `.mcp.json`.
 - Plugin `kicad-happy` (project scope): skills kicad, bom, jlcpcb, lcsc, digikey, mouser, element14, pcbway, spice, emc, datasheets.

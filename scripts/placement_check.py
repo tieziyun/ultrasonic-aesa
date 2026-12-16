@@ -1,7 +1,7 @@
 r"""Placement metrics for kicad/aesa.kicad_pcb (run after place.py): distances that decide loop area and
 routability. Prints one line per check with the worst case.
 
-  C:\Users\Tiezi\AppData\Local\Programs\KiCad\10.0\bin\python.exe scripts\placement_check.py
+  %LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe scripts\placement_check.py
 """
 
 import math

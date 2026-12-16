@@ -8,7 +8,7 @@ Exports a fresh netlist and ERC report with kicad-cli, then checks:
   decoupling, capacitor voltage ratings, polarity, regulator outputs from the actual
   divider values, rail testability (test point, isolation, LED), single-pin nets.
 
-  C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\check_design.py
+  %LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\check_design.py
 """
 
 import datetime

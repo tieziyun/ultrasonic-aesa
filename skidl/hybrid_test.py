@@ -1,7 +1,7 @@
 """Test build of the hybrid panel: one transceiver channel plus all 8 MEMS mics.
 
 Run with KiCad's Python from the repo root:
-  C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe skidl\\hybrid_test.py
+  %LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe skidl\\hybrid_test.py
 It runs ERC, writes build/hybrid_test.net and draws build/svg/hybrid_test.svg
 (SKiDL makes a netlist and an SVG drawing, not a KiCad .kicad_sch file).
 """

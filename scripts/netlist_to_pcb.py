@@ -5,7 +5,7 @@ Loads every footprint, copies reference, value and fields (LCSC etc.), assigns p
 and lays the parts out on a simple grid inside a board outline, ready for scripts/place.py
 or manual placement. Run with KiCad's Python:
 
-  C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\netlist_to_pcb.py ^
+  %LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\netlist_to_pcb.py ^
       build\\aesa.net build\\from_netlist.kicad_pcb
 """
 

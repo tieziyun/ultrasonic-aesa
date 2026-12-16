@@ -29,8 +29,10 @@ a section says otherwise.
 
 **Paths matter.** The scripts look for KiCad in `%LOCALAPPDATA%\Programs\KiCad\10.0` (so a per-user install),
 LTspice in `%LOCALAPPDATA%\Programs\ADI\LTspice`, PSpice for TI in `C:\Cadence\PSpiceTI` with its models in
-`C:\cds_spb_home\cdssetup\pspTILibDir`, and the helper tools in `C:\GitHub\tools`. Keep the repository at
-`C:\GitHub\ultrasonic-aesa`: Claude Code keeps its project notes under a folder named after that path.
+`C:\cds_spb_home\cdssetup\pspTILibDir`, and the helper tools in `C:\GitHub\tools`. Nothing depends on the
+Windows user name. To keep the helper tools elsewhere, set a user environment variable `AESA_TOOLS` to that
+folder (the scripts and `.mcp.json` both read it). Keep the repository at `C:\GitHub\ultrasonic-aesa`: Claude
+Code keeps its project notes under a folder named after that path.
 
 **Hardware:** 16 GB RAM works; 32 GB is better with KiCad, Vivado and a browser open together. PSpice for TI
 runs one simulation at a time on about one core, so a fast single core matters more than many cores; the
@@ -92,8 +94,8 @@ whole-sheet power runs take 2.5–6 hours each on a laptop.
     The project's subagents (`.claude/agents/`) and the MCP server entry (`.mcp.json`) come with the repository.
     `/mcp` should list `kicad` as connected.
 11. **Freerouting** (optional, autorouting only). Download the Temurin **JRE 25** zip for Windows x64 from
-    adoptium.net and unpack it so that `C:\GitHub\tools\jre25\jdk-25.0.4.1+1-jre\bin\java.exe` exists (another
-    25.x build has another folder name: then change `JAVA` in `scripts/route_lib.py`). Put `fr-2.5.0.jar` from
+    adoptium.net and unpack it into `C:\GitHub\tools\jre25\`, so that `jre25\<its folder>\bin\java.exe` exists
+    (any 25.x build; `scripts/route_lib.py` finds it). Put `fr-2.5.0.jar` from
     github.com/freerouting/freerouting/releases in `C:\GitHub\tools\freerouting\jar\`. Run it once, then set
     `"router": {"fanout": {"enabled": false}}` in `%APPDATA%\freerouting\freerouting.json` (its fanout stage puts a
     via on every pad and takes hours; the scripts place the ground vias themselves).
@@ -157,7 +159,6 @@ Then open `kicad\aesa.kicad_pro` in KiCad, and the board, to see that the 3D vie
    | `%APPDATA%\freerouting\freerouting.json` | small | Freerouting with fanout off (only if you use it) |
 
    `build\` need not be copied: the scripts regenerate it.
-4. **If the Windows user name is not the same** on both computers: the scripts follow `%LOCALAPPDATA%` and need
-   nothing, but `.mcp.json` names KiCad's Python by full path (`C:\Users\<name>\AppData\Local\...`, two lines);
-   change the user name there, and keep that change out of commits made from the other computer.
+4. Nothing in the repository names a Windows user: the scripts, `.mcp.json` and the agent files find KiCad
+   through `%LOCALAPPDATA%`, so a different user name needs no change.
 5. Run the checks of section 3.

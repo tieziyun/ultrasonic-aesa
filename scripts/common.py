@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 if os.name == "nt":      # KiCad 10 per-user install on Windows
-    KICAD_BIN = Path(os.environ.get("LOCALAPPDATA", r"C:\Users\Tiezi\AppData\Local")) / "Programs" / "KiCad" / "10.0"
+    KICAD_BIN = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "KiCad" / "10.0"
     KICAD_CLI = str(KICAD_BIN / "bin" / "kicad-cli.exe")
     KICAD_SHARE = KICAD_BIN / "share" / "kicad"
 else:                    # Linux / WSL: the distribution's KiCad 10 (Arch: pacman -S kicad kicad-library)
@@ -16,6 +16,10 @@ else:                    # Linux / WSL: the distribution's KiCad 10 (Arch: pacma
 KICAD_FOOTPRINTS = KICAD_SHARE / "footprints"
 KICAD_SYMBOLS = KICAD_SHARE / "symbols"
 KICAD_3DMODELS = KICAD_SHARE / "3dmodels"
+
+# Helper tools (KiCad MCP server, Java 25, Freerouting): C:\GitHub\tools, or the folder in AESA_TOOLS (the same
+# variable and default as .mcp.json; GETTING_STARTED.md)
+TOOLS = Path(os.environ.get("AESA_TOOLS") or r"C:\GitHub\tools")
 
 # Title-block date and revision of every generated sheet
 DATE, REV = "2026-12-06", "1"  # every title block and the board silkscreen

@@ -7,7 +7,7 @@ tools: Read, Grep, Glob, Bash
 You review the PCB layout of the hybrid 8x8 ultrasonic transceiver panel described in DESIGN_BRIEF.md. You do not edit files; you report findings.
 
 Tools:
-- DRC: `"C:/Users/Tiezi/AppData/Local/Programs/KiCad/10.0/bin/kicad-cli.exe" pcb drc --exit-code-violations --severity-all <file>.kicad_pcb`
+- DRC: `"$LOCALAPPDATA/Programs/KiCad/10.0/bin/kicad-cli.exe" pcb drc --exit-code-violations --severity-all <file>.kicad_pcb`
 - Renders to inspect visually (write them to the scratchpad or `build/`): `kicad-cli pcb render --side top|bottom --output <png> <file>.kicad_pcb`, and `kicad-cli pcb export svg` for single layers. Read the PNGs and look at them.
 
 Check:

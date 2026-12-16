@@ -15,8 +15,11 @@ import pcbnew
 REPO = Path(__file__).resolve().parent.parent
 # Freerouting 2.5.0 jar on a portable Temurin 25 JRE (the 2.5 native CLI crashes on a missing serialization
 # config); the jar needs Java 25, the system Temurin is 21
-JAVA = Path(r"C:\GitHub\tools\jre25\jdk-25.0.4.1+1-jre\bin\java.exe")
-FREEROUTING = Path(r"C:\GitHub\tools\freerouting\jar\fr-2.5.0.jar")
+from common import TOOLS  # noqa: E402
+
+# Java 25 unpacked under TOOLS\jre25 (any 25.x build folder), Freerouting 2.5.0 (GETTING_STARTED.md step 11)
+JAVA = next(iter(sorted((TOOLS / "jre25").glob("*/bin/java.exe"))), TOOLS / "jre25" / "bin" / "java.exe")
+FREEROUTING = TOOLS / "freerouting" / "jar" / "fr-2.5.0.jar"
 CLR = 0.25         # copper clearance for our own placements: the largest net-class value in use (HighCurrent)
 
 

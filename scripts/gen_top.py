@@ -16,7 +16,7 @@ TXG k -> 100+k, TXEN j -> 120+j, CLKB j -> 130+j (j = 1..10), MIC m -> 140+m, po
 local references are unique across the two), headers 99.
 Run it after editing any sheet (it then exports docs/schematics/aesa_schematic.pdf; --no-pdf skips that):
 
-  C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\gen_top.py
+  %LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\gen_top.py
 """
 
 import re

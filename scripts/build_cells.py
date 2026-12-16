@@ -19,7 +19,7 @@ Parts are placed with the KiCad MCP server's handlers in-process (no 30 s timeou
 pin then gets a 2.54 mm wire stub ending in a power symbol, a label (local, global or
 hierarchical) or a no-connect; `tie` joins a run of pins on one side with a short bus.
 
-  C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\build_cells.py [sheet ...]
+  %LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\build_cells.py [sheet ...]
 
 Afterwards run scripts/gen_top.py, scripts/sch_lcsc.py kicad/*.kicad_sch and kicad-cli ERC.
 """
@@ -36,12 +36,12 @@ import time
 import uuid
 from pathlib import Path
 
-from common import DATE, KICAD_CLI, REV, block_end
+from common import DATE, KICAD_CLI, REV, TOOLS, block_end
 from power_sections import BOXES, CIRCUIT_SHIFT, origin
 
 REPO = Path(__file__).resolve().parent.parent
 KDIR = REPO / "kicad"
-MCP_PY = r"C:\GitHub\tools\KiCAD-MCP-Server\python"
+MCP_PY = str(TOOLS / "KiCAD-MCP-Server" / "python")
 
 sys.path.insert(0, MCP_PY)
 _cwd = os.getcwd()

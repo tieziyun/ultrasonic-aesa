@@ -29,7 +29,7 @@ import psprun  # noqa: E402
 
 OUT = HERE / "psp"
 # KiCad 10 per-user install (as scripts/common.py): follows the Windows user, not one machine
-KICAD_CLI = Path(os.environ.get("LOCALAPPDATA", r"C:\Users\Tiezi\AppData\Local")) / "Programs" / "KiCad" / "10.0" / "bin" / "kicad-cli.exe"
+KICAD_CLI = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "KiCad" / "10.0" / "bin" / "kicad-cli.exe"
 SWITCHERS = {"TPS54302_TRANS", "LM2731X_TRANS", "TPS61085", "LMR33630B_TRANS"}
 NO_GMIN = {"LMR33630B_TRANS"}
 TIGHT = {"TPS54302_TRANS", "LMR33630B_TRANS"}

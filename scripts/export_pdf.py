@@ -13,7 +13,7 @@ This keeps one page per sheet file (the first instance) and fixes it up:
     Edge, Firefox and most viewers show on hover; part numbers and datasheets from docs/datasheets/index.json
 
 gen_top.py runs this at the end, so the PDF follows every schematic change. By hand:
-  C:\\Users\\Tiezi\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\export_pdf.py
+  %LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe scripts\\export_pdf.py
 The 143-page KiCad export stays in build/aesa_schematic_full.pdf (not committed).
 """
 
