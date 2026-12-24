@@ -1435,6 +1435,9 @@ PSP_ASSUMPTIONS = [
     "sources with a 1 A/µs edge; the adapter is an ideal source behind a 1 µH, 50 mΩ cable (about 1.5 m).",
     "Runs that start in steady state set initial voltages (.IC) on the rails and feedback nodes and use the "
     "TPS54302 model's own STEADY_STATE option; PSpice solves the rest of the operating point from them.",
+    "Every rail a run reaches also carries the decoupling of the other sheets (CBOARD_<rail>, summed from KiCad's "
+    "netlist of the whole design: +3V3 164 µF at the ADCs, ±5VA 64 µF each in the channels, VDRV 35 µF at the gate "
+    "drivers, +3V3A 18 µF, +5V 2 µF), as one ideal capacitor at the regulator's output; corner runs scale them too.",
     "Thermal behaviour (junction temperatures) is not simulated here: see docs/power_budget.md.",
 ]
 
@@ -1443,7 +1446,9 @@ TPS7A3301_NOTE = (
     "then about 31 mA, and at power-down its output collapses while its input is still at −5 V. The datasheet "
     "(section 7.3.1) gives a current limit of 1.9 A typical, \"largely independent of output voltage\". The real "
     "part therefore holds −5VA better than the model at start-up against the op-amp load (0.32 A) and at "
-    "power-down; the model's results are the pessimistic side.")
+    "power-down; the model's results are the pessimistic side. Its soft start is also about 40 times faster than "
+    "the datasheet's 1.2 ms per nF of NR/SS (99 % in 32 ms with 1 µF, where the datasheet gives 1.2 s): on the board, "
+    "−5VA with C9528 = 100 nF takes about 120 ms, not the few ms simulated here. Measure it at bring-up.")
 TPS7A84_NOTE = (
     "The +3V3A runs start from zero and act after the soft start (+3V3A reaches 99 % at 127 ms): initial "
     "conditions on the pins do not set the TPS7A84 model's internal soft-start state.")

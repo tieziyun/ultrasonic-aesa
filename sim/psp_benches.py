@@ -152,8 +152,11 @@ I_TX = 0.24   # VDRV, all 64 elements in CW
 # TX burst trains: repeat rates around the VDRV boost's loop response and the 12 V input filter's resonance
 # (L9505 1 uH with the VIN capacitors, about 11 kHz), 2 ms each, starting once VIN is at 12 V
 TRAIN_RATES = [(1e3, "2m"), (5e3, "2m"), (11e3, "2m"), (20e3, "2m")]
-TRAINS = {"vd_train": [(1e3, 7e-3, 9e-3), (5e3, 9e-3, 11e-3), (11e3, 11e-3, 13e-3), (20e3, 13e-3, 15e-3)],
-          "main_tx": [(None, 10e-3, 10.5e-3), (None, 12e-3, 12.5e-3)]}
+# 2026-12-24: the eFuse now raises VIN at 2.5 V/ms (C9543 47 nF, was 5.3 V/ms), so the start-up ends about 2 ms
+# later than before (VIN settled by about 6 ms instead of 4.5 ms, +5V by about 9.5 ms instead of 7.5 ms): the trains,
+# the bursts and the VDRV short each moved 1-2 ms later, so they still act on running rails (each bench checks that)
+TRAINS = {"vd_train": [(1e3, 9e-3, 11e-3), (5e3, 11e-3, 13e-3), (11e3, 13e-3, 15e-3), (20e3, 15e-3, 17e-3)],
+          "main_tx": [(None, 12e-3, 12.5e-3), (None, 14e-3, 14.5e-3)]}
 SS54302 = {"U9501": "STEADY_STATE=1"}
 
 BENCHES = [
@@ -249,23 +252,25 @@ BENCHES = [
     B("vd_short", "input_vdrv", "VDRV shorted with the 12 V input and eFuse in place: a boost cannot limit "
       "this current (inductor and diode connect VIN to the output), so the VIN capacitors empty into the short "
       "through L9504, D9508 and R9535 (which damps it) until the eFuse cuts it.",
-      ["VADP ADP 0 12", V5_ON] + CABLE, [f"RLOAD VDRV 0 {R_VDRV}", f"RREST VIN 0 12"] + short("VDRV", "6.5m"), "0 13.5m",
-      ["V([VIN_PROT])", "V([VIN])", "I(L_L9504)", "I(R_R9535)"],  # short at 6.5 ms: the eFuse model redoes its
-      # soft start whatever .IC says, and the worst case is a short with VIN at 12 V (11.6 V by 6.5 ms)
+      ["VADP ADP 0 12", V5_ON] + CABLE, [f"RLOAD VDRV 0 {R_VDRV}", f"RREST VIN 0 12"] + short("VDRV", "7.5m"), "0 14.3m",
+      ["V([VIN_PROT])", "V([VIN])", "I(L_L9504)", "I(R_R9535)"],  # short at 7.5 ms: the eFuse model redoes its
+      # soft start whatever .IC says, and the worst case is a short with VIN at 12 V (11.6 V by 5 ms at the old
+      # 5.3 V/ms ramp; about 6 ms expected at 2.5 V/ms, so the short moved from 6.5 to 7.5 ms on 2026-12-24)
       ic=["V(VIN_PROT)=12", "V(VIN_F)=12", "V(VIN)=12", "V(VDRV)=15.4", "V(VDRV_REG)=15.4", "V(FB_VDRV)=1.23"],
-      timeout=14400),  # ends at 13.5 ms: by 12 ms the eFuse is off, and past 13.6 ms PSpice's step collapses
-    # (1e-13 s) with every node near 0 V
+      timeout=14400),  # ended at 13.5 ms with the short at 6.5 ms: by 12 ms the eFuse was off, and past 13.6 ms
+    # PSpice's step collapsed (1e-13 s) with every node near 0 V. Both move with the short: it now ends at 14.3 ms
     B("vd_train", "input_vdrv", "TX burst trains: all 64 elements in CW switched on and off (0 <-> 0.24 A on VDRV) "
       "at 1, 5, 11 and 20 kHz, 2 ms each, with the adapter, cable, eFuse and input filter in place. Does any rate "
       "excite the boost's loop or the input filter (about 11 kHz) into growing ringing, and do VIN, the adapter "
       "current and L9504 stay within limits?",
-      ["VADP ADP 0 12", V5_ON] + CABLE, ["RREST VIN 0 12", "RIDLE VDRV 0 15.4k"] + burst_train("VDRV", I_TX, "7m", TRAIN_RATES),
-      "0 15m", ["V([VIN])", "V([VDRV])", "I(LCABLE)", "I(L_L9504)"],
+      ["VADP ADP 0 12", V5_ON] + CABLE, ["RREST VIN 0 12", "RIDLE VDRV 0 15.4k"] + burst_train("VDRV", I_TX, "9m", TRAIN_RATES),
+      "0 17m", ["V([VIN])", "V([VDRV])", "I(LCABLE)", "I(L_L9504)"],
       ic=["V(VIN_PROT)=12", "V(VIN_F)=12", "V(VIN)=12", "V(VDRV)=15.4", "V(VDRV_REG)=15.4", "V(FB_VDRV)=1.23"],
-      timeout=21600),
+      timeout=30000),  # 5.4 h for 15 ms on 2026-12-12; now 17 ms
     # ---- 4. +3V3 LDO and 3V3_MIC --------------------------------------------------------------------------
     B("l33_start", "ldo3v3", "Start-up from +5V rising in 1 ms, full load (0.15 A, mics 8 mA).",
-      ramp("VSUP", "P5V", 5.07, "1m"), [f"RLOAD P3V3 0 {R_3V3}", f"RMIC 3V3_MIC 0 {R_MIC}"], "0 3m",
+      ramp("VSUP", "P5V", 5.07, "1m"), [f"RLOAD P3V3 0 {R_3V3}", f"RMIC 3V3_MIC 0 {R_MIC}"], "0 4m",  # 4 ms since
+      # 2026-12-24: +3V3 now charges the ADC sheets' 164 uF as well (about 185 uF in all), at the LDO's current limit
       ["V([P3V3])", "V([3V3_MIC])", "I(VSUP)"]),
     B("l33_step", "ldo3v3", "Load step 0.05 → 0.15 A → 0.05 A at 1 A/µs.",
       ["VSUP P5V 0 5.07"], ["RLOAD P3V3 0 66", f"RMIC 3V3_MIC 0 {R_MIC}"] + step("P3V3", 0, 0.1, "1m", "1.5m"),
@@ -385,12 +390,12 @@ BENCHES = [
       "0 14m", ["V([Net__U9508___FLT__])", "V([VIN])", "V([P5V])", "V([VDRV])"], timeout=36000),  # 6.7 h on 2026-12-06; a slow night took 14 h
     B("main_tx", "main", "Power 1, the whole sheet, as the board starts: plugged in at 12 V with TX off (the FPGA "
       "holds the drivers disabled), then two TX bursts with all 64 elements in CW (0.24 A on VDRV, 0.5 ms each, at "
-      "10 and 12 ms), with the rest of the board at its worst-case load. How much does a burst disturb VIN, +5V "
+      "12 and 14 ms), with the rest of the board at its worst-case load. How much does a burst disturb VIN, +5V "
       "(which feeds the receivers' supplies) and +3V3?",
       ["VADP ADP 0 12"] + CABLE,
       [f"RLOAD P5V 0 {R_5V_REST}", f"RL33 P3V3 0 {R_3V3}", f"RMIC 3V3_MIC 0 {R_MIC}", "RIDLE VDRV 0 15.4k"]
-      + step("VDRV", 0, I_TX, "10m", "10.5m", name="IBURST1") + step("VDRV", 0, I_TX, "12m", "12.5m", name="IBURST2"),
-      "0 13.5m", ["V([VIN])", "V([P5V])", "V([VDRV])", "V([P3V3])"], timeout=36000),
+      + step("VDRV", 0, I_TX, "12m", "12.5m", name="IBURST1") + step("VDRV", 0, I_TX, "14m", "14.5m", name="IBURST2"),
+      "0 15.5m", ["V([VIN])", "V([P5V])", "V([VDRV])", "V([P3V3])"], timeout=43200),  # 5.9 h for 13.5 ms on 2026-12-13
     B("analog_up", "analog", "Power 2, the whole sheet, from +5V rising in 1 ms at the worst-case loads, for the first "
       "2.5 ms: both converters, +5VA and +3V3A starting together. Do the rails keep their polarity (no +5VA below "
       "−0.3 V, no −6V5 or −5VA above +0.3 V) and stay within their parts' ratings?",

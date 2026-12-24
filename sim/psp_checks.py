@@ -721,8 +721,9 @@ def sheet_analog():
                  _row("−5VA highest", r.w("V(N5VA)").max(), "V", hi=0.3),
                  _row("−6V5 lowest", r.w("V(N6V5)").min(), "V", lo=-6.47 * 1.05),
                  _row("+3V3A peak", r.w("V(P3V3A)").max(), "V", hi=3.3 * 1.05),
-                 _row("+5VA settled", r.avg("V(P5VA)", r.end - 1e-3, r.end), "V", lo=4.9, hi=5.1,
-                      why="+5VA is up by the end of the run"),
+                 _row("+5VA settled", r.avg("V(P5VA)", r.end - 0.3e-3, r.end), "V", lo=4.9, hi=5.1,
+                      why="+5VA is up by the end of the run (last 0.3 ms: since 2026-12-24 it also charges the "
+                          "channels' 64 µF, so it settles later than the 1.5 ms of before)"),
                  _row("−6V5 on its way down at the end", r.avg("V(N6V5)", r.end - 0.2e-3, r.end), "V", hi=-2.0,
                       why="the inverter is running (about −2.9 V expected at 2.5 ms); it settles by about 4.6 ms on "
                           "its own bench, n6_start. The run stops at 2.5 ms, before the −5VA LDO turns on, where "

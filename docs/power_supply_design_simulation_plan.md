@@ -39,6 +39,12 @@ staged first power-up answer the rest, and section 6 says which covers what.
     reaches (`CBOARD_<rail>`, summed from KiCad's netlist by `sim/psp_queue.py`): +3V3 164 µF, ±5VA 64 µF each
     (C101/C102 are now 1 µF in every channel), VDRV 35 µF, +3V3A 18 µF, +5V 2 µF, 3V3_MIC 0.8 µF. Every bench
     except the `in_*` runs changes. +3V3 now has about 185 µF in all, inside the TLV757P's 1–200 µF.
+  - **Bench timing moved with the slower eFuse ramp:** start-up now ends about 2 ms later (VIN settled by about
+    6 ms, +5V by about 9.5 ms, estimated from the 2026-12-13 runs), so the VDRV short moved from 6.5 to 7.5 ms
+    (`vd_short`, run to 14.3 ms), the burst trains from 7 to 9 ms (`vd_train`, to 17 ms), the two TX bursts of
+    `main_tx` from 10/12 to 12/14 ms (to 15.5 ms), and `l33_start` runs 4 ms instead of 3 (+3V3 charges 185 µF at
+    the LDO's current limit). Each bench still checks that its rails were up before the event. `analog_up` judges
+    +5VA over its last 0.3 ms instead of 1 ms (it now also charges the channels' 64 µF).
   - The queue re-runs exactly these (their netlists changed): `python sim/run.py pwr_input pwr_buck5 pwr_vdrv
     pwr_ldo3v3 pwr_boost6 pwr_inv6 pwr_ldo5va pwr_ldo3v3a power_main power_analog`. Every netlist passes the
     independent cross-check (`psp_xcheck`, 0 errors, 2026-12-24).
