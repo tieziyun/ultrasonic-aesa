@@ -20,7 +20,7 @@ EFUSE_TOL = 0.05  # I(OL) accuracy at 1.5 A: 1.425-1.575 A (+-5 %)
 LOADS = [
     ("+3V3A", "16 x TLV320ADC5140 AVDD", 0.45, 0.80,
      "datasheet 23.6 mA per ADC at 48 kSPS (DRE on); 192 kSPS not in the table, so worst = 2x estimate"),
-    ("+3V3", "16 x ADC IOVDD, 10 x 74LVC2G34, pull-ups", 0.05, 0.15, "estimate; 0.15 A is the design allowance"),
+    ("+3V3", "16 x ADC IOVDD, 10 x 74LVC2G17, pull-ups", 0.05, 0.15, "estimate; 0.15 A is the design allowance"),
     ("3V3_MIC", "8 x SPH0641LU4H-1", 0.008, 0.008, "datasheet IDD 0.85-1.0 mA each"),
     ("+5V", "16 x 74HCT595 + 4 x 74AHCT1G125 + LEDs", 0.01, 0.02, "static current only, small"),
     ("+5VA", "64 x OPA1678 (2 mA per amp typ, 2 amps per package)", 0.256, 0.32,

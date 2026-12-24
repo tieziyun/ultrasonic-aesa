@@ -1044,7 +1044,7 @@
 		)
 		(uuid "8528341b-9623-5b8d-adec-206f0d36d445")
 	)
-	(text "10 x 74LVC2G34, 47 R"
+	(text "10 x 74LVC2G17, 47 R"
 		(exclude_from_sim no)
 		(at 175.26 112.40 0)
 		(effects

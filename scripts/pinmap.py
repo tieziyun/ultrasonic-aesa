@@ -26,7 +26,7 @@ J2_MAP = {1: "GND", 2: None, 3: "GND", 4: "GND", 5: "ADC_SHDNZ", 6: "GND", 7: "A
           32: "ADC_BCLK", 33: "GND", 34: "ADC_FSYNC", 35: "GND", 36: "GND", 37: "GND", 38: "GND",
           39: "FPGA_3V3_HDR", 40: "FPGA_3V3_HDR"}
 
-CLOCKS = {"TX_SCK", "TX_LATCH", "MIC_CLK_IN", "ADC_BCLK", "ADC_FSYNC"}   # not buffered: 74LVC2G34 (Ioff), pulled down
+CLOCKS = {"TX_SCK", "TX_LATCH", "MIC_CLK_IN", "ADC_BCLK", "ADC_FSYNC"}   # not buffered: 74LVC2G17 (Ioff), pulled down
 NOT_SIGNAL = {"GND", "ISO_OE_N", "FPGA_3V3_HDR"}
 BUFFERED = {v for mp in (J1_MAP, J2_MAP) for v in mp.values() if v and v not in CLOCKS | NOT_SIGNAL}
 

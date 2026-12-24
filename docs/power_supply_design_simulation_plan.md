@@ -6,7 +6,7 @@ The question this document answers: **built exactly as drawn, will the power sup
 at every corner it can meet, without burning anything?** Simulation answers most of it. Design margins and a
 staged first power-up answer the rest, and section 6 says which covers what.
 
-## At a glance (2026-12-13)
+## At a glance (2026-12-13; changes of 2026-12-24 not yet simulated, see below the table)
 
 **Legend:** ✅ passes every check · ⚠️ passes, with a margin under 10 % · ❌ fails a check · ⏳ queued or running
 
@@ -23,7 +23,26 @@ staged first power-up answer the rest, and section 6 says which covers what.
 | Power 1, whole sheet | ✅ | Re-run 2026-12-13 with the jack's TVS D9533 and damping capacitor C9560: all 20 checks pass. **Start-up: the board starts.** The eFuse raises VIN at its designed 5 V/ms and releases its fault flag at 4.17 ms; +5V settles at 5.09 V, VDRV at 15.3 V. The run starts the adapter at 11.8 V and raises it to 12.6 V, so TI's eFuse model starts with its over-voltage comparator released as the chip does (section 5, 2026-12-13). With TX bursts: VDRV dips 1.43 % in both, +3V3 moves 0–1 mV, +5V moves 13.2 / 1.5 mV averaged over 100 µs (limit 60 mV). Its peak deviation, 77 / 3 mV (limit 120 mV), comes from skipped switching cycles of the buck's model, which also occur with TX off: accepted as a model artefact on 2026-12-08, checked on the board at power-up (sections 7 and 8) |
 | Power 2, whole sheet | ✅ | First 2.5 ms (decided 2026-12-02): both converters, +5VA and +3V3A start together and every rail keeps its polarity: −6V5 at most +0.19 V before it goes negative (limit +0.3 V), −5VA at most +0.005 V, +5VA settled at 5.00 V, −6V5 at −2.72 V by the end. TI's −5VA LDO model cannot converge at its turn-on (2.517 ms), so that and the later settling are proven on their own benches (section 8) |
 
-- **All runs are done and pass: 211 checks in 10 reports** ([../sim/reports/](../sim/reports/README.md)), re-run
+- **Not yet re-run: the schematic review changes of 2026-12-24** (the user asked for the changes without simulations;
+  every result in this file is from 2026-12-13 or earlier, before them):
+  - **Jack damper:** C9560 is now 2 × 10 µF 50 V X7R (C9560, C9562) in series with R9562 4.7 Ω, instead of a
+    100 µF electrolytic (a reversed adapter reverse-biased it). Affects every run with the 12 V input (`in_*`,
+    `vd_short`, `vd_train`, `main_plug`, `main_tx`): above all, does the plug-in ring still stay under the
+    eFuse's over-voltage cut-off (section 5)?
+  - **eFuse dVdT:** C9543 47 nF (was 22 nF): VIN rises at about 2.5 V/ms instead of 5.3 V/ms, so the inrush into
+    the board's about 330 µF on VIN and VDRV drops from about 1.75 A (inside the breaker's 1.58–1.89 A band) to at
+    most 1.3 A. Same runs as above; `main_plug` must show the breaker no longer near tripping.
+  - **−5VA NR/SS:** C9528 100 nF (was 1 µF). The datasheet gives 1.2 ms per nF, 120 ms; TI's model ramped about
+    40 times faster than its datasheet (99 % in 32 ms with 1 µF), so its result is not a proof of the soft start.
+    Affects `l5_*` and `analog_up`.
+  - **Board decoupling in the benches:** every bench now carries the capacitors of the other sheets on each rail it
+    reaches (`CBOARD_<rail>`, summed from KiCad's netlist by `sim/psp_queue.py`): +3V3 164 µF, ±5VA 64 µF each
+    (C101/C102 are now 1 µF in every channel), VDRV 35 µF, +3V3A 18 µF, +5V 2 µF, 3V3_MIC 0.8 µF. Every bench
+    except the `in_*` runs changes. +3V3 now has about 185 µF in all, inside the TLV757P's 1–200 µF.
+  - The queue re-runs exactly these (their netlists changed): `python sim/run.py pwr_input pwr_buck5 pwr_vdrv
+    pwr_ldo3v3 pwr_boost6 pwr_inv6 pwr_ldo5va pwr_ldo3v3a power_main power_analog`. Every netlist passes the
+    independent cross-check (`psp_xcheck`, 0 errors, 2026-12-24).
+- **All runs were done and passed on 2026-12-13: 211 checks in 10 reports** ([../sim/reports/](../sim/reports/README.md)), re-run
   on 7–8 December after the eFuse changes (R9525 6.8 kΩ, C9559 100 nF) and on 9–13 December with D9533 and C9560. The +5V dips during TX bursts of Power 1
   (skipped switching cycles of the buck's model, up to 110 mV for a few µs) were accepted as a model artefact on
   8 December; the check now measures +5V averaged over 100 µs (section 8).
@@ -383,8 +402,9 @@ The order follows the power tree, so a fault shows on one rail, not on all of th
    - The seven rail jumpers (JP9501–JP9507) and JP9901 on the header sheet come open: no rail reaches its loads
      until its jumper is soldered closed (a blob of solder across the two pads; solder wick opens it again).
      Close them one at a time, with the power off, in the order below.
-2. **Bench supply at 12 V, current limit 1.5 A.** At switch-on the eFuse charges about 240 µF on VIN at 5.25 V/ms,
-   about 1.3 A for 2–3 ms (review 2026-12-07). A lower limit is not harmful, but the supply then sags under the
+2. **Bench supply at 12 V, current limit 1.5 A.** At switch-on the eFuse charges the capacitors on VIN at about
+   2.5 V/ms (C9543 47 nF since 2026-12-24), about 0.6–1 A for about 5 ms (VDRV's capacitors are still behind the
+   open J9502 here). A lower limit is not harmful, but the supply then sags under the
    eFuse's under-voltage threshold, the eFuse restarts, and VIN climbs in steps with its LED flickering, which looks
    like a fault. Once VIN is up the board draws only a few mA here (the LEDs). Check:
    - the jack LED D9515 green and VIN's LED D9502 green (D9515 green with D9502 dark: the eFuse is off; red

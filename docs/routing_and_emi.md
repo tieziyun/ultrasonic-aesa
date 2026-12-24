@@ -6,7 +6,7 @@ Research for routing the AESA panel (2026-10-24): which kinds of track the board
 
 | Group | Nets | Pads per net | Shortest route (mm) | Frequency / edge | Source → load |
 |---|---|---|---|---|---|
-| TX shift and latch clocks, buffered (`TX_SCK_A–D`, `TX_LATCH_A–D`) | 8 | 5 | **70–92** (288–373 before the buffers moved under the TX rows) | 10 MHz / 2.5 MHz, edges about 1 ns (74LVC2G34) | clock buffer under the TX rows → 4 TX groups |
+| TX shift and latch clocks, buffered (`TX_SCK_A–D`, `TX_LATCH_A–D`) | 8 | 5 | **70–92** (288–373 before the buffers moved under the TX rows) | 10 MHz / 2.5 MHz, edges about 1 ns (74LVC2G17) | clock buffer under the TX rows → 4 TX groups |
 | TX serial data (`TX_SDI0–15`) | 16 | 2 | 246–355 | ≤ 5 Mbit/s, FPGA DRIVE 4 SLOW (about 3 ns edges) | header → one 74HCT595 |
 | Mic PDM clock, buffered (`MIC_CLK_A–D`, one per mic pair since 2026-10-24) | 4 | 3 | 128–218 | 3.07 MHz, about 1 ns edges (mics need ≤ 3 ns) | clock buffer → one mic pair, 40 mm apart, at the end of the trace |
 | Mic PDM data (`MIC_DATA0–3`) | 4 | 3 | 157–333 | 3.07 Mbit/s | 2 mics → header |
@@ -38,7 +38,7 @@ Impedance on the outer layers (microstrip over GND, my calculation using the IPC
 | Width (mm) | Z0 (Ω) | Use |
 |---|---|---|
 | 0.20 | about 67 | general signals |
-| 0.25 | about 61 | clocks (matches the 74LVC2G34's about 20 Ω plus the 47 Ω series resistor) |
+| 0.25 | about 61 | clocks (matches the 74LVC2G17's about 20 Ω plus the 47 Ω series resistor) |
 | 0.35 | about 50 (0.30–0.34 if a GND pour runs alongside at 0.2 mm) | not needed |
 
 | Track type | Class | Width / clearance | Layer | Shape and topology | Termination | Notes |
@@ -95,7 +95,7 @@ In order of impact for this board:
 
    Placement only, no new parts.
 2. **One mic clock per mic pair, 47 Ω terminators.** I first proposed slower mic-clock edges, but the SPH0641 datasheet requires clock edges ≤ 3 ns, so that would have broken the mics. The simulation ([sim/reports/mic_clock_si.md](../sim/reports/mic_clock_si.md)) showed that with one output feeding all four mics of a side, the mics nearest the buffer see a staircase edge (2.5 ns between the logic thresholds, about 5 ns 10–90 %, outside the spec), with 33 Ω or 47 Ω alike. Fix:
-   - A 10th 74LVC2G34 (CLKB10), so each mic pair has its own clock output: MIC_CLK_A mics 1–2, B 3–4, C 5–6, D 7–8. Every mic now sees a clean edge, 1.0 ns at worst.
+   - A 10th 74LVC2G17 (CLKB10), so each mic pair has its own clock output: MIC_CLK_A mics 1–2, B 3–4, C 5–6, D 7–8. Every mic now sees a clean edge, 1.0 ns at worst.
    - Every clock buffer's series resistor goes from 33 Ω to 47 Ω. With the buffer's about 20 Ω this matches the 61 Ω clock tracks: no overshoot (33 Ω gave 3.57 V against the mic's 3.6 V limit). The board-clock test still passes at 47 Ω ([sim/reports/clock_si.md](../sim/reports/clock_si.md)).
 3. **12 V input filter:** C45 10 µF 50 V on the cable side, L5 1 µH (Sunlord SWPA4030S1R0NT, 4 A), then the existing 100 µF electrolytic C1, whose ESR damps the filter. That gives about 57 dB of attenuation at the buck's 400 kHz. I chose an inductor over a ferrite bead because the 1206 beads at LCSC rated ≥ 3 A have only about 60 Ω at 100 MHz and do little at 400 kHz.
 4. **Unfitted RC snubbers** (4.7 Ω + 470 pF, both DNP) on all four switch nodes: R28/C46 on SW_5V, R29/C47 on SW_P, R30/C48 on SW_N, R31/C49 on SW_VDRV. Fit one only if a measurement shows ringing. R29 and R30 are 1206 resistors (250 mW): fitted with 470 pF, SW_N's would burn 87 mW, near an 0603's 100 mW rating.
@@ -144,4 +144,4 @@ The 64 channel cells are one hand-made layout: placement `CHANNEL` in `scripts/p
 - Cable common mode and ferrites: [TDK: common-mode noise](https://www.tdk.com/en/tech-mag/noise/09), [Laird 28x flat cores](https://www.mouser.in/new/laird-technologies/laird-28x-ferrite-cable-cores)
 - PDM clock layout: [KiCad forum: microphone arrays](https://forum.kicad.info/t/microphone-array-project/61406), [INMP621 datasheet](https://www.alldatasheet.com/html-pdf/1140867/TDK/INMP621ACEZ-R7/1057/14/INMP621ACEZ-R7.html), [TI PCMD3140 PDM timing](https://www.ti.com/document-viewer/lit/html/SBASA64A/GUID-XXXXXXXX-SF0T-XXXX-XXXX-000000196890)
 - Stackup and EMC: [Altium: choosing a stackup for EMC](https://resources.altium.com/p/how-to-choose-stackup-for-emc-design)
-- Parts: 74LVC2G34 output drive (VOH at 24 mA) and LM2731 limits from the datasheets in `docs/datasheets/`.
+- Parts: 74LVC2G17 output drive (VOH at 24 mA) and LM2731 limits from the datasheets in `docs/datasheets/`.

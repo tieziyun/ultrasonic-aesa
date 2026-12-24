@@ -7,7 +7,7 @@ sheet by scripts/gen_top.py, so there is exactly one sheet to change per block:
   adc.kicad_sch       x16  TLV320ADC5140, 4 channels, TDM slave, I2C, 33 R on SDOUT
   tx_group.kicad_sch  x16  one 74HCT595 + two UCC27524: drives 4 elements
   en_buf.kicad_sch    x4   one 74AHCT1G125: TX_EN_FPGA -> TX_ENn (one per 8 drivers)
-  clk_buf.kicad_sch   x10  one 74LVC2G34, 100 k pull-down on IN, 47 R per output (<= 4 loads)
+  clk_buf.kicad_sch   x10  one 74LVC2G17 (Schmitt), 100 k pull-down on IN, 47 R per output (<= 4 loads)
   mic.kicad_sch       x8   one SPH0641LU4H-1 + bypass cap + 33 R on DATA
   temp.kicad_sch      x4   one TMP1075 temperature sensor (I2C, open-drain ALERT) + bypass cap
   iso8_tx.kicad_sch   x3   one SN74LVC8T245, FPGA to panel, 47 R series outputs, high-Z when either board is off
@@ -660,16 +660,16 @@ def en_buf():
 # Clock buffer: one input -> two 47 R series-terminated outputs, <= 4 loads each, clustered at the far end
 # =====================================================================================
 def clk_buf():
-    s = Sheet("clk_buf", "A3", "Clock buffer (x10): 74LVC2G34, 47 R outputs")
-    s.note("Clock fan-out: 74LVC2G34, both gates on IN, 47 R series termination per output (with the ~20 R driver: matches the 61 ohm 0.25 mm clock traces)",
+    s = Sheet("clk_buf", "A3", "Clock buffer (x10): 74LVC2G17, 47 R outputs")
+    s.note("Clock fan-out: 74LVC2G17 (Schmitt-trigger inputs: the clocks arrive over 15 cm of ribbon), both gates on IN, 47 R series termination per output (with the ~20 R driver: matches the 61 ohm 0.25 mm clock traces)",
            25.4, 25.4)
     s.note("Each output drives at most 4 loads, clustered at the far end of its trace (series termination needs that: sim/reports/mic_clock_si.md).",
            25.4, 30.48)
     s.note("100 k pull-down keeps the clock low while the FPGA is unconfigured.", 25.4, 35.56)
     fp = "Package_TO_SOT_SMD:SOT-363_SC-70-6"
-    s.part("74xGxx:74LVC2G34", "U1", 127.0, 76.2, "74LVC2G34", fp, unit=1)
-    s.part("74xGxx:74LVC2G34", "U1", 127.0, 101.6, "74LVC2G34", fp, unit=2)
-    s.part("74xGxx:74LVC2G34", "U1", 127.0, 139.7, "74LVC2G34", fp, unit=3)
+    s.part("74xGxx:74LVC2G17", "U1", 127.0, 76.2, "74LVC2G17", fp, unit=1)
+    s.part("74xGxx:74LVC2G17", "U1", 127.0, 101.6, "74LVC2G17", fp, unit=2)
+    s.part("74xGxx:74LVC2G17", "U1", 127.0, 139.7, "74LVC2G17", fp, unit=3)
     s.hier("IN", "U1.1", "U1.3", shape="input")
     s.pwr("+3V3", "U1.5")
     s.pwr("GND", "U1.2")
@@ -740,7 +740,7 @@ def temp():
 
 # =====================================================================================
 # Board-to-board isolation (user decision 2026-12-04): every line between the panel and the AXU3EGB except the
-# clocks (74LVC2G34: Ioff, pulled down) goes through a buffer that is high-impedance when either board is
+# clocks (74LVC2G17: Ioff, pulled down) goes through a buffer that is high-impedance when either board is
 # unpowered, so the two boards can be powered in any order. FPGA side = A, powered from the AXU3EGB's own
 # +3.3 V (header pins 39/40, FPGA_3V3); panel side = B, +3V3.
 # =====================================================================================
@@ -922,10 +922,12 @@ def headers():
     s.field_ov.append("J5=2.54,-7.62,2.54,-5.08")
     s.pwr("GND", "J5.1")
     s.pwr("+3V3", "J5.2")
-    # the cable to it brings ESD onto the bus shared with all 16 ADCs (2026-12-08): 100 R in series and a 1.5 pF
-    # two-line ESD clamp at the connector (TPD2E2U06: 5.5 V working voltage, IEC 61000-4-2 level 4)
-    s.part("Device:R", "R14", 139.7, 63.5, "100 1%", R0603, rot=90)
-    s.part("Device:R", "R15", 139.7, 71.12, "100 1%", R0603, rot=90)
+    # the cable to it brings ESD onto the bus shared with all 16 ADCs (2026-12-08): 33 R in series and a 1.5 pF
+    # two-line ESD clamp at the connector (TPD2E2U06: 5.5 V working voltage, IEC 61000-4-2 level 4). 33 R, not
+    # 100 R (schematic review 2026-12-24): TEMP_SDA is the B side of a TCA9517A, which must see a low below 0.45 V
+    # (V_ILC); the 2.2 k pull-up's 1.5 mA (more with a sensor board's own pull-ups) drops 0.05 V in 33 R, 0.15 V in 100 R
+    s.part("Device:R", "R14", 139.7, 63.5, "33 1%", R0603, rot=90)
+    s.part("Device:R", "R15", 139.7, 71.12, "33 1%", R0603, rot=90)
     s.field_ov += ["R14=0,-2.54,0,2.54", "R15=0,-2.54,0,2.54"]
     s.glb("TEMP_SDA", "R14.1", shape="bidirectional")
     s.glb("ADC_SCL", "R15.1", shape="input")
@@ -943,7 +945,7 @@ def headers():
     for k, line in enumerate(("J9905 (not fitted): an off-board air temperature / humidity",
                               "sensor (e.g. SHT4x, I2C 0x44) on the temperature-sensor bus,",
                               "kept in free air away from the board's heat. Pins GND, 3V3,",
-                              "SDA, SCL (Qwiic order). R9914 / R9915 (100 R) and U9901",
+                              "SDA, SCL (Qwiic order). R9914 / R9915 (33 R) and U9901",
                               "(ESD clamp) keep a cable's ESD off the ADCs' I2C bus.")):
         s.note(line, 198.12, 55.88 + 5.08 * k)
     # Test pads on the panel side of every clock, I2C and control line (2026-12-08; CLAUDE.md: test points on each
@@ -1141,7 +1143,7 @@ def power():
     ox, oy = box("A", "1. 12 V INPUT AND PROTECTION: jack J9501 -> eFuse U9508 -> fuse F9501 -> filter -> VIN",
                  "Makes VIN, the protected 12 V that feeds the +5V buck (2) and the VDRV boost (4). The eFuse U9508 is "
                  "an electronic switch: on only between 8.6 V and 13.2 V (R9522 - R9524, R9561), raises VIN "
-                 "at 5 V/ms (C9543), switches off 4 ms after the current passes 1.74 A (R9525; 1.58-1.89 A; above 3.3 A it "
+                 "at 2.5 V/ms (C9543), switches off 4 ms after the current passes 1.74 A (R9525; 1.58-1.89 A; above 3.3 A it "
                  "first limits to 1.76 A) and blocks a reversed adapter. It then retries every 0.54 s until the fault "
                  "is gone. F9501 (2 A resettable fuse) backs it up. L9505 with C9545 / C9501 keeps switching noise off "
                  "the cable. Its own parts go to EFUSE_RTN, never GND (that disables its reverse protection).")
@@ -1153,25 +1155,35 @@ def power():
     s.poly("J1.2", (ox + 20.32, ry + 5.08))
     s.sym("GND", (ox + 20.32, ry + 5.08))
     s.field_ov.append("U8=-10.16,-22.86,-10.16,-20.32")                           # above the FLT pull-up wire
-    s.field_ov += [f"R{n}=-10.16,-0.64,-10.16,1.91" for n in (22, 23, 24)] + ["R61=2.54,-0.64,2.54,1.91"]  # divider text left, clear of the pin wires
+    s.field_ov += [f"R{n}=-10.16,-0.64,-10.16,1.91" for n in (22, 23, 24, 61)]  # divider text left, clear of the SHDN wire
     s.part("Power_Management:TPS26600PWP", "U8", ux, ry + 12.7, "TPS26600PWPR",
            "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.66x2.46mm_ThermalVias")
     c44t, c44b = v("C", "C44", ox + 35.56, ry, "100n 50V X7R", C0603)
     s.sym("GND", c44b)
     # damping (2026-12-08): the cable's 1 uH rang with the jack's ceramics up to 20 V at plug-in and on around 13.2 V
     # for ~100 us, which tripped the eFuse's over-voltage cut-off; at 12.6 V its OVP pin (1.14 V) stays above the
-    # 1.085-1.125 V release, so the board never started (sim main_plug). The electrolytic's ESR (0.34 R against
-    # the cable's ~0.1 R impedance) damps that ring
-    c60t, c60b = v("CP", "C60", ox + 45.72, ry, "100u 50V", "Capacitor_SMD:CP_Elec_8x10")
+    # 1.085-1.125 V release, so the board never started (sim main_plug). An RC damper across the jack absorbs that
+    # ring (2026-12-24, replacing a 100 uF electrolytic that a reversed adapter would have reverse-biased): R9562
+    # 4.7 R in series with C9560 + C9562 (2 x 10 uF 50 V, about 14 uF at 12 V). R ~ the cable/C9544 ring's 3.2 R
+    # impedance damps it; R x C (about 66 us) is well above L / R of the cable (about 20 us), so the current
+    # decays slowly enough that the jack never rises above the adapter. All ceramic: no polarity
+    # the capacitors hang from a short bus below C9544's value text; their vertical values run down between
+    # D9519's text and the eFuse divider's
+    r62t, r62b = v("R", "R62", ox + 45.72, ry, "4.7 1%", R1206)
+    c60t, c60b = v("C", "C60", ox + 43.18, ry + 15.24, "10u 50V X7R 1210", C1210)
+    c62t, c62b = v("C", "C62", ox + 53.34, ry + 15.24, "10u 50V X7R 1210", C1210)
+    s.poly(c60t, c62t)
+    s.poly(r62b, (None, ry + 15.24))
     s.sym("GND", c60b)
+    s.sym("GND", c62b)
     s.field_ov.append("TP13=1.27,-6.35,1.27,-3.81")                              # name and net above the wire
-    r22t, r22b = v("R", "R22", ux - 25.4, ry, "100k 1%", R0603)                   # UVLO/OVP divider, pins in line
-    r23t, r23b = v("R", "R23", ux - 25.4, ry + 7.62, "5.6k 1%", R0603)            # with UVLO and OVP
-    r24t, r24b = v("R", "R24", ux - 25.4, ry + 15.24, "10k 1%", R0603)
+    r22t, r22b = v("R", "R22", ux - 17.78, ry, "100k 1%", R0603)                   # UVLO/OVP divider, pins in line
+    r23t, r23b = v("R", "R23", ux - 17.78, ry + 7.62, "5.6k 1%", R0603)            # with UVLO and OVP
+    r24t, r24b = v("R", "R24", ux - 17.78, ry + 15.24, "10k 1%", R0603)
     # R61 in series makes 10.51k from two Basic parts (10.5k is an extended part): over-voltage cut-off 12.7-13.8 V with 1 % parts,
     # under the LM2731's 14 V input maximum and above a 12 V adapter's 12.6 V
-    r61t, r61b = v("R", "R61", ux - 25.4, ry + 22.86, "510 1%", R0603)          # top pin on R24's bottom pin
-    s.poly("J1.1", flag(ox + 22.86, ry), tp("TP13", ox + 30.48, ry, "VIN_JACK"), c44t, c60t, r22t, "U8.1")
+    r61t, r61b = v("R", "R61", ux - 17.78, ry + 22.86, "510 1%", R0603)          # top pin on R24's bottom pin
+    s.poly("J1.1", flag(ox + 22.86, ry), tp("TP13", ox + 30.48, ry, "VIN_JACK"), c44t, r62t, r22t, "U8.1")
     # TVS across the jack, below it (2026-12-08): bidirectional, so a reversed adapter does not forward-bias it
     s.poly((ox + 22.86, ry), (None, ry + 12.7))
     _, d33b = v("TVS", "D33", ox + 22.86, ry + 12.7, "SMBJ24CA", "Diode_SMD:D_SMB")
@@ -1191,7 +1203,7 @@ def power():
     # sits between RTN and GND inside the chip, and tying them disables it (TPS2660 datasheet 9.3.5.5)
     s.pwr("GND", "U8.9")
     # control pins on the right: each wire runs to its part, the lowest pin to the nearest column
-    c43t, c43b = v("C", "C43", ux + 20.32, ry + 25.4, "22n 50V X7R", C0603)       # dVdT
+    c43t, c43b = v("C", "C43", ux + 20.32, ry + 25.4, "47n 50V X7R", C0603)       # dVdT: 2.5 V/ms (inrush <= 1.3 A)
     r25t, r25b = v("R", "R25", ux + 33.02, ry + 22.86, "6.8k 1%", R0603)          # ILIM: trips at 1.74 A (1.58-1.89 A)
     r27t, r27b = v("R", "R27", ux + 45.72, ry + 5.08, "100k 1%", R0603)           # FLT pull-up to the input
     r26t, r26b = v("R", "R26", ux + 58.42, ry + 15.24, "15k 1%", R0603)           # IMON
@@ -1237,7 +1249,7 @@ def power():
     # ---- B. +5V: TPS54302 buck --------------------------------------------------------------
     ox, oy = box("B", "2. +5V: TPS54302 step-down (buck) converter U9501, VIN -> 5.07 V, 3 A max",
                  "Makes +5V for everything except the TX drivers: the +3V3, 3V3_MIC and +3V3A regulators, the ±6V5 "
-                 "converters of the receivers, and the logic: 1.3 A typical, 1.7 A worst case. U9501 switches VIN at 400 kHz into L9501; "
+                 "converters of the receivers, and the logic: 1.3 A typical, 1.9 A worst case. U9501 switches VIN at 400 kHz into L9501; "
                  "C9506 - C9508 and C9557 smooth the output. Output set by R9504 / R9505: 0.596 V x (1 + 75k / 10k) = "
                  "5.07 V. R9502 / R9503 keep it off until VIN passes 7.3 V; it then ramps up over 5 ms. 5V_REG also "
                  "switches on the VDRV boost (4).",
@@ -1480,7 +1492,7 @@ def power():
     s.sym("-6V5", (ox + 2.54, ry))                                                 # its name sits right of it
     s.poly((ox + 2.54, ry), "C27.1", (cx - 15.24, ry), "U4.15")
     s.poly("U4.13", (cx - 15.24, None), (None, ry))                              # EN to IN
-    c28t, c28b = v("C", "C28", cx - 20.32, cy + 2.54, "1u 25V X7R", C0603)       # NR/SS
+    c28t, c28b = v("C", "C28", cx - 20.32, cy + 2.54, "100n 50V X7R", C0603)     # NR/SS: soft start 1.2 ms/nF = 120 ms
     s.sym("GND", c28b)
     s.poly("U4.14", c28t)
     s.netname("NR_M5VA", c28t)

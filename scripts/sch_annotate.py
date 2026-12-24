@@ -29,7 +29,7 @@ SHEETS = {
             ("LS101 (CUSP-TR80) is soldered by hand after assembly (left out of JLCPCB's BOM and position file).",
              25.4, 37.6, 1.8),
             ("D101 / D102: each BAV99's two diodes, pins 1 and 2 tied, form an antiparallel pair.", 25.4, 41.16, 1.8),
-            ("Op-amp supply (U101C): +-5VA, 100 nF at each pin.", 162.56, 93.98, 1.5),
+            ("Op-amp supply (U101C): +-5VA, 1 uF at each pin (64 uF along each rail).", 162.56, 93.98, 1.5),
         ]),
 }
 

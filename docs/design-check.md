@@ -1,6 +1,6 @@
 # Design check
 
-Run 2026-12-13 18:37 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
+Run 2026-12-24 20:59 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
 
 | # | Check | Result |
 |---|---|---|
@@ -32,7 +32,7 @@ kicad-cli ERC on the full hierarchy: 0 violations.
 <a id="2"></a>
 ## 2. Part counts and references: PASS
 
-2362 parts, 141 distinct values.
+2364 parts, 142 distinct values.
 | Part | Count |
 |---|---|
 | OPA1678IDR | 64 |
@@ -41,7 +41,7 @@ kicad-cli ERC on the full hierarchy: 0 violations.
 | UCC27524DR | 32 |
 | 74HCT595D | 16 |
 | 74AHCT1G125 | 4 |
-| 74LVC2G34 | 10 |
+| 74LVC2G17 | 10 |
 | TLV320ADC5140 | 16 |
 | SPH0641LU4H-1 | 8 |
 | TPS54302DDCR | 1 |
@@ -65,7 +65,7 @@ Duplicate references: 0.
 <a id="4"></a>
 ## 4. LCSC numbers: PASS
 
-Parts with an LCSC number: 2175; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
+Parts with an LCSC number: 2177; consigned/hand-solder: 64; **TBD: 0** (0 distinct values); no field: 0.
 
 TBD values (count): 
 
@@ -182,7 +182,7 @@ Every board-driven header net and its driver's supply (directly or through the 3
 <a id="12"></a>
 ## 12. IC supply rails: PASS
 
-Every OPA1678, TLV320ADC5140, 74HCT595, UCC27524, 74AHCT1G125, 74LVC2G34 and SPH0641 checked. Errors: 0.
+Every OPA1678, TLV320ADC5140, 74HCT595, UCC27524, 74AHCT1G125, 74LVC2G17 and SPH0641 checked. Errors: 0.
 
 <a id="13"></a>
 ## 13. Decoupling on every IC supply pin: PASS
@@ -205,7 +205,6 @@ Errors: 0.
 - C9535 47u 50V: + on VDRV, - on GND: ok
 - C9550 100u 50V: + on VIN, - on GND: ok
 - C9551 100u 50V: + on +5V, - on GND: ok
-- C9560 100u 50V: + on VIN_JACK, - on GND: ok
 - D9502 green: anode Net-(D9502-A), cathode GND
 - D9503 green: anode Net-(D9503-A), cathode GND
 - D9508 SS14: anode SW_VDRV, cathode VDRV_REG
@@ -287,7 +286,7 @@ Intentionally unconnected pins (no-connect flags): 126: GPIO1 x16, MICBIAS x16, 
 | +5VA | OPA1678 (dual, 2 x 2.0 mA typ, 2.5 max) | 64 | 256 | 320 |
 | +3V3A | TLV320ADC5140 AVDD (21 mA at 48 kSPS, about 28 mA estimated at 192 kSPS) | 16 | 448 | 560 |
 | -5VA | OPA1678 | 64 | 256 | 320 |
-| +3V3 | ADC IOVDD + 74LVC2G34 + mics + LEDs + I2C pull-ups | 1 | 60 | 100 |
+| +3V3 | ADC IOVDD + 74LVC2G17 + mics + LEDs + I2C pull-ups | 1 | 60 | 100 |
 | +5V | 74HCT595 (static ~0.1 mA, dynamic at 10 MHz ~2 mA) | 16 | 32 | 64 |
 | +5V | TPS61085 input for +6V5 (0.26 A typ / 0.32 A max at 6.47 V, 85 %) | 1 | 390 | 480 |
 | +5V | LMR33630B input for -6V5 (0.26 A typ / 0.32 A max at 6.47 V, 85 %) | 1 | 390 | 480 |

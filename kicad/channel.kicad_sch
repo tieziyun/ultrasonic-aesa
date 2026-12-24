@@ -7267,7 +7267,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n 50V X7R"
+		(property "Value" "1u 25V X7R"
 			(at 205.74 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7311,7 +7311,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C2939801"
 			(at 203.20 113.03 0)
 			(hide yes)
 			(show_name no)
@@ -7331,7 +7331,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Params" "c=100n"
+		(property "Sim.Params" "c=1u"
 			(at 203.20 113.03 0)
 			(effects
 				(font
@@ -12212,7 +12212,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n 50V X7R"
+		(property "Value" "1u 25V X7R"
 			(at 182.88 105.41 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12256,7 +12256,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C2939801"
 			(at 180.34 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -12276,7 +12276,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Params" "c=100n"
+		(property "Sim.Params" "c=1u"
 			(at 180.34 104.14 0)
 			(effects
 				(font
@@ -15454,7 +15454,7 @@
 		)
 		(uuid "3e57edac-6ff4-5f2c-b51c-a30baa0518b2")
 	)
-	(text "Op-amp supply (U101C): +-5VA, 100 nF at each pin."
+	(text "Op-amp supply (U101C): +-5VA, 1 uF at each pin (64 uF along each rail)."
 		(exclude_from_sim no)
 		(at 162.56 93.98 0)
 		(effects

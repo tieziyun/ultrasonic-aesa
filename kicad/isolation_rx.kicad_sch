@@ -23,7 +23,7 @@
 		)
 		(uuid "baa4586e-4af6-58bf-ba43-194f7d9731a8")
 	)
-	(text "either board is off. ISO6's spare B inputs sit on their 100 k pull-downs; spare outputs open. The clocks bypass these buffers: their 74LVC2G34"
+	(text "either board is off. ISO6's spare B inputs sit on their 100 k pull-downs; spare outputs open. The clocks bypass these buffers: their 74LVC2G17"
 		(exclude_from_sim no)
 		(at 38.10 31.24 0)
 		(effects

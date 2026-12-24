@@ -70,7 +70,7 @@ TX_TOP = 3.0                # under the array: the two +-5VA trunks (back copper
 TXG_H, TX_CH = 19.8, 4.5    # TX group block height, bus channel under each TX row (back copper)
 TX_H = TX_TOP + 2 * (TXG_H + TX_CH)
 PWR_H = 30.0
-CLK_W, CLK_H = 13.5, 7.7    # clock-buffer block (74LVC2G34, 2 x 47 R, pull-down, 100 nF)
+CLK_W, CLK_H = 13.5, 7.7    # clock-buffer block (74LVC2G17, 2 x 47 R, pull-down, 100 nF)
 ISO_SIZE = (15.0, 17.0)     # board-to-board buffer block (SN74LVC8T245, 16 resistors, 2 x 100 nF)
 I2CB_SIZE = (11.0, 9.0)     # I2C buffer block (TCA9517A, 2 x 100 nF, pull-ups)
 # left to right under the headers: ISO1-3 (TX lines, J9901), ISO6 (mic data, alert), I2CB1-3, ISO4-5 (ADC data, J9902)
@@ -940,7 +940,7 @@ def netclasses():
         cls("Power", 0.5, 0.2, 0.8, 0.4),       # rails and regulator nodes
         cls("Drive", 0.3, 0.2),                 # 15 V gate-driver outputs (lanes 0.2 mm; IPC-2221: 0.13 mm at 15 V)
         cls("Analog", 0.25, 0.2),               # receiver outputs to the ADCs (lanes 0.2 mm)
-        cls("Clock", 0.25, 0.2),                # buffered clocks: about 61 ohm, matched to 74LVC2G34 (~25 ohm) + 33 R
+        cls("Clock", 0.25, 0.2),                # buffered clocks: about 61 ohm, matched to 74LVC2G17 (~25 ohm) + 33 R
     ]
     pro["net_settings"]["netclass_patterns"] = [
         {"netclass": "HighCurrent", "pattern": p} for p in

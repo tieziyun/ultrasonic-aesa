@@ -10,9 +10,15 @@ Started 2026-12-04.
 
 1. **Never drive the 15 grounded header pins high.** On the AXU3EGB, header pins 3–36 are all FPGA I/O. Our board
    ties 7 of them on J1 and 8 on J2 to its ground, as shields between ribbon conductors (marked **GND** in the pin
-   tables, section 10). Driving one high shorts that FPGA output to ground. Leave them unused (Vivado's default
-   for unused pins is a weak pull-down) or drive them low; driving them low also makes them real ground returns at
-   the FPGA end. *Source: `scripts/pinmap.py`; AXU3EGB user manual Rev 1.0, Part 3.8.*
+   tables, section 10). Driving one high shorts that FPGA output to ground. **Drive all 15 low** (an output fixed
+   at 0, LVCMOS33, in the top level from the first design on): that makes each one a real ground return at the FPGA
+   end too, and the clock and board-to-board signal-quality simulations (`clock_si`, `clock_si_drive`, `iso_sdout`,
+   `iso_sdi`) model every shield conductor as ground at both ends. Left as unused pins (Vivado's weak pull-down)
+   they return almost nothing at the FPGA end, and the ribbon's ringing and crosstalk are then worse than simulated.
+   During configuration they are not driven; if PUDC_B enables the configuration pull-ups, each pull-up feeds our
+   ground a fraction of a milliamp, which is harmless. Series resistors in these lines (suggested by the review)
+   were not added: they would spoil the return they are there for. *Source: `scripts/pinmap.py`; AXU3EGB user
+   manual Rev 1.0, Part 3.8; schematic review 2026-12-24.*
 2. **Never plug or unplug the ribbon cables while either board is powered.** Contacts mate in no fixed order.
    *User rule, 2026-12-04.*
 3. **Never power up the MEMS mics' clock straight into ultrasonic mode.** Start MIC_CLK_IN at 1.024–2.475 MHz
@@ -22,15 +28,19 @@ Started 2026-12-04.
    buffers and the mics both run from +3V3, so a running MIC_CLK_IN reaches the mics the moment they get power.
    Hold MIC_CLK_IN low (or at 1.024–2.475 MHz) until the panel answers on I²C. *Source: schematic review
    2026-12-07 (CLKB9/CLKB10 on +3V3; 3V3_MIC = +3V3 through FB9501).*
-4. **Never release ADC_SHDNZ before the panel's supplies have settled.** *Source: TLV320ADC5140 datasheet, power-up
-   sequence.*
+4. **Never release ADC_SHDNZ before the panel's supplies have settled.** The panel answers on I²C (the TMP1075s,
+   on +3V3) long before its analog rails are up: −5VA ramps for about 120 ms (TPS7A3301 soft start, 1.2 ms per nF
+   of its 100 nF NR/SS capacitor) and +3V3A for about 130 ms (PSpice). **Wait at least 0.5 s after the panel first
+   answers on I²C** (also after every eFuse auto-retry: a panel that stopped answering and answers again has just
+   restarted). *Source: TLV320ADC5140 datasheet, power-up sequence; TPS7A33 datasheet (soft start);
+   `sim/reports/pwr_ldo3v3a.md`; schematic review 2026-12-24.*
 
 ## 2. Power and the two boards
 
 - **Either board can be powered first, or alone** (board-to-board buffers, added 2026-12-04). Every line between
   the boards except the five clocks passes a buffer that is high-impedance whenever either board is unpowered:
   6 × SN74LVC8T245 for the data and control lines, 3 × TCA9517A for the six I²C lines (sheets `isolation_tx` and `isolation_rx`). The
-  clocks go to 74LVC2G34 buffers, which tolerate inputs while unpowered and are pulled down.
+  clocks go to 74LVC2G17 buffers (Schmitt-trigger inputs), which tolerate inputs while unpowered and are pulled down.
 - The buffers' FPGA side is powered from the AXU3EGB's own **+3.3V on header pins 39/40** (net FPGA_3V3 on our
   board, a few mA). LED D9901 (green) on our board lights when it is present.
 - **ISO_OE_N (J1 pin 4) enables the buffers.** It has a 10 k pull-up to FPGA_3V3, so the buffers stay off while the
@@ -70,8 +80,8 @@ Started 2026-12-04.
    PUDC_B low, its configuration pull-ups (stronger) win and the five clocks sit **high** until the design starts.
    That is static and harmless (nothing is latched while TX_OE_N and ISO_OE_N are high), but do not read a high
    clock during configuration as a fault. *Source: schematic review 2026-12-06; UltraScale+ PUDC_B behaviour.*
-3. Drive ISO_OE_N = 0. Wait until the panel answers on I²C (it is powered), then raise **ADC_SHDNZ** and configure
-   the 16 ADCs (section 5), then start BCLK and FSYNC.
+3. Drive ISO_OE_N = 0. Wait until the panel answers on I²C (it is powered), **wait 0.5 s more** (its analog rails,
+   section 1 rule 4), then raise **ADC_SHDNZ** and configure the 16 ADCs (section 5), then start BCLK and FSYNC.
 4. Configure the four temperature sensors and write their alert limit (section 7).
 5. TX: TX_CLR_N = 1, shift an all-zero frame into all 16 595s, latch it, then TX_OE_N = 0, then TX_EN_FPGA = 1.
 
@@ -86,7 +96,7 @@ Started 2026-12-04.
 - Odd header pins are the N side, even pins the P side of a pair. All signals are single-ended.
 - **Timing through the buffers** (datasheet maximums, 3.3 V both sides): SN74LVC8T245 6.3 ns to the panel,
   6.1 ns to the FPGA, plus its 47 Ω / 100 Ω series resistor; TCA9517A about 100–200 ns (irrelevant at 100 kHz).
-  The clocks are not buffered this way: 74LVC2G34, 4.2 ns. Signal quality simulated: `sim/reports/iso_sdout.md`,
+  The clocks are not buffered this way: 74LVC2G17, 2.2–5.4 ns (3.3 V, −40 to 85 °C; 5.9 ns up to 125 °C). Signal quality simulated: `sim/reports/iso_sdout.md`,
   `iso_sdi.md`, `iso_i2c.md`.
 
 ## 5. ADCs (16 × TLV320ADC5140)
@@ -98,9 +108,15 @@ Started 2026-12-04.
 - **Data:** ADC k (1–16) sends on **ADC_SDOUTk**: 4 slots × 24 bits per frame. Set TX_EDGE = 1; the FPGA latches
   SDOUT one BCLK after the ADC launches it.
 - **SDOUT timing budget** (worst case, from the FPGA's BCLK pin back to its SDOUT pin, `sim/reports/iso_sdout.md`):
-  ribbon and AXU3EGB trace 1.1 ns + clock buffer 4.2 ns + board 1 ns + ADC BCLK-to-SDOUT 18 ns + ADC to buffer 1.5 ns
-  + board-to-board buffer 6.1 ns + simulated flight through its 100 Ω, our trace and the ribbon (slow corner) ≈ **35 ns**,
-  against one BCLK period of 54.25 ns: about **19 ns** left for the FPGA's own input delay and setup.
+  ribbon and AXU3EGB trace 1.1 ns + clock buffer 5.4 ns + board 1 ns + ADC BCLK-to-SDOUT 18 ns + ADC to buffer 1.5 ns
+  + board-to-board buffer 6.1 ns + simulated flight through its 100 Ω, our trace and the ribbon (slow corner) ≈ **36 ns**,
+  against one BCLK period of 54.25 ns: about **18 ns** left for the FPGA's own input delay and setup. (The 74LVC2G17
+  clock buffer, since 2026-12-24, is 1.2 ns slower than the 74LVC2G34 it replaced; `iso_sdout` is to be re-run.)
+- **Make the SDOUT capture point adjustable and calibrate it at bring-up.** The budget above is datasheet maximums
+  plus estimated trace lengths; the fastest parts arrive up to about 10 ns earlier. Capture SDOUT through an IDELAY (or
+  on a BCLK phase from an MMCM), sweep it once with a known input on a channel (for example a sine from a signal
+  generator, or every channel muted), and use the middle of the window with no bit errors. 16 lines share one
+  setting: they have the same path length within a nanosecond or two. *Source: schematic review 2026-12-24.*
 - **Channel map:** ADC k takes elements 4(k−1)+1 … 4k. TDM channel c of ADC k carries element **4(k−1)+5−c**
   (channel 1 = the last element of its group). *Source: `DESIGN_BRIEF.md`, adc sheet.*
 - **I²C:** ADC_SCL is shared; **ADC_SDA1–4** each serve one group of four ADCs: SDAg → ADC 4g−3 … 4g. Inside a group
@@ -123,9 +139,10 @@ Started 2026-12-04.
   Each frame is 4 bits per line. In a 595 the bit shifted first ends up furthest along, so after 4 clocks the
   **first** bit is on QD (element 4k+4) and the **last** on QA (element 4k+1).
 - **Change TX_SDI on the falling edge of TX_SCK.** The data lines pass a board-to-board buffer (up to 6.3 ns), the
-  clock only its 74LVC2G34 (1.4–4.2 ns), so data arrives up to about 6 ns after the clock; half a 10 MHz period
-  (50 ns) covers it: 44 ns of set-up (the 595 needs 24 ns at 125 °C) and 46 ns of hold (needs 3 ns),
-  `sim/reports/iso_sdi.md`.
+  clock only its 74LVC2G17 (2.2–5.4 ns), so data arrives up to about 5 ns after the clock; half a 10 MHz period
+  (50 ns) covers it: about 45 ns of set-up (the 595 needs 24 ns at 125 °C) and 45 ns of hold (needs 3 ns)
+  (`sim/reports/iso_sdi.md` gave 44 / 46 ns with the earlier 74LVC2G34; these figures shift its result by the new
+  buffer's datasheet delays until it is re-run).
 - **TX_SCK** (shift clock) 10 MHz, **TX_LATCH** (store clock) every 0.4 µs (2.5 MHz frames): every element updates on
   the same edge, so each element's drive is a 1-bit waveform with 0.4 µs resolution (about 6° at 40 kHz).
 - **Exactly 40.0 kHz needs care:** a 40 kHz period is 62.5 steps of 0.4 µs, so a fixed square wave can only be

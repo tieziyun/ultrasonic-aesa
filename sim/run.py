@@ -1506,10 +1506,11 @@ def iso_sdout():
                          float(want) if design else None, float(want) if design else None,
                          why="an extra crossing would be read as an extra bit" if design else "")]
     slow = rows[5][5]
-    # BCLK out of the FPGA to the ADC, SDOUT back: ribbon + AXU3EGB trace 1.1 ns, 74LVC2G34 4.2 ns max, our trace
+    # BCLK out of the FPGA to the ADC, SDOUT back: ribbon + AXU3EGB trace 1.1 ns, 74LVC2G17 5.4 ns max (datasheet,
+    # 3.3 V, -40 to 85 °C; Schmitt-trigger inputs since the schematic review of 2026-12-24), our trace
     # 1 ns, ADC BCLK-to-SDOUT 18 ns max, ADC to buffer about 1.5 ns, buffer 6.1 ns max (datasheet, VCCA = VCCB = 3.3 V),
     # buffer to FPGA pin: simulated (slow corner)
-    total = 1.1 + 4.2 + 1.0 + 18.0 + 1.5 + 6.1 + (slow or 0)
+    total = 1.1 + 5.4 + 1.0 + 18.0 + 1.5 + 6.1 + (slow or 0)
     margin = 1e9 / 18.432e6 - total
     checks += [Check("Round trip FPGA BCLK pin → ADC → SDOUT at the FPGA pin, worst case", total, "ns",
                      why="datasheet maximums, plus the simulated flight from the buffer (slow corner)"),
@@ -1549,10 +1550,10 @@ def iso_sdi():
                    Check(f"{lab}: edges at the 595 (as many as sent: {want})", float(got), "",
                          float(want) if design else None, float(want) if design else None)]
     # SDI changes on the falling edge of TX_SCK, 50 ns before the rising edge that shifts it in. SCK takes the same
-    # ribbon and a similar trace through a 74LVC2G34 (1.4-4.2 ns); SDI through the buffer (0.8-6.3 ns, datasheet).
+    # ribbon and a similar trace through a 74LVC2G17 (2.2-5.4 ns); SDI through the buffer (0.8-6.3 ns, datasheets).
     fast, slow = rows[2][5] or 0, rows[4][5] or 0
-    setup = 50.0 - ((6.3 + slow) - (1.4 + fast))
-    hold = 50.0 + ((0.8 + fast) - (4.2 + slow))
+    setup = 50.0 - ((6.3 + slow) - (2.2 + fast))
+    hold = 50.0 + ((0.8 + fast) - (5.4 + slow))
     checks += [Check("Set-up time at the 595 (SDI on the falling SCK edge), worst case", setup, "ns", lo=24.0,
                      why="74HCT595 needs 16 ns at 25 °C, 24 ns at 125 °C (datasheet)"),
                Check("Hold time at the 595, worst case", hold, "ns", lo=3.0, why="74HCT595 needs 3 ns (datasheet)")]
@@ -2048,7 +2049,7 @@ SIMS = {
                  "overshoot?",
         why="A ringing clock can be counted twice (corrupting the TX pattern or the ADC data), and overshoot "
             "stresses the chip inputs.",
-        setup="A 74LVC2G34 clock buffer drives a 60 Ω board trace with four chip inputs, 3 cm apart, at 20 MHz, "
+        setup="A 74LVC2G17 clock buffer drives a 60 Ω board trace with four chip inputs, 3 cm apart, at 20 MHz, "
               "with and without the 47 Ω series resistor.",
         read="The clock voltage at the farthest chip. The dotted line is where the chips decide between 0 and 1; "
              "the red bands are outside their ratings."),
@@ -2070,7 +2071,7 @@ SIMS = {
                  "3 ns limit, with no false clocks?",
         why="The mics need fast clock edges (≤ 3 ns). A series resistor at the buffer only gives clean edges when "
             "the loads sit together at the far end of the trace; mics spread along the trace can see a staircase.",
-        setup="A 74LVC2G34 output drives a 61 Ω (0.25 mm) board trace at 3.07 MHz: either all four mics of one "
+        setup="A 74LVC2G17 output drives a 61 Ω (0.25 mm) board trace at 3.07 MHz: either all four mics of one "
               "side, 40 mm apart, 200 mm from the buffer, or one mic pair at the end of a 280 mm trace. The design "
               "is then repeated with the unfitted mic bus header (J9903/J9904, about 3 pF of pads) 10 mm past the "
               "pair or 30 mm before it, and with a 10 pF logic-analyser probe clipped on.",

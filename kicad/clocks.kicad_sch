@@ -5,7 +5,7 @@
 	(uuid "99900665-fd48-56d4-adc4-afa5f63f78bb")
 	(paper "A3")
 	(title_block
-		(title "Clock buffers: 10 x 74LVC2G34")
+		(title "Clock buffers: 10 x 74LVC2G17")
 		(date "2026-12-06")
 		(rev "1")
 		(company "Hybrid 8x8 ultrasonic AESA")

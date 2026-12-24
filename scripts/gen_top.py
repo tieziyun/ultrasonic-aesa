@@ -291,8 +291,8 @@ GROUP_INFO = {  # file: (sheet name, paper, title, note)
                                "Board-to-board isolation, panel to FPGA: ADC data, mic data, TEMP_ALERT (ISO4-6), and the "
                                "six I2C lines both ways (I2CB1-3). High-impedance when either board is off. ISO6's spare "
                                "B inputs sit on their 100 k pull-downs; spare outputs open. The clocks bypass these "
-                               "buffers: their 74LVC2G34 tolerate inputs while unpowered."),
-    "clocks.kicad_sch": ("Clock buffers", "A3", "Clock buffers: 10 x 74LVC2G34",
+                               "buffers: their 74LVC2G17 tolerate inputs while unpowered."),
+    "clocks.kicad_sch": ("Clock buffers", "A3", "Clock buffers: 10 x 74LVC2G17",
                          "Clock buffers. Each FPGA clock enters one or two clk_buf cells; every output "
                          "drives at most 4 loads through 47 R."),
 }
@@ -385,7 +385,7 @@ def top_drawing():
     caps = [("16 x 74HCT595 + 32 x UCC27524", 238.76, 71.12), ("4 x enable buffer", 238.76, 74.93),
             ("64 x: T/R diodes,", 322.58, 73.66), ("CUSP-TR80, limiter,", 322.58, 77.47),
             ("x6 amp, 40 kHz band-pass", 322.58, 81.28),
-            ("16 x TLV320ADC5140, 192 kSPS", 238.76, 167.64), ("10 x 74LVC2G34, 47 R", 175.26, 112.4),
+            ("16 x TLV320ADC5140, 192 kSPS", 238.76, 167.64), ("10 x 74LVC2G17, 47 R", 175.26, 112.4),
             ("inputs safe unpowered (Ioff)", 175.26, 117.48),
             ("8 x SPH0641 PDM", 175.26, 215.9), ("4 x TMP1075, I2C", 175.26, 143.51), ("J1 = AXU3EGB J46", 88.9, 96.52), ("(TX, mics)", 88.9, 100.33),
             ("J2 = AXU3EGB J45", 88.9, 106.68), ("(ADCs)", 88.9, 110.49),

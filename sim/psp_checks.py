@@ -317,7 +317,7 @@ def block_input():
     r = Res("in_reverse")
     if r.ok:
         rows += [_row("Reversed adapter: jack ringing on contact", r.w("V(VIN_JACK)").min(), "V", lo=-0.8 * 50,
-                      why="80 % of the 50 V jack capacitor; TPS26600 IN −60 V"),
+                      why="80 % of the 50 V ceramic jack capacitors (C9544, C9560, C9562); TPS26600 IN −60 V"),
                  _row("Reversed adapter: VIN lowest", r.w("V(VIN)").min(), "V", lo=-0.3,
                       why="every IC on VIN: -0.3 V minimum"),
                  _row("Reversed adapter: current past the jack indicator",

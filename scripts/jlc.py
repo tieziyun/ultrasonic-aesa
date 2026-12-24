@@ -1,7 +1,7 @@
 """Small client for the JLCPCB parts library (same C-numbers as LCSC) and the jlcsearch
 parametric index. Used by scripts/bom.py.
 
-  python scripts/jlc.py TPS54202DDCR 74LVC2G34GW      (print the matches)
+  python scripts/jlc.py TPS54202DDCR SN74LVC2G17DCKR      (print the matches)
 """
 
 import json

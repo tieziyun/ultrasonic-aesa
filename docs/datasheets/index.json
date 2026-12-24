@@ -18,18 +18,8 @@
   "sha1": "e9ca86d4f3ca1723616133bf5a292c519fc0ea66",
   "url": "https://datasheet.lcsc.com/datasheet/pdf/f561434f78d3b0bc4bb578492d55b729.pdf?productCode=C104836",
   "used_as": [
+   "4.7 1%",
    "4.7 1% DNP"
-  ]
- },
- "C105196": {
-  "date": "2026-12-07",
-  "file": "0603B105K250CT_C388002.pdf",
-  "maker": "Walsin",
-  "mpn": "1206B106K250",
-  "sha1": "eece2f033039735fb3ab6ed3e2dc3d979398b885",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/075a7e54e3698b3e27011665ed540992.pdf?productCode=C105196",
-  "used_as": [
-   "10u 25V X7R 1206"
   ]
  },
  "C113659": {
@@ -76,17 +66,6 @@
    "22u 25V X5R 1206"
   ]
  },
- "C14461": {
-  "date": "2026-12-06",
-  "file": "sn74lvc2g34.pdf",
-  "maker": "TI",
-  "mpn": "SN74LVC2G34",
-  "sha1": "999c88a99417d5c4581d45dd82c302bb6b727874",
-  "url": "https://www.ti.com/lit/ds/symlink/sn74lvc2g34.pdf",
-  "used_as": [
-   "74LVC2G34"
-  ]
- },
  "C14663": {
   "date": "2026-10-23",
   "file": "CC0603KRX7R9BB104_C14663.pdf",
@@ -129,6 +108,17 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/09fe2daf22580a99fa7fea93ccb20fb7.pdf?productCode=C1604",
   "used_as": [
    "2.2n 50V X7R"
+  ]
+ },
+ "C1622": {
+  "date": "2026-12-24",
+  "file": "CL31A226KAHNNNE_C12891.pdf",
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL10B473KB8NNNC",
+  "sha1": "687e5b5995bbbba1f02fb99211c49be9637cd297",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C1622",
+  "used_as": [
+   "47n 50V X7R"
   ]
  },
  "C1663": {
@@ -284,17 +274,6 @@
   "url": "https://datasheet.lcsc.com/datasheet/pdf/cfa74b12b2251ef3c7fa909bdad1e8a9.pdf?productCode=C20812",
   "used_as": [
    "SMD1812P200TF16"
-  ]
- },
- "C21122": {
-  "date": "2026-10-23",
-  "file": "CL31A226KAHNNNE_C12891.pdf",
-  "maker": "Samsung Electro-Mechanics",
-  "mpn": "CL10B223KB8NNNC",
-  "sha1": "687e5b5995bbbba1f02fb99211c49be9637cd297",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C21122",
-  "used_as": [
-   "22n 50V X7R"
   ]
  },
  "C21190": {
@@ -671,6 +650,28 @@
    "0.47 3W 2512 alloy"
   ]
  },
+ "C2918510": {
+  "date": "2026-12-24",
+  "file": "CS3225X7R226K160NRL_C2918510.pdf",
+  "maker": "SAMWHA",
+  "mpn": "CS3225X7R226K160NRL",
+  "sha1": "57ad57a8833e5791b7d43239e1b89ab01ea592b1",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/0f989b6c958f64261e0d3d7b089adbb4.pdf?productCode=C2918510",
+  "used_as": [
+   "22u 16V X7R 1210"
+  ]
+ },
+ "C2939801": {
+  "date": "2026-12-24",
+  "file": "0603CG6R8C500NT_C1679.pdf",
+  "maker": "FH",
+  "mpn": "0603B105M250NT",
+  "sha1": "16856efa2035bd99f3c99f7697936dc4d4fd2a9a",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/09fe2daf22580a99fa7fea93ccb20fb7.pdf?productCode=C2939801",
+  "used_as": [
+   "1u 25V X7R"
+  ]
+ },
  "C294509": {
   "date": "2026-10-26",
   "file": "VZH101M1HTR-0810_C294509.pdf",
@@ -770,15 +771,26 @@
    "470p 50V C0G DNP"
   ]
  },
- "C388002": {
-  "date": "2026-12-05",
-  "file": "0603B105K250CT_C388002.pdf",
-  "maker": "Walsin",
-  "mpn": "0603B105K250CT",
-  "sha1": "eece2f033039735fb3ab6ed3e2dc3d979398b885",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/075a7e54e3698b3e27011665ed540992.pdf?productCode=C388002",
+ "C380364": {
+  "date": "2026-12-24",
+  "file": "TCC0603COG181J500CT_C376771.pdf",
+  "maker": "CCTC",
+  "mpn": "TCC1206X7R106K250HT",
+  "sha1": "fa1fe6bfa7556eba0879b3005ae279e34fbe5b7e",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/71a9f8eccc4da164324d4a716182c5e3.pdf?productCode=C380364",
   "used_as": [
-   "1u 25V X7R"
+   "10u 25V X7R 1206"
+  ]
+ },
+ "C389113": {
+  "date": "2026-12-24",
+  "file": "CC0603FRNPO9BN102_C309468.pdf",
+  "maker": "YAGEO",
+  "mpn": "CC0603JRNPO9BN103",
+  "sha1": "6639527525204a2e19582d24b4da2723c77fdf60",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/4eca2bb4b507f1633db47e922d632b95.pdf?productCode=C389113",
+  "used_as": [
+   "10n 50V C0G"
   ]
  },
  "C408487": {
@@ -790,17 +802,6 @@
   "url": "https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/196/MWSA_2D00_S-series-of-SMD-Power-Inductor_2D00_1.pdf",
   "used_as": [
    "10u Isat>=8A"
-  ]
- },
- "C412624": {
-  "date": "2026-10-23",
-  "file": "EMK325B7226KM-PR_C412624.pdf",
-  "maker": "Taiyo Yuden",
-  "mpn": "EMK325B7226KM-PR",
-  "sha1": "de126fb081503060ab96f85a3e5e636e6e20c8bb",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/2e21b8b6ea6e42fdc2342df47b73fa9b.pdf?productCode=C412624",
-  "used_as": [
-   "22u 16V X7R 1210"
   ]
  },
  "C4190": {
@@ -891,6 +892,17 @@
    "TX power (shunt)"
   ]
  },
+ "C50714": {
+  "date": "2026-12-24",
+  "file": "SN74LVC2G17DCKR_C50714.pdf",
+  "maker": "TI",
+  "mpn": "SN74LVC2G17DCKR",
+  "sha1": "94aecae5a8a2a08592727e0f1c186b1deb147828",
+  "url": "https://datasheet.lcsc.com/datasheet/pdf/ea6c5b087a7f464bacd83b6719226335.pdf?productCode=C50714",
+  "used_as": [
+   "74LVC2G17"
+  ]
+ },
  "C524802": {
   "date": "2026-11-28",
   "file": "tps7a84a.pdf",
@@ -967,17 +979,6 @@
   "url": "https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf",
   "used_as": [
    "74AHCT1G125"
-  ]
- },
- "C76599": {
-  "date": "2026-10-23",
-  "file": "C1608C0G1H103JT000N_C76599.pdf",
-  "maker": "TDK",
-  "mpn": "C1608C0G1H103JT000N",
-  "sha1": "d34724d666aa941ae1059d21dd4ad75eba12f695",
-  "url": "https://datasheet.lcsc.com/datasheet/pdf/38af89a3abb50324a7de8b759d1fdf7e.pdf?productCode=C76599",
-  "used_as": [
-   "10n 50V C0G"
   ]
  },
  "C78804": {

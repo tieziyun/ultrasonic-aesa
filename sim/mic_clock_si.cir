@@ -1,8 +1,8 @@
-* Mic PDM clock on the board: one 74LVC2G34 output -> long trace down one side of the array -> 4 mics
+* Mic PDM clock on the board: one 74LVC2G17 output -> long trace down one side of the array -> 4 mics
 * spread along it (the loads are NOT at the end, so a source terminator alone may leave a step in the
 * edge at the middle mics). Lengths from scripts/net_lengths.py: MIC_CLK_A/B 208-317 mm; the worst
 * case is modelled: 197 mm to the first mic, then 40 mm between mics (mics are 2 pitches apart).
-*   74LVC2G34: ~20 ohm output, 1 ns edges (as in clock_si.cir)
+*   74LVC2G17: ~20 ohm output, 1 ns edges (as in clock_si.cir)
 *   Trace: 0.25 mm on JLC04161H-7628 outer layer: 61 ohm, 6 ps/mm
 *   SPH0641LU4H-1 clock input: about 5 pF + 1 pF pad (VIL 0.3 VDD = 0.99 V, VIH 0.7 VDD = 2.31 V;
 *   datasheet: edges <= 3 ns, duty 48-52 % above 2.4 MHz)

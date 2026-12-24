@@ -126,7 +126,7 @@ def check_erc(R):
 
 def check_counts(R, d):
     expect = {"OPA1678IDR": 64, "CUSP-TR80-15-2500-TH": 64, "BAV99": 128, "UCC27524DR": 32, "74HCT595D": 16,
-              "74AHCT1G125": 4, "74LVC2G34": 10, "TLV320ADC5140": 16, "SPH0641LU4H-1": 8, "TPS54302DDCR": 1,
+              "74AHCT1G125": 4, "74LVC2G17": 10, "TLV320ADC5140": 16, "SPH0641LU4H-1": 8, "TPS54302DDCR": 1,
               "TPS61085DGKR": 1, "LMR33630BDDAR": 1, "LP38798SD-ADJ/NOPB": 1, "TPS7A8400ARGRR": 1, "TPS7A3301RGWR": 1, "LM2731XMF": 1, "TLV75733PDBVR": 1,
               "SN74LVC8T245PWR": 6, "TCA9517ADGKR": 3}
     vals = Counter(c["value"] for c in d.comps.values())
@@ -330,7 +330,7 @@ def check_rx_chain(R, d):
 
 
 def trace_to_header(d, net, seen=None):
-    """Follow a clock net upstream through 47 R / 100 R series resistors and 74LVC2G34 gates."""
+    """Follow a clock net upstream through 47 R / 100 R series resistors and 74LVC2G17 gates."""
     seen = seen or set()
     if net in seen:
         return set()
@@ -342,7 +342,7 @@ def trace_to_header(d, net, seen=None):
         c = d.comps[r]
         if r.startswith("R") and c["value"].startswith(("33 ", "47 ")):  # series terminators
             found |= trace_to_header(d, d.other_end(r, net), seen)
-        if c["value"] == "74LVC2G34" and p in ("6", "4"):
+        if c["value"] == "74LVC2G17" and p in ("6", "4"):
             found |= trace_to_header(d, d.net(r, "1" if p == "6" else "3"), seen)
     return found
 
@@ -449,7 +449,7 @@ def check_fpga_levels(R, d):
 
 def check_rails(R, d):
     expect = {"OPA1678IDR": {"+5VA", "-5VA"}, "TLV320ADC5140": {"+3V3A", "+3V3"}, "74HCT595D": {"+5V"},
-              "UCC27524DR": {"VDRV"}, "74AHCT1G125": {"+5V"}, "74LVC2G34": {"+3V3"}, "SPH0641LU4H-1": {"3V3_MIC"},
+              "UCC27524DR": {"VDRV"}, "74AHCT1G125": {"+5V"}, "74LVC2G17": {"+3V3"}, "SPH0641LU4H-1": {"3V3_MIC"},
               "SN74LVC8T245PWR": {"FPGA_3V3", "+3V3"}, "TCA9517ADGKR": {"FPGA_3V3", "+3V3"}}
     errs = []
     for v, rails in expect.items():
@@ -458,7 +458,7 @@ def check_rails(R, d):
                    if rr == r and typ == "power_in"} - {"GND"}
             if got != rails:
                 errs.append(f"{r} ({v}): supply pins on {sorted(got)}, expected {sorted(rails)}")
-    R.add("IC supply rails", not errs, [f"Every OPA1678, TLV320ADC5140, 74HCT595, UCC27524, 74AHCT1G125, 74LVC2G34 "
+    R.add("IC supply rails", not errs, [f"Every OPA1678, TLV320ADC5140, 74HCT595, UCC27524, 74AHCT1G125, 74LVC2G17 "
                                         f"and SPH0641 checked. Errors: {len(errs)}."] + [f"- {e}" for e in errs[:20]])
 
 
@@ -701,7 +701,7 @@ def check_power_budget(R, d):
     rows = [("+5VA", "OPA1678 (dual, 2 x 2.0 mA typ, 2.5 max)", 64, 4.0, 5.0),
             ("+3V3A", "TLV320ADC5140 AVDD (21 mA at 48 kSPS, about 28 mA estimated at 192 kSPS)", 16, 28.0, 35.0),
             ("-5VA", "OPA1678", 64, 4.0, 5.0),
-            ("+3V3", "ADC IOVDD + 74LVC2G34 + mics + LEDs + I2C pull-ups", 1, 60.0, 100.0),
+            ("+3V3", "ADC IOVDD + 74LVC2G17 + mics + LEDs + I2C pull-ups", 1, 60.0, 100.0),
             ("+5V", "74HCT595 (static ~0.1 mA, dynamic at 10 MHz ~2 mA)", 16, 2.0, 4.0),
             ("+5V", "TPS61085 input for +6V5 (0.26 A typ / 0.32 A max at 6.47 V, 85 %)", 1, 390.0, 480.0),
             ("+5V", "LMR33630B input for -6V5 (0.26 A typ / 0.32 A max at 6.47 V, 85 %)", 1, 390.0, 480.0),

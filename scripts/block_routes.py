@@ -31,7 +31,7 @@ SIG, SUP, GNDW = 0.2, 0.3, 0.3       # signal, supply and GND-stub widths (mm)
 
 
 def clock_buffer(fps):
-    """74LVC2G34 (SOT-363: 1 A1, 2 GND, 3 A2 | 4 Y2, 5 VCC, 6 Y1), 100 nF C1 above it, 47R R1/R2 on the outputs,
+    """74LVC2G17 (SOT-363: 1 A1, 2 GND, 3 A2 | 4 Y2, 5 VCC, 6 Y1), 100 nF C1 above it, 47R R1/R2 on the outputs,
     100k R3 pull-down on the input. VCC comes from C1 under the chip's body (between its pin rows) into pin 5;
     pin 2 gets a GND via just outside its toe; both inputs are tied on the left with R3."""
     P = Pads(fps)

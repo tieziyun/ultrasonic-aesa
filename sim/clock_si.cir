@@ -1,9 +1,9 @@
-* Clock signal integrity: FPGA -> 15 cm ribbon -> clk_buf (74LVC2G34 + 47 R) -> 4 loads
+* Clock signal integrity: FPGA -> 15 cm ribbon -> clk_buf (74LVC2G17 + 47 R) -> 4 loads
 * Behavioural models (no IBIS): values are typical datasheet / rule-of-thumb figures.
 *   FPGA HD bank LVCMOS33, DRIVE 8, SLEW SLOW: 3.3 V swing, ~40 ohm, 3 ns edges
 *   AXU3EGB trace FPGA -> header: 50 ohm, 0.4 ns (about 6 cm)
 *   Ribbon, signal between two GND conductors: 100 ohm, 0.7 ns (15 cm at 0.7 c)
-*   74LVC2G34: Cin 4 pF, output ~20 ohm, 1 ns edges, switches at VCC/2
+*   74LVC2G17 (LVC output stage, Schmitt-trigger input): Cin 4 pF, output ~20 ohm, 1 ns edges, switches at VCC/2
 *   PCB trace to the loads: 60 ohm, 6.5 ns/m; loads every 30 mm from 60 mm out, 5 pF each
 *     (74HCT595 SRCLK ~3.5 pF + pad/via; AD7606C SCLK ~5 pF)
 * Rs = series resistor at the buffer output (design value 47 R, compared with 0)

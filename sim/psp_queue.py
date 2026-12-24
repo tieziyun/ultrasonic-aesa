@@ -12,6 +12,8 @@ sim/run.py reads these and writes the reports.
 
 import hashlib
 import json
+import subprocess
+import xml.etree.ElementTree as ET
 import os
 import re
 import sys
@@ -35,6 +37,62 @@ NO_GMIN = {"LMR33630B_TRANS"}
 TIGHT = {"TPS54302_TRANS", "LMR33630B_TRANS"}
 
 
+# Decoupling on the other sheets (schematic review 2026-12-24). A bench holds its block's parts from the power
+# sheets only, but every rail also carries the capacitors of the sheets it feeds: about 164 uF on +3V3 and 18 uF on
+# +3V3A at the ADCs, 35 uF on VDRV at the drivers, 64 uF on each of +-5VA at the channels. They load the regulators
+# at start-up (inrush, soft start) and in load steps, so every bench whose netlist has such a rail gets them, as one
+# ideal capacitor per rail (CBOARD_<node>), summed from KiCad's netlist of the whole design: they follow the
+# schematic. Corner runs scale them with the other bulk ceramics (CSCALE).
+POWER_SHEETS = ("power.kicad_sch", "power_analog.kicad_sch")
+_BOARD = {}
+
+
+def board_caps():
+    """{KiCad net: farads} of the fitted capacitors from a rail to GND on every sheet but the two power sheets."""
+    stamp = tuple(sorted((p.name, p.stat().st_mtime_ns) for p in (HERE.parent / "kicad").glob("*.kicad_sch")))
+    if _BOARD.get("stamp") != stamp:
+        xml = HERE / "gen" / "aesa_board_caps.xml"
+        xml.parent.mkdir(exist_ok=True)
+        subprocess.run([KICAD_CLI, "sch", "export", "netlist", "--format", "kicadxml", "-o", str(xml),
+                        str(HERE.parent / "kicad" / "aesa.kicad_sch")], check=True, capture_output=True)
+        root = ET.parse(xml).getroot()
+        caps = {}
+        for c in root.iter("comp"):
+            props = {q.get("name"): q.get("value") for q in c.findall("property")}
+            val = c.findtext("value") or ""
+            ls = c.find("libsource")
+            if props.get("Sheetfile") in POWER_SHEETS or ls is None or ls.get("part") != "C" \
+                    or "dnp" in props or " DNP" in val:
+                continue
+            num = pspnet.number(val)
+            if num:
+                caps[c.get("ref")] = PB.si(num)
+        pins = {}
+        for n in root.iter("net"):
+            for nd in n.findall("node"):
+                if nd.get("ref") in caps:
+                    pins.setdefault(nd.get("ref"), []).append(n.get("name"))
+        total = {}
+        for ref, nets in pins.items():
+            if len(nets) == 2 and "GND" in nets and nets[0] != nets[1]:
+                rail = nets[0] if nets[1] == "GND" else nets[1]
+                total[rail] = total.get(rail, 0.0) + caps[ref]
+        _BOARD.update(stamp=stamp, total=total)
+    return _BOARD["total"]
+
+
+def board_lines(lines, corner):
+    """Testbench lines: the other sheets' capacitance on each rail node this bench's parts reach."""
+    nodes = {tok for ln in lines if ln and ln[0] not in "*." for tok in ln.split()[1:]}
+    out = []
+    for net, farads in sorted(board_caps().items()):
+        nd = pspnet.node(net)
+        if nd in nodes and nd != "0":
+            v = f"{farads * 1e6:.4g}u"
+            out.append(f"CBOARD_{nd} {nd} 0 " + (f"{{{v}*CSCALE}}" if "CSCALE" in corner else v))
+    return out
+
+
 def netlist(b):
     """(text, proof) of one bench."""
     parts, left, errs, libs, models, lines, subs = {}, [], [], [], [], [], set()
@@ -54,6 +112,9 @@ def netlist(b):
         lines[k:k + 1] = ["* ---- what-if, not on the schematic:"] + list(rep) + ["* ---- end of what-if"]
     tb_models = [x for x in b["src"] + b["load"] if x.startswith(".MODEL")]
     tb = [x for x in b["src"] + b["load"] if not x.startswith(".MODEL")]
+    board = board_lines(lines, b["corner"])
+    if board:
+        tb += ["* decoupling on the other sheets (CBOARD_<node>: board_caps())"] + board
     tmax = "100n" if subs & SWITCHERS else "10u"
     stop = b["tran"].split()[1]
     text = [f"* {b['name']}: {b['what'][:200]}",

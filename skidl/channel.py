@@ -157,8 +157,10 @@ def tx_rx_channel(drv_in, drv_out, tx_bit, xd, rx_out, v_pos, v_neg, gnd):
     ua, ub, upwr = u.uB, u.uA, u.uC
     upwr["V+"] += v_pos
     upwr["V-"] += v_neg
-    v_pos & C("100n", "c_vp", "16V X7R") & gnd
-    v_neg & C("100n", "c_vn", "16V X7R") & gnd
+    # 1 uF per rail per channel (schematic review 2026-12-24): the rails run as long column trunks, so the bulk
+    # is spread along them (64 uF per rail) instead of sitting only at the LDOs
+    v_pos & C("1u", "c_vp", "25V X7R") & gnd
+    v_neg & C("1u", "c_vn", "25V X7R") & gnd
 
     s1 = Net("S1")
     fb1 = Net("FB1")
@@ -321,14 +323,14 @@ def mems_mic_pair(data, clk, vdd, gnd):
 def clock_buffer(clk_in, out1, out2, vdd, gnd):
     """One clock fan-out cell (KiCad sheet clk_buf.kicad_sch, used 9 times).
 
-    74LVC2G34 at the FPGA header, both gates driven by clk_in, a 33 ohm series
+    74LVC2G17 (Schmitt inputs) at the FPGA header, both gates driven by clk_in, a 33 ohm series
     termination on each output. Each output drives at most 4 loads: a series-terminated
     line only works with the loads lumped at its far end. The 100 k pull-down keeps the
     clock low while the FPGA configures (for the mics: never an ultrasonic-mode clock
     at power-up). Uses: TX_SCK x2, TX_LATCH x2, ADC_BCLK x2, ADC_FSYNC x2, MIC_CLK_IN.
     """
     clk_in & R("100k", "r_clk_pd") & gnd
-    b = lcsc(Part("74xGxx", "74LVC2G34", footprint=FP_SC70_6, value="74LVC2G34",
+    b = lcsc(Part("74xGxx", "74LVC2G17", footprint=FP_SC70_6, value="74LVC2G17",
                   tag="u_clk"), "TBD")
     b["VCC"] += vdd
     b["GND"] += gnd

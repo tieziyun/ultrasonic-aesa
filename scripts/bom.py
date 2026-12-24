@@ -53,7 +53,8 @@ PICKS = {
     "LM2731XMF": ("C485804", "TI boost for VDRV; the LM2731XMFX/NOPB reel (2,830 in stock) of the same part"),
     "TLV75733PDBVR": ("C485517", "TI 1 A LDO, +3V3"),
     "74AHCT1G125": ("C7484", "TI SN74AHCT1G125DBVR"),
-    "74LVC2G34": ("C14461", "TI SN74LVC2G34DCKR, SC-70-6, from the original maker (Ioff, 5.5 V tolerant inputs)"),
+    "74LVC2G17": ("C50714", "TI SN74LVC2G17DCKR, SC-70-6, from the original maker: Schmitt-trigger inputs for the clocks "
+                           "that arrive over the ribbon (schematic review 2026-12-24), Ioff, 5.5 V tolerant inputs"),
     "SN74LVC8T245PWR": ("C27643", "TI 8-bit dual-supply translator, board-to-board buffer: VCC isolation and Ioff, so "
                                   "each port is high-impedance when either board is unpowered (any power-up order)"),
     "TCA9517ADGKR": ("C201698", "TI I2C repeater, board-to-board buffer for the 6 I2C lines: I2C pins high-impedance "
