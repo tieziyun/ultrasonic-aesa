@@ -94,7 +94,7 @@ BOM (needs internet: it queries JLCPCB for parts, stock and prices, and takes a 
 %KPY% scripts\gen_top.py
 ```
 
-`bom.py` writes the costed BOM `docs/bom.md`, the JLCPCB upload file `fab/bom_jlcpcb.csv` and `scripts/parts.json`, from which `sch_lcsc.py` fills every part's LCSC field.
+`bom.py` writes the costed BOM `docs/bom.md`, the JLCPCB upload file `fab/bom_jlcpcb.csv`, `scripts/parts.json`, from which `sch_lcsc.py` fills every part's LCSC field, and `scripts/mpn.json`, from which it fills the MPN field.
 
 ## Next
 

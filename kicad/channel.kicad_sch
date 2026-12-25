@@ -2418,6 +2418,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "CUSP-TR80-15-2500-TH"
+			(at 71.12 73.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "1b1196ce-9510-4305-b06c-f265083496fb")
 		)
@@ -3026,7 +3035,7 @@
 		(dnp no)
 		(uuid "09bcb6f2-05ce-459d-a3b9-f6d3270b5510")
 		(property "Reference" "U101"
-			(at 180.34 59.69 0)
+			(at 180.34 74.93 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3037,7 +3046,7 @@
 			)
 		)
 		(property "Value" "OPA1678IDR"
-			(at 180.34 73.66 0)
+			(at 180.34 77.47 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3119,6 +3128,15 @@
 			)
 		)
 		(property "Sim.Pins" "1=1 2=2 3=3 4=4 5=5 6=6 7=7 8=8"
+			(at 175.26 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "OPA1678IDR"
 			(at 175.26 66.04 0)
 			(effects
 				(font
@@ -3845,6 +3863,15 @@
 			)
 		)
 		(property "Sim.Pins" "1=1 2=2 3=3"
+			(at 101.6 71.12 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAV99,215"
 			(at 101.6 71.12 0)
 			(effects
 				(font
@@ -5203,6 +5230,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "0603WAF1000T5E"
+			(at 193.04 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "43edf3f5-a5fc-440b-8fea-a54208c0ec31")
 		)
@@ -5565,6 +5601,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "CL10C101JB8NNNC"
+			(at 111.76 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "22bff20a-ecea-4fca-8472-53958fd3a0e5")
 		)
@@ -5917,6 +5962,15 @@
 			)
 		)
 		(property "Sim.Params" "r=47"
+			(at 38.1 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "0603WAF470JT5E"
 			(at 38.1 50.8 0)
 			(effects
 				(font
@@ -6616,6 +6670,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "0603WAF3302T5E"
+			(at 55.88 73.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "bcfc65c1-2bac-4ec1-8cbd-b3ed577ed418")
 		)
@@ -6970,6 +7033,15 @@
 			)
 		)
 		(property "Sim.Params" "r=10k"
+			(at 124.46 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "0603WAF1002T5E"
 			(at 124.46 76.2 0)
 			(effects
 				(font
@@ -7340,6 +7412,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "0603B105M250NT"
+			(at 203.20 113.03 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "861acba9-a586-4033-9c4e-afda08b93744")
 		)
@@ -7694,6 +7775,15 @@
 			)
 		)
 		(property "Sim.Params" "r=2k"
+			(at 114.3 83.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "0603WAF2001T5E"
 			(at 114.3 83.82 0)
 			(effects
 				(font
@@ -8760,6 +8850,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "OPA1678IDR"
+			(at 124.46 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "9accf3ab-2896-461c-9c68-8bfa24a951c2")
 		)
@@ -9469,6 +9568,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 114.3 93.98 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "5acdefbf-5306-4b03-96ec-6130db01faab")
 		)
@@ -9849,6 +9957,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "BAV99,215"
+			(at 55.88 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "880dda8e-7f0b-4430-a17a-20d4fd90f4fb")
 		)
@@ -10206,6 +10323,15 @@
 			)
 		)
 		(property "Sim.Params" "c=1n"
+			(at 167.64 48.26 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "CC0603FRNPO9BN102"
 			(at 167.64 48.26 0)
 			(effects
 				(font
@@ -10812,7 +10938,7 @@
 	)
 	(symbol
 		(lib_id "power:-5VA")
-		(at 203.20 116.84 0)
+		(at 203.20 116.84 180)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10833,7 +10959,7 @@
 			)
 		)
 		(property "Value" "-5VA"
-			(at 203.20 121.92 0)
+			(at 203.2 121.92 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11232,6 +11358,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "0603WAF4701T5E"
+			(at 88.9 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "224b4c7c-6959-4667-98d4-694c216182b9")
 		)
@@ -11586,6 +11721,15 @@
 			)
 		)
 		(property "Sim.Params" "c=33p"
+			(at 124.46 81.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "CL10C330JB8NNNC"
 			(at 124.46 81.28 0)
 			(effects
 				(font
@@ -12285,6 +12429,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "0603B105M250NT"
+			(at 180.34 104.14 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "5e77aba2-4f09-47f2-b9c1-d6c5c3cdb05c")
 		)
@@ -12637,6 +12790,15 @@
 			)
 		)
 		(property "Sim.Params" "r=16k"
+			(at 175.26 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "SCR0603F16K"
 			(at 175.26 55.88 0)
 			(effects
 				(font
@@ -13018,6 +13180,15 @@
 			)
 		)
 		(property "Sim.Pins" "1=1 2=2 3=3 4=4 5=5 6=6 7=7 8=8"
+			(at 170.18 109.22 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "OPA1678IDR"
 			(at 170.18 109.22 0)
 			(effects
 				(font
@@ -13735,6 +13906,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "0603WAF2001T5E"
+			(at 152.4 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "4056f88f-967e-4cc5-a1fc-815a82ac9afd")
 		)
@@ -14426,6 +14606,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "CC0603FRNPO9BN102"
+			(at 158.75 68.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "1895e775-d390-4311-b795-1222b02019f6")
 		)
@@ -14695,7 +14884,7 @@
 	)
 	(symbol
 		(lib_id "power:-5VA")
-		(at 167.64 116.84 0)
+		(at 167.64 116.84 180)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -15107,6 +15296,15 @@
 			)
 		)
 		(property "Sim.Params" "r=2k"
+			(at 142.24 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "0603WAF2001T5E"
 			(at 142.24 66.04 0)
 			(effects
 				(font

@@ -12,17 +12,18 @@ a section says otherwise.
 |---|---|---|---|---|
 | Git | 2.55 | default | cloning, the pre-commit hook | yes |
 | KiCad | **10.0.6** | **per-user**: `%LOCALAPPDATA%\Programs\KiCad\10.0`, with the 3D models | the design itself; its Python runs every script in `scripts/` | yes |
-| Extra packages in KiCad's Python | skidl 3.0.0, numpy, matplotlib, the MCP server's list | KiCad's own Python | the generators (`build_cells.py` needs the MCP server's Python code), SKiDL spec | yes |
+| Extra packages in KiCad's Python | skidl 3.0.0, numpy, matplotlib, the MCP server's list (it brings pymupdf and requests) | KiCad's own Python | the generators (`build_cells.py` needs the MCP server's Python code), the schematic PDF with its part pop-ups (`export_pdf.py`, pymupdf), SKiDL spec | yes |
 | KiCad MCP server (mixelpixx/KiCAD-MCP-Server) | **v2.8.2** | `C:\GitHub\tools\KiCAD-MCP-Server` | `scripts/build_cells.py` calls its handlers to draw every cell sheet; Claude Code draws the channel sheet with it | yes |
 | Node.js | 20 LTS (20.14) | default | runs the KiCad MCP server | yes |
-| Python (python.org, 64-bit) | 3.11 | default, **Add to PATH** ticked | `sim/run.py` and the PSpice tools in `sim/` | yes |
-| numpy, matplotlib | any recent | that Python | the simulation reports and plots | yes |
+| Python (python.org, 64-bit) | **3.14** (3.14.11; since 2026-12-24, was 3.11, which still works) | per-user, **Add to PATH** ticked | `sim/run.py` and the PSpice tools in `sim/`; the review tools that need Python 3.13 or newer | yes |
+| numpy, matplotlib, pymupdf | any recent (numpy 1 or 2) | that Python | the simulation reports and plots; reading datasheet PDFs | yes |
 | LTspice | 24 (24.0.9) | default per-user: `%LOCALAPPDATA%\Programs\ADI\LTspice` | the signal-path simulations | yes |
 | PSpice for TI | 23.1 (23.10.001) | default: `C:\Cadence\PSpiceTI`, user home `C:\cds_spb_home` | the power-supply simulations, with TI's signed models (they come with it) | yes, for power simulations |
 | Claude Code | 2.x | — | AI-assisted work (`CLAUDE.md` holds its rules) | optional |
-| kicad-happy plugin for Claude Code | from `aklofas/kicad-happy` | Claude Code plugin | KiCad, BOM and part-search skills; the project enables it in `.claude/settings.json` | with Claude Code |
+| kicad-happy plugin for Claude Code | 2.3.1, from `aklofas/kicad-happy` | Claude Code plugin | KiCad, BOM and part-search skills; the project enables it in `.claude/settings.json`. `scripts/datasheets.py` (the last step of `scripts/bom.py`) uses its LCSC lookup script | with Claude Code, and for `bom.py`'s datasheet step |
 | Eclipse Temurin JRE | **25** (portable zip, folder `jdk-25.0.4.1+1-jre`) | `C:\GitHub\tools\jre25\` | runs Freerouting (needs Java 25) | optional |
 | Freerouting | 2.5.0 (`fr-2.5.0.jar`) | `C:\GitHub\tools\freerouting\jar\` | autorouting; not part of the normal block-by-block routing | optional |
+| Review tools: Universal Netlist 2.0.2, kicad-mcp-pro, Boulder `board-review` | see `docs/review_tools.md` | each in its own folder; kicad-mcp-pro in its own Python 3.13+ virtual environment | second-opinion checks of the schematic and the board | optional |
 | A PDF viewer with tooltips | Acrobat, Edge or Firefox | — | the part pop-ups in `docs/schematics/aesa_schematic.pdf` | recommended |
 | VS Code, GitHub CLI | any | — | editing, GitHub | optional |
 | AMD Vivado | 2026.1 | `C:\AMDDesignTools` | the FPGA design (not in this repository yet) | later |
@@ -73,11 +74,15 @@ whole-sheet power runs take 2.5–6 hours each on a laptop.
    ```
    "%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" -m pip install skidl==3.0.0 numpy matplotlib -r C:\GitHub\tools\KiCAD-MCP-Server\requirements.txt
    ```
-7. **Python 3.11** from python.org (64-bit; tick "Add python.exe to PATH"). If `python` opens the Microsoft
-   Store, turn off the `python.exe` entries under Settings → Apps → Advanced app settings → App execution
-   aliases. Then:
+7. **Python 3.14** from python.org (64-bit; tick "Add python.exe to PATH"), or from a terminal:
    ```
-   python -m pip install numpy matplotlib
+   winget install --id Python.Python.3.14 --exact --override "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 InstallLauncherAllUsers=0"
+   ```
+   Open a new terminal afterwards (the PATH change reaches only new ones); `python --version` must say 3.14.
+   If `python` opens the Microsoft Store, turn off the `python.exe` entries under Settings → Apps → Advanced
+   app settings → App execution aliases. Then:
+   ```
+   python -m pip install numpy matplotlib pymupdf
    ```
 8. **LTspice 24** from analog.com/ltspice, default install. Start it once so it unpacks its component library.
 9. **PSpice for TI** from ti.com/tool/PSPICE-FOR-TI (a free myTI account is needed to download it). Default
@@ -99,6 +104,9 @@ whole-sheet power runs take 2.5–6 hours each on a laptop.
     github.com/freerouting/freerouting/releases in `C:\GitHub\tools\freerouting\jar\`. Run it once, then set
     `"router": {"fanout": {"enabled": false}}` in `%APPDATA%\freerouting\freerouting.json` (its fanout stage puts a
     via on every pad and takes hours; the scripts place the ground vias themselves).
+12. **Review tools** (optional, second opinions on the schematic and the board): install and run them as
+    `docs/review_tools.md` describes, each in its own folder outside the repository. Run kicad-mcp-pro and Boulder
+    on a copy of the `kicad` folder: they write output files into the project they read.
 
 ## 3. Check that everything works
 

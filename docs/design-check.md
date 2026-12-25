@@ -1,6 +1,6 @@
 # Design check
 
-Run 2026-12-24 20:59 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
+Run 2026-12-25 00:28 by `scripts/check_design.py` on a fresh netlist of `kicad/aesa.kicad_sch`. **19 pass, 0 warn, 0 fail.**
 
 | # | Check | Result |
 |---|---|---|
@@ -77,7 +77,7 @@ TBD values (count):
 <a id="6"></a>
 ## 6. 3D model for every part: PASS
 
-2239 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
+2241 footprints with a model that resolves; pad-only footprints (test pads, solder jumpers, fiducials, holes) need none. Substitutes for models missing from KiCad's library: MODEL_SUBST in place.py; own parts: scripts/make_3d.py.
 
 <a id="7"></a>
 ## 7. TX chain, all 64 elements (header -> buffer -> 595 -> UCC27524 -> DRVn -> channel): PASS

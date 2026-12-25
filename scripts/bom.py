@@ -13,6 +13,7 @@ Outputs
   fab/bom_jlcpcb.csv     JLCPCB upload format (Comment, Designator, Footprint, LCSC Part #)
   docs/bom.md            costed BOM, totals, parts bought elsewhere, optimization notes
   scripts/parts.json     value|footprint -> LCSC, read by scripts/sch_lcsc.py --force
+  scripts/mpn.json       LCSC (or, for a part bought elsewhere, its value) -> MPN and maker: sch_lcsc.py's MPN fields
 
   python scripts/bom.py [--boards N] [--no-datasheets]   (N = 2 by default, the JLCPCB assembly minimum)
 Then it runs scripts/datasheets.py, which keeps docs/datasheets/ in step with the BOM.
@@ -109,6 +110,7 @@ OFFBOARD = {
                              "Same Sky 40 kHz transceiver, Ø9.8 mm, DNP for JLCPCB (hand-soldered); LCSC C4360724 "
                              "lists it from $0.95 but has none in stock (2026-10-23)"),
 }
+OFFBOARD_MAKER = {"CUSP-TR80-15-2500-TH": "Same Sky"}  # the value is the MPN
 # Loose items that are not on the schematic but must be bought with the boards: (qty per board, part, source,
 # unit USD, note)
 LOOSE = [(1, "2.54 mm jumper shunt, long handle", "LCSC C2938578 (X2541-A1NIB)", 0.04,
@@ -281,6 +283,11 @@ def main():
     pmap.update({f"{b['value']}|{b['fp']}": "none (copper)" for b in nopart})
     pmap.update({f"{b['value']}|{b['fp']}": f"{b['part']['code']} (DNP)" for b in dnp if b.get("part")})
     json.dump(pmap, open(os.path.join(ROOT, "scripts", "parts.json"), "w"), indent=1, sort_keys=True)
+    mpns = {p["code"]: {"mpn": p["mpn"], "maker": p["maker"]}
+            for p in [m["part"] for m in lines] + [b["part"] for b in dnp if b.get("part")]}
+    mpns.update({b["value"]: {"mpn": b["value"], "maker": OFFBOARD_MAKER.get(b["value"], "")} for b, *_ in offboard})
+    json.dump(mpns, open(os.path.join(ROOT, "scripts", "mpn.json"), "w", encoding="utf-8"), indent=1, sort_keys=True,
+              ensure_ascii=False)
 
     parts_cost = sum(m["qty"] * (m["unit"] or 0) for m in lines)
     n_ext = len({m["part"]["code"] for m in lines if not m["part"]["basic"]})

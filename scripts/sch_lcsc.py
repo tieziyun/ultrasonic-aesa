@@ -5,6 +5,10 @@ Missing LCSC fields are filled from scripts/parts.json (written by scripts/bom.p
 "value|footprint"), else from KNOWN by value, else "TBD". With --force, existing fields are
 overwritten from parts.json too (run after bom.py). Power symbols and PWR_FLAGs are skipped.
 
+Every part with a known maker's part number also gets a hidden MPN field, kept in step with its LCSC
+field: scripts/mpn.json (written by scripts/bom.py) maps the LCSC number, or for a part bought
+elsewhere its value, to the MPN and maker. Copper-only parts (test points, solder jumpers) have none.
+
   python scripts/sch_lcsc.py [--force] kicad/*.kicad_sch
 """
 
@@ -16,6 +20,8 @@ from common import block_end
 
 _PJ = os.path.join(os.path.dirname(__file__), "parts.json")
 PARTS = json.load(open(_PJ)) if os.path.exists(_PJ) else {}
+_MJ = os.path.join(os.path.dirname(__file__), "mpn.json")
+MPNS = json.load(open(_MJ, encoding="utf-8")) if os.path.exists(_MJ) else {}
 FORCE = "--force" in sys.argv
 
 # Checked part numbers (value -> LCSC). Keep in sync with skidl/channel.py and the brief.
@@ -30,9 +36,24 @@ KNOWN = {
 }
 
 
+def set_prop(blk, name, val):
+    """Write a hidden property into a symbol block (lines), replacing its value if it is there.
+    Returns (lines, changed)."""
+    text = "\n".join(blk)
+    if f'(property "{name}"' in text:
+        new = re.sub(rf'\(property "{name}" "[^"]*"', f'(property "{name}" "{val}"', text, count=1)
+        return new.split("\n"), new != text
+    x, y = re.search(r"\(at ([\d.\-]+) ([\d.\-]+)", text).groups()
+    prop = [f'\t\t(property "{name}" "{val}"', f"\t\t\t(at {x} {y} 0)",
+            "\t\t\t(effects", "\t\t\t\t(font", "\t\t\t\t\t(size 1.27 1.27)", "\t\t\t\t)",
+            "\t\t\t\t(hide yes)", "\t\t\t)", "\t\t)"]
+    k = next(n for n, l in enumerate(blk) if l.startswith("\t\t(pin ") or l.startswith("\t\t(instances"))
+    return blk[:k] + prop + blk[k:], True
+
+
 def add_fields(path):
     lines = open(path, encoding="utf-8").read().split("\n")
-    out, i, added = [], 0, 0
+    out, i, added, mpns = [], 0, 0, 0
     while i < len(lines):
         out.append(lines[i])
         if lines[i] == "\t(symbol":
@@ -53,21 +74,23 @@ def add_fields(path):
                     blk = new.split("\n")
                     added += 1
             else:
-                x, y = re.search(r"\(at ([\d.\-]+) ([\d.\-]+)", text).groups()
-                prop = [f'\t\t(property "LCSC" "{code}"', f"\t\t\t(at {x} {y} 0)",
-                        "\t\t\t(effects", "\t\t\t\t(font", "\t\t\t\t\t(size 1.27 1.27)", "\t\t\t\t)",
-                        "\t\t\t\t(hide yes)", "\t\t\t)", "\t\t)"]
-                k = next(n for n, l in enumerate(blk) if l.startswith("\t\t(pin ") or l.startswith("\t\t(instances"))
-                blk = blk[:k] + prop + blk[k:]
+                blk, _ = set_prop(blk, "LCSC", code)
                 added += 1
+            if not lib_id.startswith("power:"):   # MPN from the part's LCSC field as it now stands
+                lcsc = re.search(r'\(property "LCSC" "([^"]*)"', "\n".join(blk)).group(1)
+                m = MPNS.get(lcsc.split(" ")[0]) or MPNS.get(value)
+                if m:
+                    blk, changed = set_prop(blk, "MPN", m["mpn"])
+                    mpns += changed
             out += blk
             i = j + 1
             continue
         i += 1
     open(path, "w", encoding="utf-8").write("\n".join(out))
-    return added
+    return added, mpns
 
 
 if __name__ == "__main__":
     for p in [a for a in sys.argv[1:] if not a.startswith("--")]:
-        print(p, add_fields(p), "LCSC fields added or changed")
+        n, m = add_fields(p)
+        print(p, n, "LCSC fields added or changed,", m, "MPN fields")

@@ -1,0 +1,382 @@
+{
+ "C1002": {
+  "maker": "Sunlord",
+  "mpn": "GZ1608D601TF"
+ },
+ "C104836": {
+  "maker": "RALEC",
+  "mpn": "RTT064R70FTP"
+ },
+ "C113659": {
+  "maker": "Texas Instruments",
+  "mpn": "TPS61085DGKR"
+ },
+ "C113995": {
+  "maker": "MDD(Microdiode Semiconductor)",
+  "mpn": "SMBJ24CA"
+ },
+ "C12624": {
+  "maker": "Hubei KENTO Elec",
+  "mpn": "KT-0603G"
+ },
+ "C12891": {
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL31A226KAHNNNE"
+ },
+ "C14663": {
+  "maker": "YAGEO",
+  "mpn": "CC0603KRX7R9BB104"
+ },
+ "C14858": {
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL10C101JB8NNNC"
+ },
+ "C15850": {
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL21A106KAYNNNE"
+ },
+ "C1604": {
+  "maker": "FH (Guangdong Fenghua Advanced Tech)",
+  "mpn": "0603B222K500NT"
+ },
+ "C1622": {
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL10B473KB8NNNC"
+ },
+ "C1663": {
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL10C330JB8NNNC"
+ },
+ "C1671": {
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL10C470JB8NNNC"
+ },
+ "C168326": {
+  "maker": "Walsin Tech Corp",
+  "mpn": "WR06X4752FTL"
+ },
+ "C170182": {
+  "maker": "Walsin Tech Corp",
+  "mpn": "1206N104J500CT"
+ },
+ "C173426": {
+  "maker": "MDD(Microdiode Semiconductor)",
+  "mpn": "BZT52C16"
+ },
+ "C17902": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "1206W4F1002T5E"
+ },
+ "C17936": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "1206W4F4701T5E"
+ },
+ "C17944": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "1206W4F2001T5E"
+ },
+ "C19193815": {
+  "maker": "Lian Xin Technology",
+  "mpn": "XDFH-0254-2*20P"
+ },
+ "C192421": {
+  "maker": "Texas Instruments",
+  "mpn": "OPA1678IDR"
+ },
+ "C1972959": {
+  "maker": "Texas Instruments",
+  "mpn": "TPD2E2U06DRLR"
+ },
+ "C201698": {
+  "maker": "Texas Instruments",
+  "mpn": "TCA9517ADGKR"
+ },
+ "C2044906": {
+  "maker": "BOURNS",
+  "mpn": "SRN8040TA-100M"
+ },
+ "C20812": {
+  "maker": "RUILON(Shenzhen Ruilongyuan Elec)",
+  "mpn": "SMD1812P200TF16"
+ },
+ "C21190": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF1001T5E"
+ },
+ "C22434582": {
+  "maker": "Same Sky/CUl",
+  "mpn": "PJ-063AH"
+ },
+ "C22452": {
+  "maker": "MDD(Microdiode Semiconductor)",
+  "mpn": "SS54"
+ },
+ "C22775": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF1000T5E"
+ },
+ "C22797": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF1302T5E"
+ },
+ "C22807": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF1503T5E"
+ },
+ "C22809": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF1502T5E"
+ },
+ "C2286": {
+  "maker": "Hubei KENTO Elec",
+  "mpn": "KT-0603R"
+ },
+ "C22936": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF100KT5E"
+ },
+ "C22961": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF2203T5E"
+ },
+ "C22975": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF2001T5E"
+ },
+ "C23140": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF330JT5E"
+ },
+ "C23162": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF4701T5E"
+ },
+ "C23164": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF470KT5E"
+ },
+ "C23182": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF470JT5E"
+ },
+ "C23189": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF5601T5E"
+ },
+ "C23192": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF5103T5E"
+ },
+ "C23193": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF5100T5E"
+ },
+ "C23196": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF5102T5E"
+ },
+ "C23212": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF6801T5E"
+ },
+ "C23242": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF7502T5E"
+ },
+ "C23254": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF8202T5E"
+ },
+ "C2480": {
+  "maker": "MDD(Microdiode Semiconductor)",
+  "mpn": "SS14"
+ },
+ "C2500": {
+  "maker": "Nexperia",
+  "mpn": "BAV99,215"
+ },
+ "C25803": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF1003T5E"
+ },
+ "C25804": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF1002T5E"
+ },
+ "C25810": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF1802T5E"
+ },
+ "C27643": {
+  "maker": "Texas Instruments",
+  "mpn": "SN74LVC8T245PWR"
+ },
+ "C282339": {
+  "maker": "Nexperia",
+  "mpn": "74HCT595D,118"
+ },
+ "C28323": {
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL21B105KBFNNNE"
+ },
+ "C2864807": {
+  "maker": "Texas Instruments",
+  "mpn": "TMP1075DGKR"
+ },
+ "C2876368": {
+  "maker": "Texas Instruments",
+  "mpn": "TLV320ADC5140IRTWR"
+ },
+ "C2879853": {
+  "maker": "Knowles",
+  "mpn": "SPH0641LU4H-1"
+ },
+ "C2904267": {
+  "maker": "Milliohm",
+  "mpn": "HoJLR2512-3W-470mR-1%"
+ },
+ "C2918510": {
+  "maker": "Samwha Capacitor",
+  "mpn": "CS3225X7R226K160NRL"
+ },
+ "C2939801": {
+  "maker": "FH (Guangdong Fenghua Advanced Tech)",
+  "mpn": "0603B105M250NT"
+ },
+ "C294509": {
+  "maker": "Lelon",
+  "mpn": "VZH101M1HTR-0810"
+ },
+ "C3016344": {
+  "maker": "VO",
+  "mpn": "SCR0603F16K"
+ },
+ "C304775": {
+  "maker": "FH (Guangdong Fenghua Advanced Tech)",
+  "mpn": "RS-03K6342FT"
+ },
+ "C309468": {
+  "maker": "YAGEO",
+  "mpn": "CC0603FRNPO9BN102"
+ },
+ "C311983": {
+  "maker": "Texas Instruments",
+  "mpn": "TPS54302DDCR"
+ },
+ "C321989": {
+  "maker": "FH (Guangdong Fenghua Advanced Tech)",
+  "mpn": "RS-03K7153FT"
+ },
+ "C32713270": {
+  "maker": "hanxia",
+  "mpn": "HX PZ2.54-1x4P ZZ"
+ },
+ "C376771": {
+  "maker": "CCTC",
+  "mpn": "TCC0603COG181J500CT"
+ },
+ "C376788": {
+  "maker": "CCTC",
+  "mpn": "TCC0603COG471J500CT"
+ },
+ "C380364": {
+  "maker": "CCTC",
+  "mpn": "TCC1206X7R106K250HT"
+ },
+ "C389113": {
+  "maker": "YAGEO",
+  "mpn": "CC0603JRNPO9BN103"
+ },
+ "C408487": {
+  "maker": "Sunlord",
+  "mpn": "MWSA1004S-100MT"
+ },
+ "C4190": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF2201T5E"
+ },
+ "C4216": {
+  "maker": "UNI-ROYAL(Uniroyal Elec)",
+  "mpn": "0603WAF3302T5E"
+ },
+ "C42193": {
+  "maker": "Sunlord",
+  "mpn": "SWPA4030S1R0NT"
+ },
+ "C465729": {
+  "maker": "Texas Instruments",
+  "mpn": "UCC27524DR"
+ },
+ "C477935": {
+  "maker": "Texas Instruments",
+  "mpn": "LP38798SD-ADJ/NOPB"
+ },
+ "C485517": {
+  "maker": "Texas Instruments",
+  "mpn": "TLV75733PDBVR"
+ },
+ "C485804": {
+  "maker": "Texas Instruments",
+  "mpn": "LM2731XMFX/NOPB"
+ },
+ "C492401": {
+  "maker": "XFCN",
+  "mpn": "PZ254V-11-02P"
+ },
+ "C50714": {
+  "maker": "Texas Instruments",
+  "mpn": "SN74LVC2G17DCKR"
+ },
+ "C524802": {
+  "maker": "Texas Instruments",
+  "mpn": "TPS7A8400ARGRR"
+ },
+ "C525507": {
+  "maker": "Walsin Tech Corp",
+  "mpn": "1210B106K500CT"
+ },
+ "C53200688": {
+  "maker": "XYECONN",
+  "mpn": "XY-PZ254V-12-8P"
+ },
+ "C544370": {
+  "maker": "Texas Instruments",
+  "mpn": "LMR33630BDDAR"
+ },
+ "C544399": {
+  "maker": "Texas Instruments",
+  "mpn": "TPS26600PWPR"
+ },
+ "C57112": {
+  "maker": "FH (Guangdong Fenghua Advanced Tech)",
+  "mpn": "0603B103K500NT"
+ },
+ "C7484": {
+  "maker": "Texas Instruments",
+  "mpn": "SN74AHCT1G125DBVR"
+ },
+ "C78804": {
+  "maker": "Sunlord",
+  "mpn": "SWPA6045S4R7MT"
+ },
+ "C79272": {
+  "maker": "Sunlord",
+  "mpn": "SWPA6045S100MT"
+ },
+ "C90082": {
+  "maker": "Texas Instruments",
+  "mpn": "TPS7A3301RGWR"
+ },
+ "C96123": {
+  "maker": "Samsung Electro-Mechanics",
+  "mpn": "CL31A476MPHNNNE"
+ },
+ "C970679": {
+  "maker": "DMBJ",
+  "mpn": "RVT1H470M0607 47UF 50V"
+ },
+ "CUSP-TR80-15-2500-TH": {
+  "maker": "Same Sky",
+  "mpn": "CUSP-TR80-15-2500-TH"
+ }
+}

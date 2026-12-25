@@ -16,6 +16,7 @@ labels sit) however long the value is.
 
 Optional overrides give the Reference offset (dx,dy) and Value offset (dx2,dy2) from the
 symbol origin, left-justified, for parts the rules don't suit.
+REF#UNIT=... applies to one unit of a multi-unit part, before a plain REF=... override.
 """
 
 import re
@@ -43,7 +44,8 @@ def body_boxes(text):
     """{lib_id: (xmin, ymin, xmax, ymax)} of each embedded symbol's rectangle (library
     coordinates, y up). Symbols drawn without a rectangle are left out."""
     boxes = {}
-    lib = text[text.index("(lib_symbols"):]
+    i = text.index("(lib_symbols")
+    lib = text[i: text.index("\n\t)", i)]  # the embedded symbols only, not the drawing after them
     for m in re.finditer(r'\n\t\t\(symbol "([^"]+)"', lib):
         nxt = lib.find('\n\t\t(symbol "', m.end())
         part = lib[m.end(): nxt if nxt > 0 else len(lib)]
@@ -54,7 +56,41 @@ def body_boxes(text):
     return boxes
 
 
+def unit_extents(text):
+    """{(lib_id, unit): (gxmax, ytop)} for each embedded symbol's unit, in library coordinates (y up): the
+    right edge of its drawing (pins left out) and the top of drawing and pins together. Graphics common to
+    every unit (sub-symbol unit 0) count for each unit."""
+    i = text.index("(lib_symbols")
+    lib = text[i: text.index("\n\t)", i)]  # the embedded symbols only, not the drawing after them
+    out = {}
+    for m in re.finditer(r'\n\t\t\(symbol "([^"]+)"', lib):
+        nxt = lib.find('\n\t\t(symbol "', m.end())
+        part = lib[m.end(): nxt if nxt > 0 else len(lib)]
+        name = m.group(1).split(":")[-1]
+        per = {}   # unit -> ([graphic x], [graphic and pin y])
+        for sm in re.finditer(r'\(symbol "' + re.escape(name) + r'_(\d+)_\d+"', part):
+            end = part.find('(symbol "' + name + "_", sm.end())
+            sub = part[sm.end(): end if end > 0 else len(part)]
+            gx, ys = per.setdefault(int(sm.group(1)), ([], []))
+            pins = [(float(a), float(b)) for a, b in
+                    re.findall(r"\(pin \w+ \w+\s+\(at ([\d.\-]+) ([\d.\-]+) [\d.\-]+\)", sub)]
+            ys += [y for _, y in pins]
+            nopin = re.sub(r"\(pin \w+ \w+.*", "", sub, flags=re.S)  # graphics come before the pins
+            for a, b in re.findall(r"\((?:xy|start|end|center|mid) ([\d.\-]+) ([\d.\-]+)\)", nopin):
+                gx.append(float(a))
+                ys.append(float(b))
+        common = per.pop(0, ([], []))
+        for u, (gx, ys) in per.items():
+            gx, ys = gx + common[0], ys + common[1]
+            if gx and ys:
+                out[(m.group(1), u)] = (max(gx), max(ys))
+        if not per and common[0] and common[1]:
+            out[(m.group(1), 1)] = (max(common[0]), max(common[1]))
+    return out
+
+
 BOXES = {}
+UNITS = {}
 
 
 def rule(lib_id, rot, unit):
@@ -92,9 +128,9 @@ def rule(lib_id, rot, unit):
         if unit == 3:  # power unit: text to the left of the pins
             return ((-3.81, -1.27, "right"), (-3.81, 1.27, "right"))
         return ((5.08, -6.35, "left"), (5.08, 7.62, "left"))
-    if lib_id in BOXES and rot == 0:  # IC: outside the top-right corner of the body
-        xmin, ymin, xmax, ymax = BOXES[lib_id]
-        return ((xmax + 1.27, -ymax - 3.81, "left"), (xmax + 1.27, -ymax - 1.27, "left"))
+    if lib_id in BOXES and rot == 0:  # IC: right of the body's corner, above the top pins (clear of them)
+        xmax, ytop = UNITS.get((lib_id, unit), BOXES[lib_id][2:])
+        return ((xmax + 1.27, -ytop - 4.45, "left"), (xmax + 1.27, -ytop - 1.91, "left"))
     return ((2.54, -1.27, "left"), (2.54, 1.27, "left"))
 
 
@@ -118,6 +154,7 @@ def set_field(block, prop, x, y, justify, angle=0):
 def main(path, overrides):
     text = open(path, encoding="utf-8").read()
     BOXES.update(body_boxes(text))
+    UNITS.update(unit_extents(text))
     lines = text.split("\n")
     out, last = [], 0
     for s, e in blocks(lines):
@@ -127,13 +164,14 @@ def main(path, overrides):
         x, y, rot = (float(v) for v in re.search(r"\n\t\t\(at ([\d.\-]+) ([\d.\-]+) ([\d.\-]+)\)", text).groups())
         unit = int(re.search(r"\(unit (\d+)\)", text).group(1))
         ref = re.search(r'\(property "Reference" "([^"]+)"', text).group(1)
-        if ONLY and ref not in overrides:
+        key = f"{ref}#{unit}" if f"{ref}#{unit}" in overrides else ref   # REF#UNIT: one unit of the part only
+        if ONLY and key not in overrides:
             continue  # leave hand-placed fields alone
         ref_rule, val_rule = rule(lib_id, int(rot), unit)
         # Field angles are stored relative to the symbol: undo its rotation so text reads horizontally.
         angle = int(rot) % 180
-        if ref in overrides:
-            a, b, c, d = overrides[ref]
+        if key in overrides:
+            a, b, c, d = overrides[key]
             ref_rule, val_rule = (a, b, "left"), (c, d, "left")
         if ref_rule:
             a = ref_rule[3] if len(ref_rule) > 3 else angle

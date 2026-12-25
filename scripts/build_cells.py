@@ -115,6 +115,7 @@ class Sheet:
         self.polys = []  # wired polylines through pins and points
         self.at_syms = []  # power symbols placed exactly on a pin or point
         self.at_labels = []  # net-name labels placed on a wire point or pin
+        self.at_ports = []  # hierarchical or global labels placed on a wire point or pin
         self._segs, self._conn_pts = [], []
         self.field_ov = []  # sch_fields overrides "REF=dx,dy,dx2,dy2"
         self.props = {}  # {ref: {field: text}}: fields that differ from the library symbol's
@@ -168,6 +169,10 @@ class Sheet:
     def netname(self, net, pt, ang=0):
         """Name a wired net: a small local label on one of its wire points or pins."""
         self.at_labels.append((net, pt, ang))
+
+    def port(self, kind, net, pt, ang=0, shape="passive"):
+        """A hierarchical or global label on a wire point or pin (ang: the way its text runs, 0 = right)."""
+        self.at_ports.append((kind, net, pt, ang, shape))
 
     def sym(self, net, *pts):
         """Power symbol right on a pin or point: GND pointing down, rails pointing up."""
@@ -345,6 +350,9 @@ class Sheet:
 
         for net, p, ang in self.at_labels:
             out.append(self.s_label("label", net, resolve(p, None), ang, None))
+
+        for kind, net, p, ang, shape in self.at_ports:
+            out.append(self.s_label(kind, net, resolve(p, None), ang, shape))
 
         for net, p in self.at_syms:
             q = resolve(p, None)
@@ -540,22 +548,34 @@ def adc():
            "1.41 V peak full scale; 100 nF couples to the ADC's own bias (150 Hz high-pass).", 30.48, 53.34)
     s.note("Power-up: SHDNZ (ADC_SHDNZ, pulled low on the header sheet) stays low until the rails settle, "
            "then wait 2 ms before I2C.", 30.48, 58.42)
-    s.part("aesa:TLV320ADC5140", "U1", 215.9, 139.7, "TLV320ADC5140",
+    # Drawn with wires (schematic review 2026-12-24): every input network and every decoupling capacitor is wired to
+    # its pin. The nets keep their names (INP1, AREG, ...) through a small label on the wire, so the netlist and the
+    # board's net names stay as they were.
+    ux, uy = 215.9, 196.85                        # U1; its pins: AVDD/IOVDD on top, inputs left, reference right
+    s.part("aesa:TLV320ADC5140", "U1", ux, uy, "TLV320ADC5140",
            "Package_DFN_QFN:Texas_RTW_WQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias")
-    # Input network per channel: IN -> 2k -> (1k to GND) -> 100 nF -> INxP; INxM -> 100 nF -> GND
+    # Input network per channel: IN -> 2k -> (1k to GND) -> 100 nF -> INxP; INxM -> 100 nF -> GND. The four channel
+    # rows sit above the input pins and step down to them; the upper the row, the nearer the chip its wire turns,
+    # so no two wires cross.
     for i in range(4):
-        y = 81.28 + 25.4 * i
+        y = 101.6 + 20.32 * i                     # the INP line; the INM line 5.08 below it
+        ym = y + 5.08
         rt, rb, cc, cm = f"R{i + 1}", f"R{i + 5}", f"C{i + 1}", f"C{i + 5}"
         s.part("Device:R", rt, 71.12, y, "2k 1%", R0603, rot=90)
         s.part("Device:R", rb, 86.36, y + 3.81, "1k 1%", R0603)
         s.part("Device:C", cc, 104.14, y, "100n 50V X7R", C0603, rot=90)
         s.field_ov.append(f"{cc}=2.79,-3.3,6.6,3.3")  # clear of the plates (right-anchored: part turned 90)
-        s.part("Device:C", cm, 132.08, y + 12.7, "100n 50V X7R", C0603)
+        s.part("Device:C", cm, 152.4, ym + 3.81, "100n 50V X7R", C0603)
         s.hier(f"IN{4 - i}", f"{rt}.1", shape="input")      # ports in element order: IN1 -> channel 4 (below)
         s.poly(f"{rt}.2", f"{rb}.1", f"{cc}.1")
-        s.pwr("GND", f"{rb}.2", f"{cm}.2")
-        s.lbl(f"INP{i + 1}", f"{cc}.2", f"U1.{6 + 2 * i}")
-        s.lbl(f"INM{i + 1}", f"{cm}.1", f"U1.{7 + 2 * i}")
+        s.pwr("GND", f"{rb}.2")
+        s.sym("GND", f"{cm}.2")
+        yp, yn = uy - 16.51 + 5.08 * i, uy - 13.97 + 5.08 * i      # INxP / INxM pins
+        xp, xn = ux - 25.4 - 5.08 * i, ux - 27.94 - 5.08 * i       # where each wire turns down
+        s.poly(f"{cc}.2", (xp, None), (None, yp), f"U1.{6 + 2 * i}")
+        s.poly(f"{cm}.1", (xn, None), (None, yn), f"U1.{7 + 2 * i}")
+        s.netname(f"INP{i + 1}", (111.76, y))
+        s.netname(f"INM{i + 1}", (154.94, ym))
     s.note("Channel inputs: 2k + 1k divider, 100 nF AC coupling (single-ended, INxM AC-grounded)", 50.8, 68.58)
     s.note("Ports IN1-IN4 are the block's four elements in order; IN1 feeds ADC channel 4 ... IN4 channel 1 (the "
            "order the receive lanes reach the inputs on the board). TDM: channel c carries element 4k-4 + (5 - c).",
@@ -568,29 +588,43 @@ def adc():
     s.hier("SDA", "U1.18", shape="bidirectional")
     s.hier("FSYNC", "U1.23", shape="input")
     s.hier("BCLK", "U1.22", shape="input")
-    s.part("Device:R", "R9", 269.24, 127.0, "33 1%", R0603, rot=90)
+    s.part("Device:R", "R9", ux + 43.18, uy - 11.43, "33 1%", R0603, rot=90)   # clear of the BCLK label
     s.wire("U1.21", "R9.1")
     s.hier("SDOUT", "R9.2", shape="output")
     s.nc("U1.20", "U1.5")  # GPIO1 and MICBIAS unused
-    # Supplies and reference
-    s.pwr("+3V3A", "U1.1")
-    s.pwr("+3V3", "U1.19")
+    # Supplies: each decoupling capacitor hangs from the wire of the pin it serves (datasheet Figure 172)
     s.pwr("GND", "U1.4", "U1.25")
-    s.lbl("VREF", "U1.3")
-    s.lbl("AREG", "U1.2")
-    s.lbl("DREG", "U1.24")
-    caps = [("C9", "1u 50V X7R", C0805, "+3V3A"), ("C10", "100n 50V X7R", C0603, "+3V3A"),
-            ("C11", "10u 16V X5R", C0805, "AREG"), ("C12", "100n 50V X7R", C0603, "AREG"),
-            ("C13", "10u 16V X5R", C0805, "DREG"), ("C14", "100n 50V X7R", C0603, "DREG"),
-            ("C15", "10u 16V X5R", C0805, "+3V3"), ("C16", "100n 50V X7R", C0603, "+3V3"),
-            ("C17", "1u 50V X7R", C0805, "VREF")]
-    s.note("Decoupling at the pins (datasheet Figure 172): AVDD 1 uF + 100 nF, AREG and DREG 10 uF + 100 nF, "
-           "IOVDD 10 uF + 100 nF, VREF 1 uF", 50.8, 213.36)
-    for k, (ref, val, fp, net) in enumerate(caps):
-        x = 58.42 + 22.86 * k
-        s.part("Device:C", ref, x, 233.68, val, fp)
-        (s.pwr if net in POWER_SYM else s.lbl)(net, f"{ref}.1")
-        s.pwr("GND", f"{ref}.2")
+    ax, ix, ty = ux - 5.08, ux + 5.08, uy - 30.48          # AVDD, IOVDD pins (top)
+    s.poly("U1.1", (None, 138.43))
+    s.sym("+3V3A", (ax, 138.43))
+    s.part("Device:C", "C9", 236.22, 147.32, "1u 50V X7R", C0805)      # AVDD
+    s.part("Device:C", "C10", 256.54, 147.32, "100n 50V X7R", C0603)
+    s.poly((ax, 143.51), "C9.1", "C10.1")
+    s.poly("U1.19", (None, 156.21))
+    s.sym("+3V3", (ix, 156.21))
+    s.part("Device:C", "C15", 246.38, 165.1, "10u 16V X5R", C0805)     # IOVDD
+    s.part("Device:C", "C16", 266.7, 165.1, "100n 50V X7R", C0603)
+    s.poly((ix, 161.29), "C15.1", "C16.1")
+    # VREF, AREG and DREG leave the right side 2.54 mm apart: the lowest (DREG) has the nearest capacitors and the
+    # highest (VREF) the farthest, so each line passes above the others' capacitors
+    s.part("Device:C", "C13", 246.38, uy + 7.62, "10u 16V X5R", C0805)     # DREG (pin 24)
+    s.part("Device:C", "C14", 266.7, uy + 7.62, "100n 50V X7R", C0603)
+    s.part("Device:C", "C11", 287.02, uy + 5.08, "10u 16V X5R", C0805)     # AREG (pin 2)
+    s.part("Device:C", "C12", 307.34, uy + 5.08, "100n 50V X7R", C0603)
+    s.part("Device:C", "C17", 327.66, uy + 2.54, "1u 50V X7R", C0805)      # VREF (pin 3)
+    s.poly("U1.24", "C13.1", "C14.1")
+    s.poly("U1.2", "C11.1", "C12.1")
+    s.poly("U1.3", "C17.1")
+    s.netname("DREG", (238.76, uy + 3.81))
+    s.netname("AREG", (274.32, uy + 1.27))
+    s.netname("VREF", (238.76, uy - 1.27))
+    for ref in ("C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17"):
+        s.sym("GND", f"{ref}.2")
+    for k, line in enumerate(("Decoupling at the pins (datasheet Figure 172):",
+                              "AVDD 1 uF + 100 nF, IOVDD 10 uF + 100 nF,",
+                              "AREG and DREG 10 uF + 100 nF, VREF 1 uF")):
+        s.note(line, 236.22, 121.92 + 3.81 * k)
+    s.field_ov.append("U1=10.16,34.29,10.16,36.83")              # name and value below the chip, clear of C15
     s.build()
 
 # =====================================================================================
@@ -640,7 +674,7 @@ def tx_group():
 # =====================================================================================
 def en_buf():
     s = Sheet("en_buf", "A3", "TX enable buffer (x4): 74AHCT1G125")
-    s.field_ov.append("U1=7.62,-7.62,7.62,-5.08")
+    s.field_ov.append("U1=13.97,-6.35,13.97,-3.81")   # right of the output pin, above the OUT wire: clear of every pin
     s.note("TX enable buffer: 74AHCT1G125, 3.3 V in (TTL threshold), 5 V out to 8 UCC27524 (16 EN pins)",
            25.4, 25.4)
     s.note("/OE (pin 1) on GND: always driving. TX_EN_FPGA's 10 k pull-down (header sheet) holds the drivers off "
@@ -670,6 +704,8 @@ def clk_buf():
     s.part("74xGxx:74LVC2G17", "U1", 127.0, 76.2, "74LVC2G17", fp, unit=1)
     s.part("74xGxx:74LVC2G17", "U1", 127.0, 101.6, "74LVC2G17", fp, unit=2)
     s.part("74xGxx:74LVC2G17", "U1", 127.0, 139.7, "74LVC2G17", fp, unit=3)
+    s.field_ov += ["U1#1=13.97,-6.35,13.97,-3.81", "U1#2=13.97,-6.35,13.97,-3.81"]  # gates: right of the output
+    # pin, above its wire; the supply unit keeps the usual place, right of its body above the VCC pin
     s.hier("IN", "U1.1", "U1.3", shape="input")
     s.pwr("+3V3", "U1.5")
     s.pwr("GND", "U1.2")
@@ -765,37 +801,58 @@ def _iso8(name, to_panel):
               ("100 k pull-downs on the panel-side inputs (B): a CMOS input must not float, so an unused or",
                "undriven line reads low. Unused channels: see the isolation sheet.")))):
         s.note(line, 25.4, 25.4 + 5.08 * k)
-    s.part("Logic_LevelTranslator:SN74LVC8T245", "U1", 101.6, 111.76, "SN74LVC8T245PWR",
+    # Drawn with wires (schematic review 2026-12-24). The eight lines leave the chip 5.08 mm apart and fan out to
+    # rows 15.24 mm apart, room for a pull-down hanging from each; every row steps down from its pin, the lower the
+    # pin the nearer the chip its wire turns, so no two wires cross. The series-resistor nets keep their names
+    # (BO1 ... / AO1 ...) through a small label on the wire.
+    ux, uy = (101.6 if to_panel else 139.7), 124.46
+    s.part("Logic_LevelTranslator:SN74LVC8T245", "U1", ux, uy, "SN74LVC8T245PWR",
            "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm")
+    ax, bx = ux - 10.16, ux + 10.16               # A pins (left), B pins (right)
     for k in range(1, 9):
         a_pin, b_pin = f"U1.{2 + k}", f"U1.{22 - k}"
         ser, pd = f"R{k}", f"R{8 + k}"
+        y = uy - 17.78 + 15.24 * (k - 1)          # the row; line 1 leaves its pin straight
+        xb = bx + 5.08 + 2.54 * (8 - k)           # where a B-side line turns down
+        jog_b = [(xb, None), (None, y)] if k > 1 else []
         if to_panel:   # A in from the port; B out -> series R -> port (pull-down on the port side)
             s.hier(f"A{k}", a_pin, shape="input")
-            s.part("Device:R", ser, 147.32, 76.2 + 10.16 * (k - 1), rs, R0603, rot=90)
-            s.lbl(f"BO{k}", b_pin, f"{ser}.1")
-            s.hier(f"B{k}", f"{ser}.2", f"{pd}.1", shape="output")
+            s.part("Device:R", ser, bx + 33.02, y, rs, R0603, rot=90)
+            s.part("Device:R", pd, bx + 48.26, y + 3.81, "100k 1%", R0603)
+            s.poly(b_pin, *jog_b, f"{ser}.1")
+            s.netname(f"BO{k}", (bx + 22.86, y))
+            s.poly(f"{ser}.2", f"{pd}.1", (bx + 60.96, None))
+            s.port("hierarchical_label", f"B{k}", (bx + 60.96, y), 0, "output")
         else:          # B in from the port (pull-down there); A out -> series R -> port
-            s.hier(f"B{k}", b_pin, f"{pd}.1", shape="input")
-            s.part("Device:R", ser, 55.88, 76.2 + 10.16 * (k - 1), rs, R0603, rot=90)
-            s.lbl(f"AO{k}", a_pin, f"{ser}.2")
+            s.part("Device:R", pd, bx + 35.56, y + 3.81, "100k 1%", R0603)
+            s.poly(b_pin, *jog_b, f"{pd}.1", (bx + 45.72, None))
+            s.port("hierarchical_label", f"B{k}", (bx + 45.72, y), 0, "input")
+            # A-side lines turn left of the OE / DIR labels, which sit below the A pins
+            xa = ax - 15.24 - 2.54 * (8 - k)
+            s.part("Device:R", ser, ax - 45.72, y, rs, R0603, rot=90)
+            s.poly(a_pin, *([(xa, None), (None, y)] if k > 1 else []), f"{ser}.2")
+            s.netname(f"AO{k}", (ax - 39.37, y))
             s.hier(f"A{k}", f"{ser}.1", shape="output")
-        s.part("Device:R", pd, 177.8 + 12.7 * ((k - 1) % 4), 76.2 + 30.48 * ((k - 1) // 4), "100k 1%", R0603)
-        s.pwr("GND", f"{pd}.2")
+        s.sym("GND", f"{pd}.2")
     if to_panel:
         s.glb("FPGA_3V3", "U1.2", shape="passive")    # DIR high (referenced to VCCA): A to B
     else:
         s.pwr("GND", "U1.2")                          # DIR low: B to A
     s.hier("OE_N", "U1.22", shape="input")
-    s.glb("FPGA_3V3", "U1.1", shape="passive")
-    s.pwr("+3V3", "U1.23", "U1.24")
     s.pwr("GND", "U1.11", "U1.12", "U1.13")
-    s.part("Device:C", "C1", 88.9, 172.72, "100n 50V X7R", C0603)  # VCCA
-    s.glb("FPGA_3V3", "C1.1", shape="passive")
-    s.pwr("GND", "C1.2")
-    s.part("Device:C", "C2", 114.3, 172.72, "100n 50V X7R", C0603)  # VCCB
-    s.pwr("+3V3", "C2.1")
-    s.pwr("GND", "C2.2")
+    # Supplies: VCCA (FPGA_3V3) and VCCB (+3V3, pins 23 and 24 on one point) each with its 100 nF on the pin's wire
+    va, vb, vy = ux - 2.54, ux + 2.54, uy - 27.94
+    s.poly("U1.1", (None, vy - 12.7))
+    s.port("global_label", "FPGA_3V3", (va, vy - 12.7), 90, "passive")
+    s.part("Device:C", "C1", ux - 15.24, vy - 3.81, "100n 50V X7R", C0603)  # VCCA
+    s.field_ov += ["C1=-17.78,-1.27,-17.78,1.27",               # text left of C1, clear of the VCCA wire
+                   "U1=20.32,-26.67,20.32,-24.13"]              # name and value right of C2, clear of its GND
+    s.poly((va, vy - 7.62), "C1.1")
+    s.poly("U1.23", (None, vy - 12.7))
+    s.sym("+3V3", (vb, vy - 12.7))
+    s.part("Device:C", "C2", ux + 15.24, vy - 3.81, "100n 50V X7R", C0603)  # VCCB
+    s.poly((vb, vy - 7.62), "C2.1")
+    s.sym("GND", "C1.2", "C2.2")
     s.build()
 
 
@@ -815,24 +872,35 @@ def i2c_iso():
            "read below 0.99 V as low. Never put another static-offset buffer on the B side.", 25.4, 30.48)
     s.note("Pull-ups: 2.2 k to FPGA_3V3 here (A side); the panel side keeps its 2.2 k pull-ups to +3V3 on the "
            "header sheet. The two channels are identical; the parent assigns any two lines.", 25.4, 35.56)
-    s.part("Logic_LevelTranslator:TCA9517ADGK", "U1", 101.6, 101.6, "TCA9517ADGKR", "Package_SO:VSSOP-8_3x3mm_P0.65mm")
-    s.hier("CH1_A", "U1.2", "R1.1", shape="bidirectional")
-    s.hier("CH2_A", "U1.3", "R2.1", shape="bidirectional")
+    # Drawn with wires (schematic review 2026-12-24): the pull-ups sit on the A-side lines, R1 wired up to the
+    # FPGA_3V3 rail of VCCA, R2 down to an FPGA_3V3 label (wired up, it would cross the SCLA line); each 100 nF on
+    # its supply pin's wire.
+    s.part("Logic_LevelTranslator:TCA9517ADGK", "U1", 101.6, 114.3, "TCA9517ADGKR", "Package_SO:VSSOP-8_3x3mm_P0.65mm")
+    s.part("Device:R", "R1", 78.74, 107.95, "2.2k 1%", R0603, rot=180)  # pull-up on SCLA (CH1_A), pin 1 on the line
+    s.part("Device:R", "R2", 78.74, 120.65, "2.2k 1%", R0603)     # pull-up on SDAA (CH2_A), hanging down
+    s.field_ov += ["R1=-11.43,-1.27,-11.43,1.27", "R2=-11.43,-1.27,-11.43,1.27"]  # text left, clear of the pins
+    s.poly("U1.2", "R1.1", (55.88, None))
+    s.port("hierarchical_label", "CH1_A", (55.88, 111.76), 180, "bidirectional")
+    s.poly("U1.3", "R2.1", (55.88, None))
+    s.port("hierarchical_label", "CH2_A", (55.88, 116.84), 180, "bidirectional")
+    s.glb("FPGA_3V3", "R2.2", shape="passive")
     s.hier("CH1_B", "U1.7", shape="bidirectional")
     s.hier("CH2_B", "U1.6", shape="bidirectional")
-    s.glb("FPGA_3V3", "U1.1", shape="passive")
-    s.pwr("+3V3", "U1.8", "U1.5")                                  # EN high: always enabled
+    s.pwr("+3V3", "U1.5")                                          # EN high: always enabled
     s.pwr("GND", "U1.4")
-    s.part("Device:R", "R1", 55.88, 76.2, "2.2k 1%", R0603)
-    s.part("Device:R", "R2", 66.04, 76.2, "2.2k 1%", R0603)
-    s.field_ov.append("R1=-11.43,-1.27,-11.43,1.27")              # text left of R1, clear of R2
-    s.glb("FPGA_3V3", "R1.2", "R2.2", shape="passive")
-    s.part("Device:C", "C1", 63.5, 132.08, "100n 50V X7R", C0603)  # VCCA
-    s.glb("FPGA_3V3", "C1.1", shape="passive")
-    s.pwr("GND", "C1.2")
-    s.part("Device:C", "C2", 139.7, 132.08, "100n 50V X7R", C0603)  # VCCB
-    s.pwr("+3V3", "C2.1")
-    s.pwr("GND", "C2.2")
+    # VCCA (FPGA_3V3): its wire carries R1's pull-up and C1; VCCB (+3V3) carries C2
+    s.poly("U1.1", (None, 86.36))
+    s.port("global_label", "FPGA_3V3", (99.06, 86.36), 90, "passive")
+    s.poly((99.06, 91.44), (78.74, None), "R1.2")
+    s.part("Device:C", "C1", 63.5, 95.25, "100n 50V X7R", C0603)  # VCCA
+    s.field_ov += ["C1=-17.78,-1.27,-17.78,1.27",               # text left, clear of R1's wire
+                   "U1=22.86,-13.97,22.86,-11.43"]              # name and value right of C2, clear of its GND
+    s.poly((78.74, 91.44), "C1.1")
+    s.poly("U1.8", (None, 86.36))
+    s.sym("+3V3", (104.14, 86.36))
+    s.part("Device:C", "C2", 119.38, 95.25, "100n 50V X7R", C0603)  # VCCB
+    s.poly((104.14, 91.44), "C2.1")
+    s.sym("GND", "C1.2", "C2.2")
     s.build()
 
 
@@ -1102,12 +1170,22 @@ def power():
         survive the rail being shorted to any other rail on the board, and the red LED holds the green one's
         reverse voltage to about 2 V (its rating is 5 V), and the green holds the red's to at most about 3 V."""
         rt, rb = v("R", rref, x, y, rval, R1206)
-        # LEDs a grid step below the resistor: its value text ends above the wire to the red LED
-        gt, gb = v("LED", dref, x, y + 10.16, "green", LEDFP, k_top=negative)
+        # LEDs a grid step below the resistor: its value text ends above the wire to the red LED. An LED's
+        # emission arrows reach 0.76 mm past its cathode end, so the LED with its cathode on top hangs a grid step
+        # below that wire, and the other one ends a grid step above its GND: no arrow touches a wire or a symbol
+        yl, yg = y + 10.16, y + 20.32            # the wire to the LEDs; the GND symbols
         xr = x + 7.62 * side                     # clear of the resistor's value text
-        et, eb = v("LED", red, xr, y + 10.16, "red", LEDFP, k_top=not negative)
-        s.poly(rb, gt, et)
-        s.sym("GND", gb, eb)
+        gt, gb = v("LED", dref, x, yl + 2.54 * negative, "green", LEDFP, k_top=negative)
+        et, eb = v("LED", red, xr, yl + 2.54 * (not negative), "red", LEDFP, k_top=not negative)
+        if negative:
+            s.poly(rb, (x, yl), gt)
+            s.poly((x, yl), et)
+            s.poly(eb, (xr, yg))
+            s.sym("GND", gb, (xr, yg))
+        else:
+            s.poly(rb, gt, (xr, yl), et)
+            s.poly(gb, (x, yg))
+            s.sym("GND", (x, yg), eb)
         # text: each LED's name and colour beside that LED, on the outside of the pair (green on the side away
         # from the red), so neither can be read as the other's. KiCad anchors a field at its right end on a part
         # turned 90 degrees, at its left end at 270; 6.35 mm = the width of "D9516".
@@ -1232,8 +1310,8 @@ def power():
     s.poly("U8.15", c59t, d14k, f1)
     for i, line in enumerate(textwrap.wrap(
             "Jack LED D9515 on, VIN LED D9502 off: eFuse off (wrong adapter or fault). Red D9519: adapter reversed. "
-            "FLT TP9515 low = fault; IMON TP9514 1.17 V/A. TP9520 (SHDN) to GND: board off. D9533: jack TVS.", 46)):
-        s.note(line, ux + 76.2, ry + 22.86 + 4.32 * i)
+            "FLT TP9515 low = fault; IMON TP9514 1.17 V/A. TP9520 (SHDN) to GND: board off. D9533: jack TVS.", 54)):
+        s.note(line, ux + 63.5, ry + 25.4 + 4.32 * i)          # below the VIN LEDs' GND symbols, 4 lines
     s.netname("VIN_PROT", (ux + 60.96, ry))
     # input filter: keeps the switchers' input ripple off the 12 V cable (C45 - L5 - C1, C1's ESR damps it)
     caps_to_gnd(("C", "C45", ux + 91.44, ry, "10u 50V X7R 1210", C1210))
@@ -1328,15 +1406,16 @@ def power():
     caps_to_gnd(("C", "C11", ox + 12.7, yi, "10u 25V X7R 1206", C1206), ("C", "C12", ox + 22.86, yi, "1u 25V X7R", C0603))
     s.sym("+5V", (ox + 5.08, yi))
     s.field_ov.append("L2=-17.78,-5.08,-17.78,-2.54")                            # text left, above the IC
-    l2t, l2b = v("L", "L2", cx + 10.16, yi, "10u Isat>=5A", L8040)              # bottom pin = SW pin end
+    l2t, l2b = v("L", "L2", cx + 12.7, yi, "10u Isat>=5A", L8040)               # bottom pin on the SW wire, a grid
+    # step right of the SW pin, so the coil stays clear of the IC
     s.poly((ox + 5.08, yi), "C11.1", "C12.1", (ox + 38.1, yi), l2t)
     s.poly((ox + 38.1, yi), (None, ysw), "U2.6")                                 # IN
     s.poly("U2.3", (ox + 38.1, None), (None, ysw))                              # EN: on with +5V
     s.pwr("GND", "U2.7")                                                         # FREQ low = 650 kHz
     s.pwr("GND", "U2.4")
-    s.netname("SW_P", "U2.5")
+    s.netname("SW_P", (ox + 69.85, ysw))                                         # between L2 and D4
     d4a, d4k = h("D", "D4", ox + 76.2, ysw, "SS14", SMA)
-    s.poly("U2.5", d4a)
+    s.poly("U2.5", l2b, d4a)
     r8t, r8b = v("R", "R8", ox + 93.98, ysw, "63.4k 1%", R0603)
     r9t, r9b = v("R", "R9", ox + 93.98, ysw + 10.16, "15k 1%", R0603)
     s.poly(r8b, r9t)
@@ -1481,7 +1560,7 @@ def power():
     s.poly(j2b, r40, tp("TP5", cx + 78.74, ry, "+5VA"), flag(cx + 91.44, ry), d12k, (cx + 106.68, ry))
     for i, line in enumerate(textwrap.wrap(
             "D9512 / D9513 keep each rail from being pulled past GND while the other is up (start-up, power-down, an open jumper): the op-amps draw their current from rail to rail.", 36)):
-        s.note(line, cx + 53.34, cy + 7.62 + 4.32 * i)
+        s.note(line, cx + 53.34, cy + 11.43 + 4.32 * i)        # below the +5VA LEDs' GND symbols
     s.sym("+5VA", (cx + 106.68, ry))
     cx, cy = ox + 40.64, oy + 81.28
     ry = cy - 5.08

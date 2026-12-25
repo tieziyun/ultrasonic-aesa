@@ -26,7 +26,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "docs" / "datasheets"
 INDEX = OUT / "index.json"
-FETCH = Path.home() / ".claude/plugins/cache/kicad-happy/kicad-happy/2.3.1/skills/lcsc/scripts/fetch_datasheet_lcsc.py"
+# LCSC lookup script of the kicad-happy plugin for Claude Code (GETTING_STARTED.md): the newest installed version
+_KH = Path.home() / ".claude/plugins/cache/kicad-happy/kicad-happy"
+FETCH = max(_KH.glob("*/skills/lcsc/scripts/fetch_datasheet_lcsc.py"), default=_KH / "not-installed",
+            key=lambda q: tuple(int(x) if x.isdigit() else 0 for x in q.parts[-5].split(".")))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 
 # Maker links that always serve the latest revision
@@ -64,6 +67,8 @@ def get(url):
 
 def via_lcsc(code):
     """(pdf bytes, MPN, maker, url) through the lcsc skill's lookup; the PDF is downloaded here."""
+    if not FETCH.exists():
+        raise RuntimeError("the kicad-happy plugin for Claude Code is not installed (its lcsc script looks up LCSC parts)")
     sys.path.insert(0, str(FETCH.parent))
     import fetch_datasheet_lcsc as f  # noqa: E402  (kicad-happy lcsc skill)
     comp = f.search_lcsc_direct(code) or {}
